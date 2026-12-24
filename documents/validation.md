@@ -11,13 +11,11 @@ Everything ticked was on the **PC**. Only Mayhem in Monsterland and Elite have b
 
 | Test | Subsystem | Running | User tested | What it checks | What was seen |
 | :--- | :--- | :---: | :---: | :--- | :--- |
-| Dead Test Cartridge (781220) | RAM Bank 0 / Clock |  |  | Bad bank-0 DRAM, dead system clock, or unbootable CPU before MMU/KERNAL init |  |
-| C128 Diagnostic Cartridge (785260) | 8502 / MMU / I/O Ports |  |  | Faulty MMU bank switching, broken CIA/keyboard matrix lines, or user/serial port faults |  |
 | 1571 burst commands from BASIC | CIA1 SRQ/SP + 1571 VIA | ✓ |  | Loading by the 1571's fast serial bus, with BLOAD | 12 awkward lengths from 1 to 5000 bytes : the data and end addresses were right |
-| VDC 16 KB / 64 KB Register & Demo Tests | MOS 8563 / 8568 VDC |  |  | Indirect `$D600`/`$D601` busy-flag stalls, block-copy/fill errors, or 16 KB vs. 64 KB VRAM wraparound |  |
-| GEOS 128 | 8502 2 MHz / MMU / REU |  |  | Shared-RAM page-0/1 pointer corruption, 2 MHz VIC/VDC switching glitches, or REU DMA faults |  |
-| SpeedScript 128 | VDC 80-Column / KERNAL |  |  | Hardware cursor/attribute scrolling bugs and native 128 bank-15 KERNAL vector issues |  |
-| C128 Native Demos (2 MHz / VDC) | 8502 2 MHz + VIC-IIe/VDC |  |  | Fast-mode bus-cycle drift, split-screen VIC/VDC sync jitter, and VDC 640×200 bitmap timing errors |  |
+| VDC 16 KB / 64 KB Register & Demo Tests | MOS 8563 / 8568 VDC |  |  | Indirect `$D600`/`$D601` busy-flag stalls, block-copy/fill errors, or 16 KB vs. 64 KB VRAM wraparound | Those programs are not here. In their place, the 80 column test on diagnostics128.d64 : 4 passes with nothing wrong, for the first 16K, block write and block copy. The other 48K is not tested by it |
+| GEOS 128 | 8502 2 MHz / MMU / REU |  |  | Shared-RAM page-0/1 pointer corruption, 2 MHz VIC/VDC switching glitches, or REU DMA faults | Not tried : I do not have the disks. The REU is not emulated, so that part could not be tested |
+| SpeedScript 128 | VDC 80-Column / KERNAL |  |  | Hardware cursor/attribute scrolling bugs and native 128 bank-15 KERNAL vector issues | Not tried : I do not have the program |
+| C128 Native Demos (2 MHz / VDC) | 8502 2 MHz + VIC-IIe/VDC |  |  | Fast-mode bus-cycle drift, split-screen VIC/VDC sync jitter, and VDC 640×200 bitmap timing errors | Risen from Oblivion. Side 2 starts, asks for the 40 column picture and shows its menu ; its pictures have not been checked against a real one. Side 1 stays black, in the KERNAL's serial code : it probably needs a real drive, which C128 mode does not have |
 | 8502 instruction tests | 8502 | ✓ | n/a | Results, flags and cycles of the 8502's instructions | 186,544 checks, none wrong. Run again on 24th December, after the changes to interrupts |
 | Memory and MMU tests | MMU | ✓ | n/a | What is read and written at each address, for the MMU's settings | 1,229,013 tests, 0 wrong. Run again on 24th December, after the changes to the 8502's port |
 | 60Hz (NTSC) | Timing | ✓ | n/a | 60 frames a second | 60.0 frames a second in C128 and C64 modes |
@@ -65,7 +63,7 @@ Everything ticked was on the **PC**. Only Mayhem in Monsterland and Elite have b
 
 | Test | Subsystem | Running | User tested | What it checks | What was seen |
 | :--- | :--- | :---: | :---: | :--- | :--- |
-| Dead Test Cartridge (781220) | RAM / Clock / CPU Boot |  |  | Bad RAM bank 0, dead clock, or unbootable 6510 without KERNAL/VIC init |  |
+| Dead Test Cartridge (781220) | RAM / Clock / CPU Boot |  |  | Bad RAM bank 0, dead clock, or unbootable 6510 without KERNAL/VIC init | Not tried : I do not have the cartridge's file |
 | CBM Diagnostic Cartridge (586220) | ROM / CIA I/O / Ports | ✓ |  | Corrupt ROM checksums, broken CIA 1/2 I/O pins, user/serial/cassette faults | Runs, over and over. OK : zero page, stack, screen and colour RAM, both RAM tests, PLA, BASIC and character ROM, all 4 timers. BAD : KERNAL ROM and interrupt, to be looked at ; cassette, control, serial and user ports, which it tests with plugs that aren't there |
 | DesTestMax | Core System Sanity | ✓ |  | Broad CPU, CIA, VIC-II, and SID register/memory regressions | Every test ticked, 7 times round. DesTestFull and DesTestKernal start, and pass their first tests, but their later screens are not understood yet |
 | VICE Testbench (Test/Demo Suite) | CPU / Bus Edge Cases |  |  | Instruction timing, interrupt edge behavior, and bus-read regressions | Only the parts in the next rows, so far |
