@@ -14,6 +14,9 @@
 //      MMU's configuration all the time, so the last few maps are kept : going back to one is one pointer.
 //      Anything else that changes (common RAM, moved pages, the port, the mode) empties them.
 //
+//      Code is always through a pointer, never looked at closely : so code in a moved page 0 or 1 isn't
+//      found, nor in the chips.
+//
 //      $0000 and $0001 are the 8502's port. What they read is kept in every bank's RAM, so reading isn't
 //      special.
 //
@@ -134,7 +137,6 @@ static void _Make64(MAP *m) {
             if (port & 4) read = write = 0;                                         // The chips
             else read = code = (uintptr_t)c128Memory.characters - 0xD000;
         }
-        if (n == 0) write = 0;                                                      // The port
         m->read[n] = read;m->write[n] = write;m->code[n] = code;
     }
 }
@@ -156,9 +158,8 @@ static void _Make128(MAP *m,uint8_t cr) {
         else if (which != 3) read = (uintptr_t)unmapped - (a & 0xC000);
         code = read;
         if (a >= 0xD000 && a < 0xE000 && !(cr & 1)) { read = write = 0;code = ram; }
-        if (n == 0) write = 0;                                                      // The port
         if (n == 63) read = write = 0;                                              // $FF00-$FF04
-        if (pagesMoved && (n == 0 || n == P0L >> 2 || n == P1L >> 2)) read = write = code = 0;
+        if (pagesMoved && (n == 0 || n == P0L >> 2 || n == P1L >> 2)) read = write = 0;
         m->read[n] = read;m->write[n] = write;m->code[n] = code;
     }
 }
@@ -168,7 +169,6 @@ static void _Make128(MAP *m,uint8_t cr) {
  */
 static void _MakeZ80(MAP *m,uint8_t cr) {
     _Make128(m,cr | 1);
-    for (int n = 0;n < 64;n++) if (n != 63 && m->write[n] == 0 && !pagesMoved) m->write[n] = (uintptr_t)c128Memory.ram[_Bank(n << 10,cr)];
     if ((cr & 0xC0) == 0) for (int n = 0;n < 4;n++) m->read[n] = m->code[n] = (uintptr_t)c128Memory.kernal + 0x1000;
     if (!(cr & 1)) m->read[4] = m->write[4] = m->code[4] = (uintptr_t)c128Memory.colour + ((MEMPort() & 1) ? 0 : 0x400) - 0x1000;
 }
@@ -280,14 +280,14 @@ static uint8_t KEEPINRAM(_ReadMemory)(uint16_t a) {
     return (which == 3) ? c128Memory.ram[_Bank(a,cr)][a] : 0xFF;
 }
 
-static uint8_t KEEPINRAM(_ReadSlow)(uint16_t a,int left) {
+static __attribute__((noinline)) uint8_t KEEPINRAM(_ReadSlow)(uint16_t a,int left) {
     if (c128Memory.is64) return chips->read(a,left);
     if (a >= 0xFF00 && a <= 0xFF04) return MMU[a & 7];
     if (a >= 0xD000 && a < 0xE000 && !(MMU[0] & 1)) return chips->read(a,left);
     return _ReadMemory(a);
 }
 
-static void KEEPINRAM(_WriteSlow)(uint16_t a,uint8_t d,int left) {
+static __attribute__((noinline)) void KEEPINRAM(_WriteSlow)(uint16_t a,uint8_t d,int left) {
     if (a < 2) { _WritePort(a,d);return; }
     if (c128Memory.is64) {
         if (a >= 0xD000) chips->write(a,d,left); else c128Memory.ram[0][a] = d;
@@ -325,23 +325,26 @@ ALWAYS uint8_t _Read(uint16_t a,int left) {
 }
 ALWAYS void _Write(uint16_t a,uint8_t d,int left) {
     const uintptr_t p = map->write[a >> 10];
-    if (__builtin_expect(p != 0,1)) { *(uint8_t *)(p + a) = d;return; }
-    if (__builtin_expect(a >= 2 && a < 0x400 && !pagesMoved,1)) {                   // Pages 0 to 3, but the port
-        *(uint8_t *)(map->read[0] + a) = d;return;
-    }
+    if (__builtin_expect(p != 0 && a >= 2,1)) *(uint8_t *)(p + a) = d; else _WriteSlow(a,d,left);
+}
+//
+//      INC and so on write what they read, and then the result. Only the chips can tell.
+//
+static __attribute__((noinline)) void KEEPINRAM(_WriteTwice)(uint16_t a,uint8_t old,uint8_t d,int left) {
+    if (a >= 0xD000 && a < 0xE000) _WriteSlow(a,old,left + 1);
     _WriteSlow(a,d,left);
 }
-ALWAYS uint8_t _Code(uint16_t a) {
-    const uintptr_t p = map->code[a >> 10];
-    return __builtin_expect(p != 0,1) ? *(uint8_t *)(p + a) : _ReadMemory(a);
+ALWAYS void _WriteBoth(uint16_t a,uint8_t old,uint8_t d,int left) {
+    const uintptr_t p = map->write[a >> 10];
+    if (__builtin_expect(p != 0 && a >= 2,1)) *(uint8_t *)(p + a) = d; else _WriteTwice(a,old,d,left);
 }
 
 #define M65_CPU                     cpu8502
 #define M65_NAME(n)                 CPU##n##8502
 #define M65_READ(a,left)            _Read(a,left)
 #define M65_WRITE(a,d,left)         _Write(a,d,left)
-#define M65_WRITE_RMW(a,o,d,left)   { if (__builtin_expect(map->write[(a) >> 10] == 0 && (a) >= 0xD000,0)) _Write(a,o,(left) + 1);_Write(a,d,left); }
-#define M65_FETCH(a)                _Code(a)
+#define M65_WRITE_RMW(a,o,d,left)   _WriteBoth(a,o,d,left)
+#define M65_FETCH(a)                (*(uint8_t *)(map->code[(a) >> 10] + (a)))
 #include "m65_execute.h"
 
 // *******************************************************************************************
@@ -350,13 +353,13 @@ ALWAYS uint8_t _Code(uint16_t a) {
 //
 // *******************************************************************************************
 
-static uint8_t KEEPINRAM(_ReadZ80Slow)(uint16_t a) {
+static __attribute__((noinline)) uint8_t KEEPINRAM(_ReadZ80Slow)(uint16_t a) {
     if (a >= 0xFF00 && a <= 0xFF04) return MMU[a & 7];
     const uint8_t cr = MMU[0];
     MMU[0] |= 1;const uint8_t d = _ReadMemory(a);MMU[0] = cr;
     return d;
 }
-static void KEEPINRAM(_WriteZ80Slow)(uint16_t a,uint8_t d) {
+static __attribute__((noinline)) void KEEPINRAM(_WriteZ80Slow)(uint16_t a,uint8_t d) {
     if (a >= 0xFF00 && a <= 0xFF04) { MEMWriteMMU(0,(a == 0xFF00) ? d : MMU[a & 7]);z80.stop = true;return; }
     if (pagesMoved) { uint8_t *p = _Moved(a,MMU[0]);if (p != NULL) { *p = d;return; } }
     c128Memory.ram[_Bank(a,MMU[0])][a] = d;
@@ -391,9 +394,13 @@ static void _OutZ80(uint16_t p,uint8_t d) {
 #define Z80_ACKNOWLEDGE() (0xFF)
 #define Z80_IN(p)       _InZ80(p)
 #define Z80_OUT(p,d)    _OutZ80(p,d)
-#ifdef CPU_DEBUGGER                                                                 // (Z80Execute() is the debugger's)
-#define Z80_NAME        KEEPINRAM(Z80ExecuteInstructions)
-#else
-#define Z80_NAME        KEEPINRAM(Z80Execute)
+//
+//      It is too big for internal RAM, so it runs from flash. Code is read through the map's pointers.
+//
+#define Z80_PAGE_SHIFT  (10)
+#define Z80_PAGES(p)    ((const uint8_t *)mapZ80->code[p])
+#define Z80_TRAPS       (0)
+#ifndef CPU_DEBUGGER                                                                // (Else Z80Execute() is the debugger's.)
+#define Z80_NAME        Z80Execute
 #endif
 #include "z80_execute.h"

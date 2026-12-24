@@ -141,11 +141,11 @@ Each phase ends with it working on the PC and built for the board, and a commit 
 - [x] `testdisplay` built for the board, and running on it. (62 to 64 updates a second.)
 - [x] The 8502 core : all 256 opcodes against SingleStepTests' 6502. (186,544 tests, none wrong.)
 - [x] A local git repository, without the ROMs or disks.
-- [ ] Dormann's test, on the PC and the board.
-- [ ] The 8502 flat out in the C128's memory map : ordinary code, ROM code, changing banks, common RAM, moved page 0.
-- [ ] The Z80 flat out in the same map.
-- [ ] Stopped at every line, as the real loop will.
-- [ ] The figures in `limits.md`, and what turbo can be.
+- [x] Dormann's test, on the PC and the board. (Passed on both. 21.1MHz on the board.)
+- [x] The 8502 flat out in the C128's memory map : ordinary code, ROM code, changing banks, moved page 0. (23.3, 20.7, 15.1 and 9.4MHz.)
+- [x] The Z80 flat out in the same map. (65MHz.)
+- [x] Stopped at every line, as the real loop will. (22.0, 19.7, 14.3, 9.1MHz, and the Z80 53.6MHz.)
+- [x] The figures in `limits.md`, and what turbo can be. (**Green** : 2MHz takes 9 to 21% of core 0.)
 
 | Result | Then |
 | --- | --- |

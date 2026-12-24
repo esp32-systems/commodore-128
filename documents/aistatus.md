@@ -10,11 +10,11 @@ An emulator of the Commodore 128 : an 8502, a Z80, 256K, the VIC-IIe, the 8568 V
 
 ## Where it is now
 
-Phase 1 is started. The framework, 6522 and Z80 are copied, but not yet renamed or built.
+**Phase 1 is done, and green** : the 8502 can run at 9 to 22MHz on the board. `c128_memory.c` is the real memory map : the MMU, 256K, C64 mode's map, and both CPUs. There are no chips, ROMs or picture yet. Phase 2 is under way.
 
 ## What to do next
 
-Phase 1 in `plans.md`, then on, in order.
+Phase 2 in `plans.md`, then on, in order.
 
 ## Working rules
 

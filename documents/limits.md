@@ -31,4 +31,18 @@ What this can be expected to be like. **None of it is from this emulator.**
 
 ## Phase 1 : is it fast enough?
 
-Not measured yet.
+**Yes.** Measured on the board on 24th December 2026, by `source/tests/sanity`. The display was on, nothing was drawn, and there were no chips. "Stopped" is every 126 cycles, a line at 2MHz.
+
+| | Flat out | Stopped at each line | Of core 0, stopped |
+| --- | --- | --- | --- |
+| Dormann's test (passes) | 21.1MHz | | |
+| 8502 : ordinary code | 23.3MHz | 22.0MHz | 9% at 2MHz |
+| 8502 : 16K of ROM with no loops | 20.7MHz | 19.7MHz | 10% |
+| 8502 : changing the MMU's configuration every 10 cycles or so | 15.1MHz | 14.3MHz | 13% |
+| 8502 : page 0 moved | 9.4MHz | 9.1MHz | 21% |
+| Z80 : ordinary code | 65.0MHz | 53.6MHz | 7% at 4MHz |
+
+- **So turbo can be about 9 to 20MHz for the 8502**, less what the chips take. The Z80's can be more than 40MHz.
+- The board's results are the same as the PC's : sums of all 256K, after the same cycles.
+- The 8502 is 36K, in internal RAM. The Z80 is 95K, too big for that, so it runs from flash.
+- Code in a moved page 0 or 1 isn't found where it was moved to. Only data is.
