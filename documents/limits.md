@@ -60,3 +60,31 @@ Measured by `control.py cores` on 24th December 2026, with every frame at the ri
 
 - Turbo leaves 12% of each frame for USB, the control link and so on.
 - In turbo the VIC doesn't stop the CPU at bad lines or for sprites. Programs that count cycles don't work in it.
+
+## The VIC and CIAs, compared with VICE
+
+`source/tests/timing/timing.py` reads chips at every cycle after something starts, here and in VICE's `x64sc`. 30 of its
+33 tests are exactly the same. `pictures.py` compares the picture : 22 of 26 are the same, pixel for pixel.
+
+- An interrupt from a CIA is taken 2 cycles late in 3 places of 50.
+- A timer stopped at the moment it goes past 0 can be 1 out.
+- The scroll register (`$D016`) changed in the middle of a character is wrong for that character.
+- A picture moved across by a late bad line (VSP) has the wrong first line, and up to 3 wrong characters in the first row.
+- At 2MHz, or with the Z80, the CPU is stopped at the end of an instruction, not in the middle.
+- At 2MHz the VIC's picture is drawn as usual. A real one shows rubbish.
+
+## The drives
+
+- C128 mode catches the KERNAL's serial routines. A program with its own fast loader doesn't work there. In C64 mode there
+  is a real 1541 for a D64 or G64 in drive 8, and they do.
+- C128 mode : no relative files, and no burst commands. `M-R` only answers enough to look like a 1571. `B-A` and `B-F` do
+  nothing.
+- A real 1541 is as slow as it was : about 400 bytes a second. The menu can turn it off.
+- The 1541 is only unit 8. Its disk is saved a second after it was last written to.
+
+## The SID
+
+- Mixed waveforms are worked out, not measured from a chip, so they are only something like.
+- Voice 3, read by a program, doesn't have its sync or ring modulation from voice 2.
+- The filter is a usual 6581's. They were all different.
+- Sound is about 36ms behind the picture.

@@ -19,16 +19,24 @@
 #include "common_module.h"
 #include "vic_module.h"
 
-#define FIRST_X(cycle)  (((cycle) - 15) * 8 + 32)                                   // Where a change is first seen
+#define FIRST_X(cycle)  (((cycle) - 19) * 8 + 32)                                   // Where a change is first seen
 
 VIC vic;
 
 static VICLINE spare[2];                                                            // This line's and the next's sprites
 static int which;
 static int base,counter,row;                                                        // VCBASE, VC and RC
-static bool display,denSeen,border,badLine;
+static bool display,denSeen,border;
+static int badAt = -1;                                                              // The cycle it became a bad line, or -1
+static bool fetched = false;
+static uint8_t codes[40],codeColours[40];
+static bool moved = false;
+static int skipped = 0;                                                             // Characters before the picture began
 static struct { bool on,half;uint8_t row; } sprites[8];
 
+#define ROW_CYCLE       (16)                                                        // A bad line by now starts a row
+#define FIRST_FETCH     (17)                                                        // The first character, and the last
+#define LAST_FETCH      (57)
 #define DEN             (vic.reg[0x11] & 0x10)
 
 static void KEEPINRAM(_Check)(void) {
@@ -40,7 +48,7 @@ void VICReset(void) {
     memset(vic.reg,0,sizeof(vic.reg));
     vic.compare = 0;vic.flags = 0;vic.interrupt = false;
     vic.spriteSprite = vic.spriteBackground = 0;vic.wantCollisions = 0;
-    base = counter = row = 0;display = denSeen = badLine = false;border = true;
+    base = counter = row = 0;display = denSeen = false;border = true;
     memset(sprites,0,sizeof(sprites));memset(spare,0,sizeof(spare));
     vic.now = &spare[0];which = 0;
     VICSetInterrupt(false);
@@ -72,6 +80,8 @@ static void _Compare(int now) {
     if (now == vic.raster) vic.flags |= 1;                                          // It is that line already.
 }
 
+static void _Scrolled(int cycle);
+
 void KEEPINRAM(VICWrite)(int reg,uint8_t d,int cycle) {
     reg &= 0x3F;
     if (reg == 0x19) { vic.flags &= ~d & 15;_Check();return; }
@@ -80,6 +90,7 @@ void KEEPINRAM(VICWrite)(int reg,uint8_t d,int cycle) {
     switch (reg) {
         case 0x11:  _Compare((vic.compare & 0xFF) | ((d & 0x80) << 1));_Check();
                     if (vic.raster == 0x30 && DEN) denSeen = true;
+                    _Scrolled(cycle);
                     break;
         case 0x12:  _Compare((vic.compare & 0x100) | d);_Check();break;
         case 0x1A:  if (d & 6) vic.wantCollisions = 1000000;
@@ -96,10 +107,16 @@ void KEEPINRAM(VICWrite)(int reg,uint8_t d,int cycle) {
  * @brief      A line starts : its number, and the raster's interrupt.
  */
 void KEEPINRAM(VICStartLine)(int line) {
-    vic.raster = line;
+    vic.raster = line;badAt = -1;fetched = false;
+    if (moved) {
+        moved = false;
+        memcpy(spare[0].matrix,codes,40);memcpy(spare[1].matrix,codes,40);
+        memcpy(spare[0].colour,codeColours,40);memcpy(spare[1].colour,codeColours,40);
+    }
     if (line == 0) { base = 0;if (vic.wantCollisions > 0) vic.wantCollisions--; }
     if (line == 0x30) denSeen = false;
     if (line == 0x30 && DEN) denSeen = true;
+    if (VICIsBad(line)) badAt = 0;
     if (line == vic.compare) { vic.flags |= 1;_Check(); }
     VICLINE *l = &spare[which];                                                     // (Its sprites are there already.)
     vic.now = l;
@@ -139,39 +156,58 @@ uint8_t KEEPINRAM(VICSpritesNext)(void) {
     return n;
 }
 
-bool KEEPINRAM(VICFetch)(void) {
+/**
+ * @brief      The characters and colours for a row, on a bad line. If it only became one after the line had begun
+ *             (FLI, VSP) the row isn't set back to 0, those before that aren't fetched, and the next 3 are rubbish,
+ *             as the CPU still has the bus.
+ */
+static void KEEPINRAM(_FetchCodes)(void) {
+    const int matrix = (vic.reg[0x18] & 0xF0) << 6;
+    int first = 0,rubbish = 0;
+    if (badAt >= ROW_CYCLE) { rubbish = badAt - ROW_CYCLE + 3;first = rubbish - 3; } else row = 0;
+    if (first > 40) first = 40;
+    if (!display) skipped = first;
+    display = true;
+    for (int i = first;i < 40;i++) {
+        const int n = (counter + i - skipped) & 0x3FF;
+        const bool isRubbish = i < rubbish;
+        codes[i - skipped] = isRubbish ? 0xFF : _Byte(matrix + n);codeColours[i - skipped] = isRubbish ? 15 : vic.colour[n] & 15;
+    }
+    memcpy(spare[0].matrix,codes,40);memcpy(spare[1].matrix,codes,40);              // (They are kept for the row.)
+    memcpy(spare[0].colour,codeColours,40);memcpy(spare[1].colour,codeColours,40);
+    if (skipped != 0) {                                                             // This line has them further across.
+        memmove(vic.now->matrix + skipped,vic.now->matrix,40 - skipped);
+        memmove(vic.now->colour + skipped,vic.now->colour,40 - skipped);
+        moved = true;
+    }
+}
+
+static void KEEPINRAM(_FetchGraphics)(void);
+
+void KEEPINRAM(VICFetch)(void) {
+    counter = base;skipped = 0;fetched = true;
+    if (badAt >= 0) _FetchCodes();
+    _FetchGraphics();
+}
+
+static void KEEPINRAM(_FetchGraphics)(void) {
     VICLINE *l = vic.now;
     const int line = vic.raster;
-    badLine = denSeen && line >= 0x30 && line <= 0xF7 && (line & 7) == (vic.reg[0x11] & 7);
-    if (vic.reg[0x30] & 1) badLine = false;                                         // (It can't, at 2MHz.)
-    counter = base;
-    if (badLine) {
-        row = 0;display = true;
-        const int matrix = (vic.reg[0x18] & 0xF0) << 6;
-        static uint8_t codes[40],colours[40];
-        for (int i = 0;i < 40;i++) {
-            const int n = (counter + i) & 0x3FF;
-            codes[i] = _Byte(matrix + n);colours[i] = vic.colour[n] & 15;
-        }
-        memcpy(spare[0].matrix,codes,40);memcpy(spare[1].matrix,codes,40);          // (They are kept for the row.)
-        memcpy(spare[0].colour,colours,40);memcpy(spare[1].colour,colours,40);
-    }
     l->display = display;
     l->border = border;
-    if (line < VIC_TOP || line >= VIC_TOP + VIC_HEIGHT) { if (display) counter += 40;return badLine; }
+    if (line < VIC_TOP || line >= VIC_TOP + VIC_HEIGHT) return;
     const int mask = (vic.reg[0x11] & 0x40) ? 0x39FF : 0x3FFF;                      // Extended colour
-    if (!display) memset(l->graphics,_Byte(mask),40);
-    else if (vic.reg[0x11] & 0x20) {
+    const int first = display ? skipped : 40,at = counter - skipped;
+    if (first != 0) memset(l->graphics,_Byte(mask),first);
+    if (vic.reg[0x11] & 0x20) {
         const int bitmap = ((vic.reg[0x18] & 8) << 10) + row;
-        for (int i = 0;i < 40;i++) l->graphics[i] = _Byte((bitmap + (((counter + i) & 0x3FF) << 3)) & mask);
+        for (int i = first;i < 40;i++) l->graphics[i] = _Byte((bitmap + (((at + i) & 0x3FF) << 3)) & mask);
     } else {
         const int shapes = ((vic.reg[0x18] & 0x0E) << 10) + row;
         const uint8_t only = (vic.reg[0x11] & 0x40) ? 0x3F : 0xFF;
         const uint8_t *from = (vic.characters != NULL && (shapes & 0x3000) == 0x1000) ? vic.characters + (shapes & 0xFFF) : vic.memory + shapes;
-        for (int i = 0;i < 40;i++) l->graphics[i] = from[(l->matrix[i] & only) << 3];
+        for (int i = first;i < 40;i++) l->graphics[i] = from[(l->matrix[i] & only) << 3];
     }
-    if (display) counter += 40;
-    return badLine;
 }
 
 /**
@@ -186,7 +222,8 @@ void KEEPINRAM(VICEndLine)(void) {
         vic.spriteSprite |= s;vic.spriteBackground |= b;
         _Check();
     }
-    if (row == 7) { base = counter & 0x3FF;if (!badLine) display = false; }
+    if (display) counter += 40 - skipped;
+    if (row == 7) { base = counter & 0x3FF;if (badAt < 0) display = false; }
     if (display) row = (row + 1) & 7;
 
     which ^= 1;
@@ -207,4 +244,16 @@ void KEEPINRAM(VICEndLine)(void) {
         for (int i = 0;i < 3;i++) next->sprite[s][i] = _Byte(from + i);
         next->spritesOn |= bit;
     }
+}
+
+/**
+ * @brief      $D011 has been written : it may be a bad line from now on, or not be one after all.
+ */
+static void _Scrolled(int cycle) {
+    const bool isBad = VICIsBad(vic.raster);
+    if (isBad && badAt < 0 && cycle < LAST_FETCH) {
+        badAt = cycle;
+        if (fetched) { _FetchCodes();_FetchGraphics(); }
+    }
+    if (!isBad && cycle < FIRST_FETCH) badAt = -1;
 }

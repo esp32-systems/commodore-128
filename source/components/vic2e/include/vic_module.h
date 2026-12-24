@@ -56,7 +56,7 @@ void VICReset(void);
 uint8_t VICRead(int reg);
 void VICWrite(int reg,uint8_t d,int cycle);                                         // cycle is where in the line, 0-62
 void VICStartLine(int line);
-bool VICFetch(void);                                                                // At cycle 14. true if it is a bad line
+void VICFetch(void);                                                                // At cycle 17
 void VICEndLine(void);                                                              // At cycle 55 : the next line's sprites
 bool VICIsBad(int line);                                                            // Will this line be, or the next ?
 uint8_t VICSpritesNext(void);                                                       // Which will be fetched at the end of the line

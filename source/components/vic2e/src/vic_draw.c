@@ -147,12 +147,16 @@ void KEEPINRAM(VICDraw)(const VICLINE *l,uint32_t *to,bool *open) {
     _Border(l,&w,open);
     const uint8_t *c = w.codes + PAD;
     int next = 0;
-    for (int x = 0;x < VIC_WIDTH;x += 4,c += 4,to += 4) {                           // (Changes are to the nearest 4 pixels.)
-        while (__builtin_expect(next < l->changes && l->change[next].x <= x,0)) {
-            if (l->change[next].reg >= 0x20) SET(l->change[next].reg,l->change[next].value);
-            next++;
+    #define CHANGES(when)                                                                                   \
+        while (__builtin_expect(next < l->changes && l->change[next].x when,0)) {                           \
+            if (l->change[next].reg >= 0x20) SET(l->change[next].reg,l->change[next].value);                \
+            next++;                                                                                         \
         }
-        const uint32_t p = colours[c[0]],q = colours[c[1]],r = colours[c[2]],s = colours[c[3]];
+    CHANGES(< 0)
+    for (int x = 0;x < VIC_WIDTH;x += 4,c += 4,to += 4) {                           // (Changes are at the start of a character,
+        const uint32_t p = colours[c[0]];                                           // but seen a pixel later.)
+        CHANGES(<= x)
+        const uint32_t q = colours[c[1]],r = colours[c[2]],s = colours[c[3]];
         to[0] = p;to[1] = q;to[2] = r;to[3] = s;
     }
 }

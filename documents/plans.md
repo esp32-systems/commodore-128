@@ -171,11 +171,11 @@ Each phase ends with it working on the PC and built for the board, and a commit 
 
 The first real milestone.
 
-- [ ] Text, multicolour, extended colour and both bitmaps, scrolling, 38 columns and 24 rows.
+- [x] Text, multicolour, extended colour and both bitmaps, scrolling, 38 columns and 24 rows.
 - [x] **Expanded to the VIC-IIe** : `$D02F` (the extra keyboard lines), `$D030` (2MHz, and its test bit), its own colour RAM bank and character ROM switch, the RAM bank from the MMU, and what it shows at 2MHz.
 - [x] Bad lines, and the cycles they take from the CPU.
-- [ ] Sprites : all their registers, multiplexing, priority, collisions, and in the borders.
-- [ ] Changes in the middle of a line, open borders, and FLI.
+- [x] Sprites : all their registers, multiplexing, priority, collisions, and in the borders.
+- [x] Changes in the middle of a line, open borders, and FLI.
 - [x] Core 0 copies each line's data, and core 1 draws it.
 - [x] The keyboard, with the C128's extra keys.
 - [x] **Done when** BASIC 7.0 starts, a typed program runs, and `GRAPHIC` and sprites work, on both.

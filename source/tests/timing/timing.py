@@ -194,7 +194,9 @@ put sty save
     .align 256
 ;   sync : returns at exactly the same cycle of line $13. A place in a line is 0 to 6 cycles out, then
 ;   0 to 3, 0 to 1, and 0, as each time it is on the edge of a line that decides how long it waits.
-sync lda #$0e
+sync bit $d011                              ; (Not line $10e)
+    bmi sync
+    lda #$0e
 -   cmp $d012
     bne -
     ldx #$10
@@ -276,7 +278,7 @@ def Vice(program,stop,folder):
     dump,commands = os.path.join(folder,"vice.bin"),os.path.join(folder,"commands")
     open(commands,"w").write(f'break exec {stop:04x}\ncommand 1 "bsave \\"{dump}\\" 0 {RESULTS:04x} dfff"\n')
     vice = subprocess.Popen([VICE + "/src/x64sc","-config",os.path.join(folder,"rc"),"-directory",f"{VICE}/data/C64:{VICE}/data/DRIVES:{VICE}/data",
-                    "-console","-sounddev","dummy","-warp","-limitcycles","200000000","-autostartprgmode","1","-moncommands",commands,"-autostart",program],
+                    "-console","-VICIImodel","6569","-sounddev","dummy","-warp","-limitcycles","200000000","-autostartprgmode","1","-moncommands",commands,"-autostart",program],
                    env = dict(os.environ,SDL_VIDEODRIVER = "dummy"),stdout = subprocess.DEVNULL,stderr = subprocess.DEVNULL,stdin = subprocess.DEVNULL)
     end = time.time() + 40
     while time.time() < end and vice.poll() is None and not (os.path.exists(dump) and os.path.getsize(dump) == 0xE000 - RESULTS): time.sleep(0.1)
@@ -306,4 +308,4 @@ def Main():
     print("{0} of {1} tests are the same as VICE's".format(len(tests) - wrong,len(tests)))
     return wrong != 0
 
-sys.exit(Main())
+if __name__ == "__main__": sys.exit(Main())

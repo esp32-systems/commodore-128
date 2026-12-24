@@ -29,13 +29,14 @@
 #include "cpu_debugger.h"
 #endif
 
-#define FETCH_AT        (14)                                                        // Cycles in a line
-#define FETCHED_AT      (55)
-#define BAD_AT          (12)                                                        // A bad line stops the CPU
+#define FETCH_AT        (17)                                                        // Cycles in a line
+#define FETCHED_AT      (57)
+#define BAD_AT          (14)                                                        // A bad line stops the CPU
+#define SPRITE_FOR      (5)
 #define SPRITE_AT(s)    (57 + (s) * 2)                                              // Each sprite does, for 5 cycles
-#define LOOK_AT         (46)                                                        // More than an instruction before that
+#define LOOK_AT         (49)                                                        // More than an instruction before that
 #define INSTRUCTION     (8)                                                         // The most cycles in one
-#define SPRITES_AT      (55)
+#define SPRITES_AT      (58)
 
 #define TURBO_LEAST     (4)                                                         // CPU cycles in each of the 1MHz clock
 #define TURBO_MOST      (64)
@@ -57,7 +58,8 @@ static int irqs = 0;
 //      writing. So one instruction at a time is run near a stop, and when each of its cycles is is worked out.
 //
 typedef struct { int64_t from,to; } STOP;
-static STOP stops[8];
+#define STOPS           (12)
+static STOP stops[STOPS];
 static int stopCount = 0;
 static bool stepping = false;
 static int64_t cycleAt[16];                                                         // This instruction's cycles
@@ -228,11 +230,14 @@ static uint8_t KEEPINRAM(_ReadChip)(uint16_t a,int left) {
     return (other < 0) ? 0xFF : other;
 }
 
+static void _Scrolled(int64_t now);
+
 static void KEEPINRAM(_WriteChip)(uint16_t a,uint8_t d,int left) {
     switch ((a >> 8) & 15) {
         case 0: case 1: case 2: case 3:
             VICWrite(a,d,_Now(left) - lineStart);
             if ((a & 0x3F) == 0x30) _Stop();
+            if ((a & 0x3F) == 0x11) _Scrolled(_Now(left));
             break;
         case 5:     if (!c128Memory.is64) { MEMWriteMMU(a & 0xFF,d);break; }
                     // Fall through
@@ -260,9 +265,22 @@ static const C128CHIPS chips = { _ReadChip,_WriteChip,_Changed };
 //
 // *******************************************************************************************
 
+/**
+ * @brief      Add a stop, in order. Those that touch become one.
+ */
 static void KEEPINRAM(_AddStop)(int64_t from,int64_t to) {
-    if (stopCount != 0 && stops[stopCount - 1].to >= from) { stops[stopCount - 1].to = to;return; }
-    if (stopCount < 8) stops[stopCount++] = (STOP){ from,to };
+    int at = stopCount;
+    while (at > 0 && stops[at - 1].from > from) at--;
+    if (at > 0 && stops[at - 1].to >= from) { if (stops[at - 1].to < to) stops[at - 1].to = to; }
+    else {
+        if (stopCount == STOPS) return;
+        memmove(stops + at + 1,stops + at,(stopCount - at) * sizeof(STOP));
+        stops[at] = (STOP){ from,to };stopCount++;at++;
+    }
+    while (at < stopCount && stops[at].from <= stops[at - 1].to) {
+        if (stops[at].to > stops[at - 1].to) stops[at - 1].to = stops[at].to;
+        stopCount--;memmove(stops + at,stops + at + 1,(stopCount - at) * sizeof(STOP));
+    }
 }
 
 /**
@@ -331,16 +349,46 @@ static void KEEPINRAM(_RunTo)(int64_t to) {
 }
 
 /**
- * @brief      The sprites that will be fetched at the end of this line. If the last of them are just before a bad
- *             line, that has to be known too.
+ * @brief      The stops in a line, once they are known. An instruction can go on from one line to the next, so if
+ *             the last sprites are just before a bad line, that and the next sprites are added too.
  */
-static bool nextIsBad = false;                                                      // It has been added
+static bool badAdded[2],spritesAdded[2];                                            // This line's, and the next's
+
+static void KEEPINRAM(_AddBad)(int next,int64_t from) {
+    const int64_t start = lineStart + next * C128_LINE;
+    if (!badAdded[next]) _AddStop((from > start + BAD_AT) ? from : start + BAD_AT,start + FETCHED_AT);
+    badAdded[next] = true;
+}
 
 static void KEEPINRAM(_AddSprites)(int line) {
+    if (spritesAdded[0]) return;
+    spritesAdded[0] = true;
     const uint8_t on = VICSpritesNext();
     if (on == 0) return;
-    for (int s = 0;s < 8;s++) if (on & (1 << s)) _AddStop(lineStart + SPRITE_AT(s),lineStart + SPRITE_AT(s) + 5);
-    if ((on & 0xE0) && VICIsBad(line + 1)) { nextIsBad = true;_AddStop(lineStart + C128_LINE + BAD_AT,lineStart + C128_LINE + FETCHED_AT); }
+    const bool goesOn = (on & 0xE0) && VICIsBad(line + 1);
+    for (int next = 0;next <= (goesOn ? 1 : 0);next++) {
+        for (int s = 0;s < 8;s++) {
+            const int64_t at = lineStart + next * C128_LINE + SPRITE_AT(s);
+            if (on & (1 << s)) _AddStop(at,at + SPRITE_FOR);
+        }
+        if (goesOn && next == 0) _AddBad(1,0);
+    }
+    spritesAdded[1] = goesOn;
+}
+
+/**
+ * @brief      $D011 has been written : this may be a bad line after all, from now, or not be one.
+ */
+static void _Scrolled(int64_t now) {
+    if (!running) return;
+    if (VICIsBad(vic.raster) && now < lineStart + FETCHED_AT - 1) {
+        if (!badAdded[0]) { _AddBad(0,now + 1);_AddSprites(vic.raster); }
+    } else if (badAdded[0] && stopCount != 0 && now < lineStart + BAD_AT) {
+        int n = 0;
+        for (int i = 0;i < stopCount;i++) if (stops[i].from != lineStart + BAD_AT) stops[n++] = stops[i];
+        stopCount = n;badAdded[0] = false;
+    }
+    _Stop();
 }
 
 /**
@@ -361,16 +409,14 @@ void KEEPINRAM(C128RunFrame)(bool draw) {
             if (vic.interrupt) _IRQ(IRQ_VIC,true);
         }
         vdc.vertical = line >= 251 || line < 51;
-        const bool isTurbo = C128IsTurbo();                                         // Then nothing is stolen.
-        bool bad = !isTurbo && VICIsBad(line);
-        if (isTurbo) stopCount = 0;
-        if (bad && !nextIsBad) _AddStop(lineStart + BAD_AT,lineStart + FETCHED_AT);
-        nextIsBad = false;
-        if (bad) _AddSprites(line);
+        badAdded[0] = badAdded[1];spritesAdded[0] = spritesAdded[1];
+        badAdded[1] = spritesAdded[1] = false;
+        if (C128IsTurbo()) { stopCount = 0;badAdded[0] = spritesAdded[0] = true; }  // Then nothing is stolen.
+        if (VICIsBad(line)) { _AddBad(0,0);_AddSprites(line); }
         _RunTo(lineStart + FETCH_AT);
-        if (VICFetch() && !bad && !isTurbo) { bad = true;_AddStop(clock,lineStart + FETCHED_AT);_AddSprites(line); }
+        VICFetch();
         _RunTo(lineStart + LOOK_AT);
-        if (!bad && !isTurbo) _AddSprites(line);
+        _AddSprites(line);
         _RunTo(lineStart + SPRITES_AT);
         VICEndLine();
         _RunTo(lineStart + C128_LINE);
