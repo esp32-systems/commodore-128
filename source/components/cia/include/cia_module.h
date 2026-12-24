@@ -23,6 +23,11 @@ typedef struct {
     int latch,count;                                                                // count, if it is stopped
     int most;                                                                       // Running : what it began at
     int64_t zero;                                                                   // and when it is next past 0
+    int64_t outAt;                                                                  // When it was last past 0
+    int64_t changedAt;                                                              // When it was last told to stop or load,
+    int before;                                                                     // and what it was a cycle after that
+    int64_t onceTill;                                                               // It was to stop at 0, and will if that's now
+    bool toggle;                                                                    // Its output, if it changes each time
 } CIATIMER;
 
 typedef struct {

@@ -32,7 +32,7 @@ Everything ticked was on the **PC**. Only Mayhem in Monsterland and Elite have b
 | Millifoot 80 | Game, 80 columns | ✓ |  |  | Played : the millipede comes down, the player moves |
 | Backgammon | Game, 80 columns | ✓ |  |  | The board and dice, a move being entered, and its help |
 | Yahtzee | Game, 80 columns | ✓ |  |  | Played against the computer : dice rolled, and rolled again |
-| Games 128 (80 Column Games) | Game, 80 columns | ✓ |  |  | Its menu, and one of its games as far as its questions. The others not tried |
+| Games 128 (80 Column Games) | Game, 80 columns | ✓ |  |  | Started from C128 BASIC in 80 columns. Dominoes and 1000 Miles deal and take turns, Blackjack asks for its players. The others not tried |
 | Hearts | Game, 80 columns | ✓ |  |  | Played : the hand of cards, and one played |
 | Das Ding | Game, 80 columns | ✓ |  |  | Title, then the adventure takes commands |
 | Phazer | Game, 80 columns | ✓ |  |  | Text adventure : takes a name, then choices in a bar |
@@ -70,7 +70,7 @@ Everything ticked was on the **PC**. Only Mayhem in Monsterland and Elite have b
 | CBM Diagnostic Cartridge (586220) | ROM / CIA I/O / Ports | ✓ |  | Corrupt ROM checksums, broken CIA 1/2 I/O pins, user/serial/cassette faults | Runs, over and over. OK : zero page, stack, screen and colour RAM, both RAM tests, PLA, BASIC and character ROM, all 4 timers. BAD : KERNAL ROM and interrupt, to be looked at ; cassette, control, serial and user ports, which it tests with plugs that aren't there |
 | DesTestMax | Core System Sanity | ✓ |  | Broad CPU, CIA, VIC-II, and SID register/memory regressions | Every test ticked, 7 times round. DesTestFull and DesTestKernal start, and pass their first tests, but their later screens are not understood yet |
 | VICE Testbench (Test/Demo Suite) | CPU / Bus Edge Cases |  |  | Instruction timing, interrupt edge behavior, and bus-read regressions | Only the parts in the next rows, so far |
-| Lorenz C64 Test Suite | 6510 CPU Instructions | ✓ |  | Undocumented opcodes, addressing-mode wraparound, and processor flags | Disks 1, 2 (the C128's) and 4 : all OK. Disk 3 (CIA) OK : IRQ, NMI, LOADTH, ICR01, IMR, ONESHOT, CNTDEF. Fail, to be put right : CIA1PB6, CIA1TAB, CNTO2, FLIPOS, CIA1TA. Fail, put off : CIA1TB123 and CIA2TB123, which run code inside the CIA's registers. Not reached yet : CIA1PB7, CIA2PB6, CIA2PB7, CIA1TB, CIA2TA, CIA2TB. Caps Lock has to be down, as on a real C128 |
+| Lorenz C64 Test Suite | 6510 CPU Instructions | ✓ |  | Undocumented opcodes, addressing-mode wraparound, and processor flags | Disks 1, 2 (the C128's), 3 (CIA, the version for the newer CIA that a C128D has) and 4 : all OK. Caps Lock has to be down, as on a real C128 |
 | CIA/IRQ Delay tests | CIA 6526 Timers / IRQs | ✓ |  | Timer underflow latency, NMI/IRQ jitter, and `CLI`/`SEI` pipeline skew | 24 run : all 15 for this chip (the later CIA) pass. 5 are for the older CIA, and fail as they should. 4 give no verdict |
 | VIC-II latch/LP trigger tests | VIC-II Timing / DMA |  |  | Light-pen latching, badline DMA stalls, and CPU/VIC bus synchronization | 3 run : 1 fails, 2 give no verdict |
 | SID Tester | SID 6581 / 8580 |  |  | ADSR envelope bugs, waveform tables, filter resonance, and digi volume | VICE's : the 3 envelope tests and waveforms 10 and 20 pass. Waveform 40 and voice 3's read-back fail |
