@@ -23,9 +23,9 @@ Everything ticked was on the **PC**. Only Mayhem in Monsterland and Elite have b
 | 60Hz (NTSC) | Timing | ✓ | n/a | 60 frames a second | 60.0 frames a second in C128 and C64 modes |
 | The Last V8 (two copies) | Game, 40 columns | ✓ |  |  | Played with random joystick moves : the car drives about the map, above the dashboard |
 | Kickstart 128 (two copies) | Game, 40 columns | ✓ |  |  | One was played into a race, with its split screen. The other reaches the course menu and takes names |
-| Kickstart 2 | Game, 40 columns | ✓ |  |  | Course menu, and takes names. No race yet |
+| Kickstart 2 | Game, 40 columns | ✓ |  |  | Played : a race over the ramps and fences, with the clock running. F7 starts, then a name and RETURN |
 | Burgerwhop | Game, 80 columns | ✓ |  |  | Played : levels, the chef, and lives being lost |
-| Mike's Maze 128 | Game, 40 columns | ✓ |  |  | The first level's maze is drawn. No movement seen yet |
+| Mike's Maze 128 | Game, 40 columns | ✓ |  |  | The first level : the joystick in port 2 moves the player, a dot, from the bottom of the maze. RETURN leaves the title. Not taken through to the end |
 | Dice Poker | Game, 40 columns | ✓ |  |  | Played : dice thrown, and asks how to score them |
 | Mah-Jong | Game, 40 columns | ✓ |  |  | Played : the tiles, and the joystick moves the hand |
 | Invaders 128 | Game, 80 columns | ✓ |  |  | Played : the base moves and fires, the score goes up, bases are lost |
@@ -39,7 +39,7 @@ Everything ticked was on the **PC**. Only Mayhem in Monsterland and Elite have b
 | Uniquest | Game, 80 columns | ✓ |  |  | Played : the city, the forest, status and saving |
 | Casino 128 | Game, 40 columns | ✓ |  |  | Played : roulette, with the ball going round |
 | Baseball Trivia Quiz | Game, 40 columns | ✓ |  |  | The whole quiz, to its score |
-| World at War | Game, 40 columns | ✓ |  |  | Players and joysticks chosen, then colours, and the map with their countries |
+| World at War | Game, 40 columns | ✓ |  |  | Played with 4 players : colours chosen, the countries shared out, and armies being placed on the map |
 | The Fighter | Game, 40 columns | ✓ |  |  | Played : several rounds of the fight, with both energies going down. Its questions take one key, with no RETURN : a RETURN stops it with ?TYPE MISMATCH ERROR |
 | Rocky Horror Show | Game, 40 columns | ✓ |  |  | Played with random joystick moves : Brad walks outside the house, lightning flashes, and the time counts down |
 | Seeräuber (two copies) | Game, 40 columns | ✓ |  |  | Played : the harbour, and buying a ship |
@@ -100,10 +100,10 @@ Everything ticked was on the **PC**. Only Mayhem in Monsterland and Elite have b
 | Bubble Bobble | Game | ✓ |  |  | Played with random joystick moves : the first round, with the dinosaurs and enemies moving, lives lost, game over. Past the introduction with SPACE and RUN/STOP |
 | Rainbow Islands | Game | ✓ |  |  | Played with random joystick moves : climbing on rainbows, and the score going up |
 | Impossible Mission 2 | Game | ✓ |  |  | Played with random joystick moves : in the lift, with the pocket computer. After the title it is black for a while, loading |
-| Elite 128 v0.8, v0.9 | Game | ✓ |  |  | Title with the ship turning. They start from C64 mode |
+| Elite 128 v0.8, v0.9 | Game | ✓ |  |  | Both played from C64 mode : launched from Lave with F1, and flying. In German |
 | Elite 128 (en-de) | Game | ✓ |  |  | Played from C64 mode : docked at Lave, bought cargo, launched with F1 and flew |
 | Bubble Mania | Game | ✓ |  |  | Played with random joystick moves : the player, the water and the score |
-| Alf | Cartridge | ✓ |  |  | Started with fire : Alf at the colour cave's machine, moving. Not into the cave yet |
+| Alf | Cartridge | ✓ |  |  | Played : through the tunnels of the colour cave, with the maze scrolling |
 | Alphabet Zoo | Cartridge | ✓ |  |  | Played with random joystick moves : the maze with its letters, and the time counting down |
 | Avenger | Cartridge | ✓ |  |  | Played with random joystick moves : the invaders come down, shots both ways, a base lost |
 | Radar Rat Race | Cartridge | ✓ |  |  | Played with random joystick moves : the maze and radar scroll, chased by the rats |
@@ -111,11 +111,11 @@ Everything ticked was on the **PC**. Only Mayhem in Monsterland and Elite have b
 | Pang | Cartridge | ✓ |  |  | Played with random joystick moves : shooting the balloons, which split |
 | Toki | Cartridge | ✓ |  |  | Played with random joystick moves : stage 1, Labyrinth of Caves, lives lost |
 | Satan | Cartridge | ✓ |  |  | Played with random joystick moves : part 1, fighting in the cave |
-| Geo | Cartridge | ✓ |  |  | Starts |
-| Simons' BASIC | Cartridge | ✓ |  |  | Starts |
+| Geo | Cartridge | ✓ |  |  | Played : a German geometry course. One exercise on mirror lines answered, and marked |
+| Simons' BASIC | Cartridge | ✓ |  |  | Starts, and HIRES and CIRCLE draw a circle |
 | Zaxxon | Cartridge | ✓ |  |  | Played with random joystick moves : flying over the fortress walls, ships lost. Its scenery was wrong, as the cartridge must see every read of its ROM, instructions too : put right |
 | Fun Play | Cartridge | ✓ |  |  | Played with random joystick moves : Pro Skateboard Simulator chosen from its menu, and skating. It used to drop to READY : writes to the SID at $D500 changed the cartridge's bank, put right |
-| Final Cartridge 1 | Cartridge | ✓ |  |  | Starts, to a BASIC screen with 38911 bytes free. The same fault as Fun Play stopped it. Its commands have not been tried yet |
+| Final Cartridge 1 | Cartridge | ✓ |  |  | Starts, and RENUM renumbers a program. The same fault as Fun Play stopped it |
 | Final Cartridge 3 | Cartridge | ✓ |  |  | Its desktop, with the menu bar. The same fault as Fun Play stopped it. The menus have not been tried yet |
 | Myth | Cartridge | ✓ |  |  | Played with random joystick moves : level one, the Greek legend, fighting skeletons. It starts by itself only on a C64GS : on a C64 it is a black screen until SYS 3 MYTH is typed (VICE is the same) |
 
