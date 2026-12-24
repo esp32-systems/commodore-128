@@ -89,13 +89,13 @@ static const uint8_t typeSpecial[][2] = {                                       
     { 0x1B,0x90 },{ 0x09,0x83 },
 };
 
-#define TYPE_FRAMES     (2)                                                         // A key is down, then up for one
+#define TYPE_FRAMES     (3)                                                         // A key is down, then up for 2
 
 static char typing[512];
 static int typeAt = -1,typeFrame = 0;                                               // -1 : not typing
 
 /**
- * @brief      Type some text : a key every 3 frames.
+ * @brief      Type some text : a key every 5 frames.
  */
 void KEYType(const char *text) {
     strncpy(typing,text,sizeof(typing) - 1);
@@ -119,7 +119,7 @@ static void _PressTyped(void) {
         for (unsigned i = 0;i < sizeof(typeSpecial) / 2;i++) if (typeSpecial[i][0] == c) at = typeSpecial[i][1];
         if (at != NOTHING) _Press(at);
     }
-    if (++typeFrame == TYPE_FRAMES + 1) { typeFrame = 0;typeAt++; }
+    if (++typeFrame == TYPE_FRAMES + 2) { typeFrame = 0;typeAt++; }
 }
 
 // *******************************************************************************************

@@ -290,7 +290,7 @@ def TypeText(link,text):
     for at in range(0,len(text),200):
         part = text[at:at + 200]
         link.Command("TYPE",Hex(part.encode("latin-1")))
-        time.sleep(len(part) * 3 / FRAME_RATE + 0.2)
+        time.sleep(len(part) * 5 / FRAME_RATE + 0.2)
 
 def WaitFrames(link,timeout):                                                   # Until RUN's frames are done
     end = time.time() + timeout
@@ -466,6 +466,7 @@ def Main():
 
   reset [c128 | c64 | z80]      reset, and start in a mode (default c128)
   show [vic | vdc]              which picture is shown
+  disk [unit] [name]            what is in the drives, or change it : an image, or a directory
   pause / resume                stop and start it
   run <frames>                  run that many frames, then pause
   profile [core] [lines]        where the board's time goes, by function or line, over 2 seconds
@@ -551,6 +552,11 @@ def Run(link,words,args):
     elif command == "show":
         Need(words,0,1,"show [vic | vdc]")
         print("vdc" if link.Command("SHOW",*[ "1" if w == "vdc" else "0" for w in words ]) == "1" else "vic")
+    elif command == "disk":
+        Need(words,0,2,"disk [unit] [image or directory]")
+        for unit in [ int(words[0]) ] if words else range(8,12):
+            name = link.Command("DISK","{0:X}".format(unit),*[ Name(w) for w in words[1:] ],timeout = 60)
+            print("{0} : {1}".format(unit,bytes.fromhex(name).decode("utf-8")))
     elif command == "pause":
         link.Command("PAUSE")
     elif command == "resume":

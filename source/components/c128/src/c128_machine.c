@@ -21,6 +21,7 @@
 #include "vic_module.h"
 #include "vdc_module.h"
 #include "z80_module.h"
+#include "drives_module.h"
 #ifdef CPU_DEBUGGER
 #include "cpu_debugger.h"
 #endif
@@ -178,6 +179,7 @@ static void KEEPINRAM(_RunTo)(int64_t to) {
         const int used = c128Memory.isZ80 ? Z80Execute(budget) : CPUExecute8502(budget);
         #endif
         running = false;
+        if (__builtin_expect(cpu8502.jammed,0)) DRVTrap();                           // (The KERNAL wants a drive.)
         C128GetStatistics()->cycles += used;
         const int total = over + used;
         if (rate == 1) { clock += total; } else { clock += total / rate;over = total % rate; }
@@ -221,6 +223,7 @@ void C128Reset(C128START start) {
     VICReset();VDCReset();
     MEMReset();
     if (start == START_C64) MEMSet64();
+    DRVPatch(true);DRVReset();
     Z80Reset();CPUReset8502();
     #ifdef CPU_DEBUGGER
     DBGAfterReset();

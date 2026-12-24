@@ -41,6 +41,7 @@
 //      RESET <mode>                0 C128, 1 C64, 2 Z80
 //      SHOW [0|1]                  OK <n> : 0 the VIC's picture, 1 the 8568's
 //      TYPE <text>                 Type it, as the C128 has its keys
+//      DISK <unit> [<name>]        OK <name> : what is in a drive (8 to B) : an image, or a directory
 //      PAUSE, RESUME               Stop and start the C128
 //      RUN <frames>                Run that many frames, then pause
 //      SPEED [n]                   OK <n> : times real speed, 0 flat out
@@ -62,6 +63,7 @@
 #include "control_module.h"
 #include "c128_machine.h"
 #include "vdc_module.h"
+#include "drives_module.h"
 #include "z80_module.h"
 #include "network_module.h"
 #include "keyboard_module.h"
@@ -416,6 +418,15 @@ static void _Reset(void) {
     _Reply("OK");
 }
 
+static void _Disk(void) {
+    char name[FS_MAXFILENAMESIZE+1];
+    uint32_t unit;
+    if (!_Number(1,&unit) || unit < 8 || unit >= 8 + DRV_UNITS) { _Error("unit",0);return; }
+    if (argumentCount > 2 && (!_Name(2,name) || !DRVInsert(unit - 8,name))) { _Error("open",0);return; }
+    _Reply("OK ");
+    _AddHex((const uint8_t *)DRVWhere(unit - 8),strlen(DRVWhere(unit - 8)));
+}
+
 static void _Statistics(void) {
     const C128STATISTICS *s = C128GetStatistics();
     snprintf(reply,LINE_SIZE,"OK %llX %llX %llX %X %X %X",(unsigned long long)COMClockMicroseconds(),
@@ -508,6 +519,7 @@ static void _Execute(void) {
     else if (strcmp(word,"TYPE") == 0) _Type();
     else if (strcmp(word,"NMI") == 0) { C128PressNMI();_Reply("OK"); }
     else if (strcmp(word,"RESET") == 0) _Reset();
+    else if (strcmp(word,"DISK") == 0) _Disk();
     else if (strcmp(word,"PAUSE") == 0) { C128Pause(true);C128DrawNextFrame();_Reply("OK"); }
     else if (strcmp(word,"RESUME") == 0) { C128Pause(false);_Reply("OK"); }
     else if (strcmp(word,"RUN") == 0) _Run();

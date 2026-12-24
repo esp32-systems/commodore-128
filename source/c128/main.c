@@ -14,6 +14,7 @@
 //          -c128 -c64 -z80     Start in this mode
 //          -40 -80             The 40/80 key : which screen BASIC starts on
 //          -vic -vdc           Which picture to show
+//          -8 -9 -10 -11 <what>  What is in that drive : a D64, D71 or D81, or a directory, on the storage
 //          -speed <n>          Run at n times the speed, 1-16 ; 0 is flat out
 //          -frames <n>         Run for n frames, then close
 //          -screenshot <file>  Save the display (a PPM file on the PC) when it closes
@@ -27,6 +28,7 @@
 #include "vdc_module.h"
 #include "vic_module.h"
 #include "control_module.h"
+#include "drives_module.h"
 #include "usb_keycodes.h"
 #include <string.h>
 #include <stdlib.h>
@@ -44,6 +46,7 @@ extern const uint8_t c128_rom[];
 
 static C128START start = START_C128;
 static int speed = -1,show = -1;
+static const char *disks[DRV_UNITS];
 static uint32_t framesWanted = 0;
 static const char *pictureFile = NULL,*dumpFile = NULL,*typeText = NULL;
 static volatile bool switchWanted = false,resetWanted = false;
@@ -62,6 +65,7 @@ static void _Options(void) {
         if (strcmp(option,"-vic") == 0) show = SHOW_VIC;
         if (strcmp(option,"-vdc") == 0) show = SHOW_VDC;
         if (value == NULL) continue;
+        if (option[0] == '-' && atoi(option + 1) >= 8 && atoi(option + 1) < 8 + DRV_UNITS) disks[atoi(option + 1) - 8] = value;
         if (strcmp(option,"-speed") == 0) speed = atoi(value);
         if (strcmp(option,"-frames") == 0) framesWanted = atoi(value);
         if (strcmp(option,"-screenshot") == 0) pictureFile = value;
@@ -142,6 +146,7 @@ int MAINPROGRAM(void) {
     #endif
     _Options();
     C128Reset(start);
+    for (int i = 0;i < DRV_UNITS;i++) if (disks[i] != NULL) DRVInsert(i,disks[i]);
     if (show >= 0) VIDShow(show);
     if (speed >= 0) C128SetSpeed(speed);
     #ifndef RUNTIME

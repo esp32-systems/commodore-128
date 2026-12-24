@@ -115,6 +115,7 @@ static void _StartRowCopier(void) {
     rowMemory = heap_caps_aligned_alloc(ROW_ALIGN,ROW_BUFFERS * DSP_STRIDE + ROW_ALIGN,MALLOC_CAP_INTERNAL | MALLOC_CAP_DMA | MALLOC_CAP_8BIT);
     if (freeRows == NULL || rowMemory == NULL) ERROR("Display rows");
     rowMemory += rowPhase;
+    if (rowPhase != 0) LOG("The frame buffer isn't lined up : %p",frameBuffer);
     gdma_link_list_config_t list = { .num_items = ROW_LINES,.item_alignment = 8 };  // (8 : the AXI DMA's.)
     for (int i = 0;i < ROW_BUFFERS;i++) {
         if (gdma_new_link_list(&list,&rowFrom[i]) != ESP_OK || gdma_new_link_list(&list,&rowTo[i]) != ESP_OK) ERROR("Display rows");
@@ -189,6 +190,8 @@ static void _MakeLists(int n,uint8_t *row,int first,int size,int rows) {
 void DSPRowOutput(uint8_t *row,int x,int width,int y,int rows) {
     int first = ((x + rowPhase) & ~(ROW_ALIGN - 1)) - rowPhase;
     int end = ((x + width + rowPhase + ROW_ALIGN - 1) & ~(ROW_ALIGN - 1)) - rowPhase;
+    if (first < 0) first += ROW_ALIGN;                                              // Never outside the line : what is there isn't
+    if (end > DSP_STRIDE) end -= ROW_ALIGN;                                         // ours.
     if (x > first) memset(row + first,0,x - first);
     if (x + width < end) memset(row + x + width,0,end - x - width);
     cacheStale = true;
@@ -201,6 +204,23 @@ void DSPRowOutput(uint8_t *row,int x,int width,int y,int rows) {
     readyRows[readyHead++ % ROW_BUFFERS] = n;
     _CopyNext();
     portEXIT_CRITICAL(&rowLock);
+}
+
+/**
+ * @brief      Have the frame buffer start on a multiple of ROW_ALIGN, so that whole lines can be copied to it.
+ *
+ *             The panel's driver allocates it, on any multiple of 64. So find where it will be, and if that is
+ *             no good, use up a little memory so that it goes somewhere else.
+ */
+static void _LineUpFrameBuffer(void) {
+    for (int i = 0;i < 8;i++) {
+        void *p = heap_caps_aligned_alloc(64,DSP_STRIDE * DSP_HEIGHT,MALLOC_CAP_SPIRAM);
+        if (p == NULL) return;
+        const bool good = ((uintptr_t)p & (ROW_ALIGN - 1)) == 0;
+        heap_caps_free(p);
+        if (good) return;
+        if (heap_caps_malloc(48,MALLOC_CAP_SPIRAM) == NULL) return;                 // (Never freed)
+    }
 }
 
 /**
@@ -257,6 +277,7 @@ void DSPInitialise(void) {                                                      
         .vendor_config = &vendorConfig,
     };
     esp_lcd_panel_handle_t panel = NULL;
+    _LineUpFrameBuffer();
     if (esp_lcd_new_panel_lt8912b(&io,&panelConfig,&panel) != ESP_OK) ERROR("LT8912B panel");
     if (esp_lcd_panel_reset(panel) != ESP_OK) ERROR("LT8912B reset");
     if (esp_lcd_panel_init(panel) != ESP_OK) ERROR("LT8912B init");

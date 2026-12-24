@@ -182,7 +182,7 @@ The first real milestone.
 
 ### 4. The VDC : 80 columns
 
-- [ ] The 8568's registers, with its own extra one (37), its 64K, and block copy and fill.
+- [x] The 8568's registers, with its own extra one (37), its 64K, and block copy and fill.
 - [x] Text with attributes, both character sets, the cursor, and blinking.
 - [ ] Bitmaps, and scrolling.
 - [ ] The Win key switches the display between the VIC and the 8568. The 8568 first for CP/M, the VIC for C128 and C64.
@@ -191,11 +191,11 @@ The first real milestone.
 
 ### 5. The drives in C128 mode
 
-- [ ] The KERNAL's eight serial routines caught, in both KERNALs.
-- [ ] D64, D71, D81 and directories, on units 8 to 11.
-- [ ] `U1`, `U2`, `B-P`, `#` buffers, and `M-R` enough for what asks which drive it is.
-- [ ] Starting a disk that starts by itself (its boot sector).
-- [ ] **Done when** `DIRECTORY`, `DLOAD`, `DSAVE`, `SCRATCH` and `BOOT` work, on both.
+- [x] The KERNAL's eight serial routines caught, in both KERNALs.
+- [x] D64, D71, D81 and directories, on units 8 to 11. (With `HEADER`, `COPY` and `RENAME`. VICE's `c1541` finds nothing wrong with the disks.)
+- [x] `U1`, `U2`, `B-P`, `#` buffers, and `M-R` enough for what asks which drive it is.
+- [x] Starting a disk that starts by itself (its boot sector).
+- [x] **Done when** `DIRECTORY`, `DLOAD`, `DSAVE`, `SCRATCH` and `BOOT` work, on both.
 
 ### 6. Starting modes, and the menu
 
