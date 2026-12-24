@@ -1,6 +1,6 @@
 # Limits, and what was measured
 
-**There is no C128 yet** (24th December 2026). So the limits here are those the plan chooses. As parts are written, this changes to what is really so.
+What it doesn't do, what differs, and how fast it is. All as of 24th December 2026.
 
 ## What isn't planned
 
@@ -11,7 +11,7 @@
 ## Where it will differ from a real C128, on purpose
 
 - **256K of RAM, not 128K.** A program that counts on banks 2 and 3 being 0 and 1 again would go wrong.
-- **Not cycle exact.** The CPU runs whole instructions. Demos that depend on every cycle won't all look right.
+- **Nearly cycle exact, not quite.** The differences found are listed below. Some demos won't look right.
 - **In C128 and Z80 modes nothing runs in the drive.** Units 8 to 11 are like an SD2IEC. Programs with their own fast loader, or protection that runs in the drive, don't work there.
 - **The 1541 is only in C64 mode**, as unit 8, with a D64 or G64. Before that it isn't emulated at all. D71s, D81s and directories work there too, but without a CPU, by the KERNAL.
 - **Turbo makes only the CPU faster.** A program that times itself by counting instructions goes wrong with it, as on any fast C64.
@@ -55,16 +55,17 @@ Measured by `control.py cores` on 24th December 2026, with every frame at the ri
 | --- | --- | --- | --- |
 | BASIC waiting, 40 columns | 1MHz | 15% | 4% |
 | CP/M, 80 columns | 2MHz (a real Z80's share) | 16% | 15% |
-| 8502 in turbo, BASIC, 80 columns | **17.7MHz** | 87% | 11% |
+| 8502 in turbo, BASIC, 80 columns | **15.8MHz** | 91% | 32% (sound is 19%) |
+| C64 mode, a fast loader in the 1541 | 1MHz | 68% | 75% : the 1541 is 51% |
 | Z80 in turbo, CP/M starting | **32.5MHz** | 87% | |
 
-- Turbo leaves 12% of each frame for USB, the control link and so on.
+- Turbo leaves 5% of each frame for USB, the control link and so on.
 - In turbo the VIC doesn't stop the CPU at bad lines or for sprites. Programs that count cycles don't work in it.
 
 ## The VIC and CIAs, compared with VICE
 
-`source/tests/timing/timing.py` reads chips at every cycle after something starts, here and in VICE's `x64sc`. 30 of its
-33 tests are exactly the same. `pictures.py` compares the picture : 22 of 26 are the same, pixel for pixel.
+`source/tests/timing/timing.py` reads chips at every cycle after something starts, here and in VICE's `x64sc`. 31 of its
+34 tests are exactly the same. `pictures.py` compares the picture : 22 of 26 are the same, pixel for pixel.
 
 - An interrupt from a CIA is taken 2 cycles late in 3 places of 50.
 - A timer stopped at the moment it goes past 0 can be 1 out.

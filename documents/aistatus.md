@@ -10,11 +10,14 @@ An emulator of the Commodore 128 : an 8502, a Z80, 256K, the VIC-IIe, the 8568 V
 
 ## Where it is now
 
-**Phase 1 is done, and green** : the 8502 can run at 9 to 22MHz on the board. `c128_memory.c` is the real memory map : the MMU, 256K, C64 mode's map, and both CPUs. There are no chips, ROMs or picture yet. Phase 2 is under way.
+**It works, on the PC and the board** : C128 BASIC in 40 and 80 columns, C64 mode with a real 1541, and CP/M. All eight disks in `c65-emulator/disks` are for games that get into play on the PC. `usage.md` is how to use it, `tests.md` what checks it, and `components/` how each part works.
 
 ## What to do next
 
-Phase 2 in `plans.md`, then on, in order.
+- The one box left in `plans.md` is the owner's : listening to a tune.
+- "Put off till later" in `plans.md` : the 1571's burst protocol first, so CP/M can use both sides of a D71.
+- A second SID, when the owner asks. The code is ready for it.
+- The small differences from VICE in `limits.md`.
 
 ## Working rules
 
@@ -36,6 +39,7 @@ Phase 2 in `plans.md`, then on, in order.
 - The board is `/dev/ttyACM0`, and is shared with the other projects : it has whichever was uploaded last.
 - **The board's SD card has the owner's files.** This project's directory there is `/c128`. Touch nothing else.
 - `control.py` uses a TCP port on the PC. Two emulators at once, and the second silently talks to the first.
+- **Run VICE for longer than you think.** A 1541 loads 400 bytes a second, and a run that stops too soon leaves the last run's files to mislead you.
 - `commander-x16` isn't a git repository, so there is no commit to copy from. Look at what is there.
 - What the owner calls `c65-computer` is `/aux/claude/c65-emulator`.
 - VICE is built : `/aux/builds/svn-mirror/vice/src/x128` and `x64sc`. MAME is `/usr/games/mame`.

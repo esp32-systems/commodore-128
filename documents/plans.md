@@ -246,7 +246,7 @@ The first real milestone.
 
 ### 12. Documents
 
-- [ ] A page for each component, and how to use it.
+- [x] A page for each component, and how to use it.
 
 ## Put off till later
 
