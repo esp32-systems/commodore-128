@@ -146,6 +146,9 @@ static void _ChangeSpeed(int direction) { C128SetSpeed(C128GetSpeed() == 1 ? 0 :
 static void _Volume(char *buffer,int size) { snprintf(buffer,size,"%d%%",SETGetVolume()); }
 static void _ChangeVolume(int direction) { SETSetVolume((SETGetVolume() / 10 * 10 + direction * 10 + 110) % 110); }
 
+static void _Real(char *buffer,int size) { snprintf(buffer,size,"%s",C128GetReal1541() ? "A 1541" : "Fast, not a 1541"); }
+static void _ChangeReal(int direction) { C128SetReal1541(!C128GetReal1541()); }
+
 static void _Pads(char *buffer,int size) { snprintf(buffer,size,"Port %d",INPGetFirstPort() + 1); }
 static void _ChangePads(int direction) { INPSetFirstPort(!INPGetFirstPort()); }
 
@@ -165,6 +168,7 @@ static const ITEM items[] = {
     { "Drive 9",_Disk9,NULL,_Browse9 },
     { "Drive 10",_Disk10,NULL,_Browse10 },
     { "Drive 11",_Disk11,NULL,_Browse11 },
+    { "C64 mode's drive 8",_Real,_ChangeReal,NULL },
     { NULL,NULL,NULL,NULL },
     { "Picture (Win key)",_Picture,_ChangePicture,NULL },
     { "8502",_Turbo,_ChangeTurbo,NULL },
@@ -196,7 +200,7 @@ static int _Compare(const void *a,const void *b) {
 }
 
 static bool _IsWanted(const char *name) {
-    static const char *types[] = { ".d64",".d71",".d81",NULL };
+    static const char *types[] = { ".d64",".d71",".d81",".g64",NULL };
     const char *type = strrchr(name,'.');
     if (type == NULL) return false;
     for (const char **t = types;*t != NULL;t++) if (strcasecmp(type,*t) == 0) return true;
@@ -256,6 +260,7 @@ static void _ChooseEntry(void) {
     if (e->isDirectory) { strcpy(directory,name);_ReadDirectory();return; }         // Into one
     if (strcmp(e->name,"(this directory)") == 0) strcpy(name,directory);
     if (!DRVInsert(browsingFor,name)) { _Say("It can't be used");return; }
+    if (browsingFor == 0) C128DiskChanged();
     settingsChanged = true;browsing = false;
 }
 

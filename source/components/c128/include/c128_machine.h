@@ -27,6 +27,9 @@ typedef enum { START_C128,START_C64,START_Z80 } C128START;
 typedef struct { uint64_t cycles,busy;uint32_t frames,drawn; } C128STATISTICS;      // CPU cycles, and microseconds
 
 //      c128_machine.c
+void C128SetReal1541(bool on);                                                      // Have one, in C64 mode, for a disk image
+bool C128GetReal1541(void);
+void C128DiskChanged(void);                                                         // What is in drive 8 is something else
 bool C128Initialise(const uint8_t *rom);                                            // false if there isn't the memory
 void C128Reset(C128START start);
 void C128RunFrame(bool draw);

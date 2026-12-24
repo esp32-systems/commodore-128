@@ -178,7 +178,7 @@ static bool _IsImageName(const char *name) {
     int n = strlen(name);
     if (n < 4) return false;
     return strcasecmp(name + n - 4,".d64") == 0 || strcasecmp(name + n - 4,".d71") == 0 ||
-           strcasecmp(name + n - 4,".d81") == 0;
+           strcasecmp(name + n - 4,".d81") == 0 || strcasecmp(name + n - 4,".g64") == 0;
 }
 
 // *******************************************************************************************
@@ -1107,6 +1107,8 @@ bool DRVInsert(int drive,const char *path) {
     else LOG("Unit %d : can't use %s",drive + FIRST_UNIT,full);
     return ok;
 }
+
+bool DRVIs1541Disk(int drive) { return units[drive].inImage && (units[drive].image.type == IMG_D64 || units[drive].image.type == IMG_G64); }
 
 /**
  * @brief      Where a unit is : a disk image, or a directory (ending in /).

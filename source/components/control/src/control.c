@@ -43,6 +43,7 @@
 //      TURBO [<8502>] [<Z80>]      OK <n> <n> : the 8502's 0 or 1, the Z80's 0 real, 1 4MHz, 2 turbo
 //      TYPE <text>                 Type it, as the C128 has its keys
 //      DISK <unit> [<name>]        OK <name> : what is in a drive (8 to B) : an image, or a directory
+//      1541                        OK <n> : its half track, 100 motor, 200 asleep, 400 there is one, and its PC
 //      PAUSE, RESUME               Stop and start the C128
 //      RUN <frames>                Run that many frames, then pause
 //      SPEED [n]                   OK <n> : times real speed, 0 flat out
@@ -65,6 +66,7 @@
 #include "c128_machine.h"
 #include "vdc_module.h"
 #include "drives_module.h"
+#include "drive1541_module.h"
 #include "z80_module.h"
 #include "network_module.h"
 #include "keyboard_module.h"
@@ -431,6 +433,7 @@ static void _Disk(void) {
     uint32_t unit;
     if (!_Number(1,&unit) || unit < 8 || unit >= 8 + DRV_UNITS) { _Error("unit",0);return; }
     if (argumentCount > 2 && (!_Name(2,name) || !DRVInsert(unit - 8,name))) { _Error("open",0);return; }
+    if (argumentCount > 2 && unit == 8) C128DiskChanged();
     _Reply("OK ");
     _AddHex((const uint8_t *)DRVWhere(unit - 8),strlen(DRVWhere(unit - 8)));
 }
@@ -529,6 +532,7 @@ static void _Execute(void) {
     else if (strcmp(word,"NMI") == 0) { C128PressNMI();_Reply("OK"); }
     else if (strcmp(word,"RESET") == 0) _Reset();
     else if (strcmp(word,"DISK") == 0) _Disk();
+    else if (strcmp(word,"1541") == 0) { _Reply("OK");_AddText(" %X",D41Position()); }
     else if (strcmp(word,"PAUSE") == 0) { C128Pause(true);C128DrawNextFrame();_Reply("OK"); }
     else if (strcmp(word,"RESUME") == 0) { C128Pause(false);_Reply("OK"); }
     else if (strcmp(word,"RUN") == 0) _Run();

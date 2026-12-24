@@ -15,6 +15,7 @@
 //          -40 -80             The 40/80 key : which screen BASIC starts on
 //          -turbo              The 8502 as fast as it will go
 //          -z80speed <n>       0 as a real C128's, 1 all of 4MHz, 2 turbo
+//          -fastdrive          C64 mode's drive 8 isn't a 1541, so is faster
 //          -vic -vdc           Which picture to show
 //          -8 -9 -10 -11 <what>  What is in that drive : a D64, D71 or D81, or a directory, on the storage
 //          -speed <n>          Run at n times the speed, 1-16 ; 0 is flat out
@@ -61,6 +62,7 @@ static void _Options(void) {
         #ifdef CPU_DEBUGGER
         if (strcmp(option,"-debug") == 0) DBGStartStopped();
         #endif
+        if (strcmp(option,"-fastdrive") == 0) C128SetReal1541(false);
         if (strcmp(option,"-turbo") == 0) C128SetTurbo(true);
         if (strcmp(option,"-40") == 0) c128Memory.key4080 = false;
         if (strcmp(option,"-80") == 0) { c128Memory.key4080 = true;show = SHOW_VDC; }

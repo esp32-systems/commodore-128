@@ -206,11 +206,11 @@ The first real milestone.
 
 ### 7. C64 mode, and the 1541
 
-- [ ] C64 mode starts, from `GO64` and directly.
-- [ ] The 1541 made as C64 mode starts, and gone when it ends.
-- [ ] Its 6502, two 6522s, 2K of RAM and ROM.
+- [x] C64 mode starts, from `GO64` and directly.
+- [x] The 1541 made as C64 mode starts, and gone when it ends.
+- [x] Its 6502, two 6522s, 2K of RAM and ROM.
 - [ ] The disk : D64 to GCR and back, G64, the head, motor, sync, speed zones and write protect.
-- [ ] The serial bus, and the two clocks kept in step.
+- [x] The serial bus, and the two clocks kept in step.
 - [ ] It runs on core 1, and sleeps when it isn't used.
 - [ ] Changing disks, for games on more than one.
 - [ ] **Done when** `LOAD"$",8` and `LOAD"*",8,1` work with nothing caught, and Mayhem in Monsterland, whose fast loader stops `c65-emulator`, starts.

@@ -43,6 +43,8 @@ void SETSetStart(int n) { start = n; }
 
 static int _GetTurbo(void) { return C128GetTurbo(); }
 static void _SetTurbo(int n) { C128SetTurbo(n != 0); }
+static int _GetReal(void) { return C128GetReal1541(); }
+static void _SetReal(int n) { C128SetReal1541(n != 0); }
 static int _GetColumns(void) { return c128Memory.key4080 ? 80 : 40; }
 static void _SetColumns(int n) { c128Memory.key4080 = n == 80; }
 
@@ -56,6 +58,7 @@ static const struct {
     { "columns",40,80,_GetColumns,_SetColumns },                                    // The 40/80 key
     { "turbo",0,1,_GetTurbo,_SetTurbo },
     { "z80speed",0,2,C128GetZ80Speed,C128SetZ80Speed },
+    { "real1541",0,1,_GetReal,_SetReal },                                           // In C64 mode
     { "volume",0,100,SETGetVolume,SETSetVolume },
     { "firstport",0,1,INPGetFirstPort,INPSetFirstPort }                             // The first joystick's port, less 1
 };

@@ -19,6 +19,7 @@
 #define IMG_D64         (1)
 #define IMG_D71         (2)
 #define IMG_D81         (3)
+#define IMG_G64         (4)                                                         // Only for the 1541
 
 typedef struct {
     char path[IMG_PATH_SIZE];                                                       // The file (absolute)
@@ -54,4 +55,5 @@ void DRVPatch(bool c64);                                                        
 bool DRVTrap(void);                                                                 // The 8502 jammed : was it one of those ?
 void DRVReset(void);
 bool DRVInsert(int drive,const char *path);                                         // An image, or a directory (NULL : the top)
+bool DRVIs1541Disk(int drive);                                                      // A D64 or G64
 const char *DRVWhere(int drive);                                                    // An image, or a directory (ending in /)

@@ -22,6 +22,7 @@
 #include "vdc_module.h"
 #include "z80_module.h"
 #include "drives_module.h"
+#include "drive1541_module.h"
 #ifdef CPU_DEBUGGER
 #include "cpu_debugger.h"
 #endif
@@ -39,7 +40,7 @@ static int turboRate = TURBO_LEAST;                                             
 static bool turbo = false;
 static int z80Speed = Z80_REAL;
 static int budget = 0;                                                              // Of this run of the 8502
-static bool running = false;
+static bool running = false,was64 = false;
 static uint8_t sid[32];
 static int irqs = 0;
 
@@ -53,7 +54,7 @@ int64_t C128Clock(void) { return clock; }
  */
 static inline __attribute__((always_inline)) int _Rate(void) {
     if (c128Memory.isZ80) return (z80Speed == Z80_TURBO) ? turboRate : (z80Speed == Z80_4MHZ) ? 4 : 2;
-    return turbo ? turboRate : (vic.reg[0x30] & 1) ? 2 : 1;
+    return (turbo && !D41IsBusy()) ? turboRate : (vic.reg[0x30] & 1) ? 2 : 1;
 }
 
 /**
@@ -63,7 +64,7 @@ void C128SetTurbo(bool on) { turbo = on; }
 bool C128GetTurbo(void) { return turbo; }
 void C128SetZ80Speed(int n) { z80Speed = (n < Z80_REAL || n > Z80_TURBO) ? Z80_REAL : n; }
 int C128GetZ80Speed(void) { return z80Speed; }
-bool C128IsTurbo(void) { return c128Memory.isZ80 ? z80Speed == Z80_TURBO : turbo; }
+bool KEEPINRAM(C128IsTurbo)(void) { return c128Memory.isZ80 ? z80Speed == Z80_TURBO : turbo && !D41IsBusy(); }
 
 /**
  * @brief      After a frame : change turbo's speed for what is left of the time.
@@ -135,12 +136,51 @@ static uint8_t _KeysB(void) { return KEYReadB(CIAOutA(&cia1),CIAOutB(&cia1),vic.
 /**
  * @brief      The serial bus : bits 6 and 7 are the clock and data lines, which bits 4 and 5 pull low.
  */
-static uint8_t _SerialA(void) {
+static int64_t accessTime = 0;                                                      // When the 8502 is using it
+
+static uint8_t KEEPINRAM(_SerialA)(void) {
     const uint8_t out = CIAOutA(&cia2);
+    if (D41Exists()) {
+        const uint8_t low = D41GetBus(accessTime);
+        return (out & 0x3F) | ((low & D41_CLOCK) ? 0 : 0x40) | ((low & D41_DATA) ? 0 : 0x80);
+    }
     return (out & 0x3F) | ((out & 0x10) ? 0 : 0x40) | ((out & 0x20) ? 0 : 0x80);
 }
 static uint8_t _UserB(void) { return CIAOutB(&cia2); }
 static void _Nothing(void) { }
+static void KEEPINRAM(_PortChanged)(void) {
+    const uint8_t out = CIAOutA(&cia2) & cia2.directionA;
+    D41SetBus(((out & 8) ? D41_ATN : 0) | ((out & 0x10) ? D41_CLOCK : 0) | ((out & 0x20) ? D41_DATA : 0),accessTime);
+    _Changed();
+}
+
+// *******************************************************************************************
+//
+//                                          The 1541
+//
+// *******************************************************************************************
+
+static const uint8_t *rom1541;
+static bool real1541 = true;
+
+/**
+ * @brief      C64 mode has a 1541, if there is a disk image in drive 8. Otherwise it is as in C128 mode.
+ */
+static void _Look1541(void) {
+    const char *disk = DRVWhere(0);
+    const bool wanted = c128Memory.is64 && real1541 && disk[0] != '\0' && disk[strlen(disk) - 1] != '/' && DRVIs1541Disk(0);
+    if (wanted && !D41Exists()) { if (D41Insert(disk) && !D41Create(rom1541,clock)) LOG("There is no memory for a 1541"); }
+    if (!wanted) D41Destroy();
+    DRVPatch(!D41Exists());
+}
+
+void C128DiskChanged(void) {
+    if (D41Exists() && DRVIs1541Disk(0)) { D41Insert(DRVWhere(0));return; }
+    _Look1541();
+}
+
+void C128SetReal1541(bool on) { real1541 = on;_Look1541(); }
+bool C128GetReal1541(void) { return real1541; }
 
 // *******************************************************************************************
 //
@@ -167,7 +207,7 @@ static uint8_t KEEPINRAM(_ReadChip)(uint16_t a,int left) {
         case 8: case 9: case 10: case 11:
             return *_Colour(a) | 0xF0;
         case 12:    return CIARead(&cia1,a,_Now(left));
-        case 13:    return CIARead(&cia2,a,_Now(left));
+        case 13:    accessTime = _Now(left);return CIARead(&cia2,a,accessTime);
     }
     if (a >= TURBO_REGISTER && a < TURBO_REGISTER + 3) return (a == TURBO_REGISTER + 2) ? turbo : "TU"[a - TURBO_REGISTER];
     return 0xFF;
@@ -188,7 +228,7 @@ static void KEEPINRAM(_WriteChip)(uint16_t a,uint8_t d,int left) {
         case 8: case 9: case 10: case 11:
             *_Colour(a) = d & 15;break;
         case 12:    CIAWrite(&cia1,a,d,_Now(left));_Stop();break;
-        case 13:    CIAWrite(&cia2,a,d,_Now(left));_Stop();break;
+        case 13:    accessTime = _Now(left);CIAWrite(&cia2,a,d,accessTime);_Stop();break;
     }
 }
 
@@ -249,10 +289,13 @@ void KEEPINRAM(C128RunFrame)(bool draw) {
         if (!C128IsTurbo()) clock += stolen;
         _RunTo(lineStart + C128_LINE);
         VIDEndLine(line);
+        D41Advance(clock);
         lineStart += C128_LINE;
     }
     vdc.frames++;
     CIAFrame(&cia1);CIAFrame(&cia2);
+    D41Update();
+    if (c128Memory.is64 != was64) { was64 = c128Memory.is64;_Look1541(); }          // (GO64)
     VIDEndFrame();
 }
 
@@ -264,7 +307,8 @@ void C128Reset(C128START start) {
     VICReset();VDCReset();
     MEMReset();
     if (start == START_C64) MEMSet64();
-    DRVPatch(true);DRVReset();
+    D41Destroy();
+    DRVReset();was64 = c128Memory.is64;accessTime = clock;_Look1541();
     Z80Reset();CPUReset8502();
     #ifdef CPU_DEBUGGER
     DBGAfterReset();
@@ -279,10 +323,11 @@ void C128Reset(C128START start) {
  */
 bool C128Initialise(const uint8_t *rom) {
     cia1.inA = _KeysA;cia1.inB = _KeysB;cia1.changed = _Nothing;cia1.setInterrupt = _Interrupt1;
-    cia2.inA = _SerialA;cia2.inB = _UserB;cia2.changed = _Changed;cia2.setInterrupt = _Interrupt2;
+    cia2.inA = _SerialA;cia2.inB = _UserB;cia2.changed = _PortChanged;cia2.setInterrupt = _Interrupt2;
     if (!MEMInitialise(&chips) || !VDCInitialise() || !VIDInitialise()) return false;
     memcpy(c128Memory.basicLow,rom,0x4000);memcpy(c128Memory.basicHigh,rom + 0x4000,0x4000);
     memcpy(c128Memory.kernal,rom + 0x8000,0x4000);memcpy(c128Memory.characters,rom + 0xC000,0x2000);
+    rom1541 = rom + 0x12000;
     memcpy(c128Memory.basic64,rom + 0xE000,0x2000);memcpy(c128Memory.kernal64,rom + 0x10000,0x2000);
     for (int b = 0;b < C128_BANKS;b++) {                                            // As RAM is when it is turned on
         for (int a = 0;a < 0x10000;a++) c128Memory.ram[b][a] = (a & 64) ? 0xFF : 0;

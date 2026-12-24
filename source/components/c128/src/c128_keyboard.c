@@ -92,14 +92,15 @@ static const uint8_t typeSpecial[][2] = {                                       
 #define TYPE_FRAMES     (3)                                                         // A key is down, then up for 2
 
 static char typing[512];
-static int typeAt = -1,typeFrame = 0;                                               // -1 : not typing
+#define TYPE_WAIT       (10)                                                        // Frames the cursor must have been there
+static int typeAt = -1,typeFrame = 0,typeWait = 0;                                               // -1 : not typing
 
 /**
  * @brief      Type some text : a key every 5 frames.
  */
 void KEYType(const char *text) {
     strncpy(typing,text,sizeof(typing) - 1);
-    typeAt = 0;typeFrame = 0;
+    typeAt = 0;typeFrame = typeWait = 0;
 }
 bool KEYIsTyping(void) { return typeAt >= 0; }
 
@@ -112,6 +113,12 @@ static void _PressTyped(void) {
     if (typeAt < 0) return;
     uint8_t c = typing[typeAt];
     if (c == '\0') { typeAt = -1;return; }
+    if (typeFrame == 0 && typeAt > 0 && typing[typeAt - 1] == '\n' && typeWait < TYPE_WAIT) {
+        const bool ready = c128Memory.is64 && c128Memory.ram[0][0xCC] == 0 && c128Memory.ram[0][0xC6] == 0;
+        typeWait = (ready || !c128Memory.is64) ? typeWait + 1 : 0;                  // A new line : BASIC must want it, if this is
+        if (c128Memory.is64) return;                                                // C64 mode, where that is easily seen.
+    }
+    typeWait = 0;
     if (typeFrame < TYPE_FRAMES) {
         const bool upper = c >= 'A' && c <= 'Z';
         const char *p = strchr(typeChars,upper ? c + 32 : c);

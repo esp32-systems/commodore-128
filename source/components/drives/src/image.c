@@ -114,6 +114,7 @@ bool IMGOpen(IMAGE *img,const char *path) {
     if (strcasecmp(ext,".d64") == 0) img->type = IMG_D64;
     else if (strcasecmp(ext,".d71") == 0) img->type = IMG_D71;
     else if (strcasecmp(ext,".d81") == 0) img->type = IMG_D81;
+    else if (strcasecmp(ext,".g64") == 0) img->type = IMG_G64;
     else return false;
     strcpy(img->path,path);
     IMGRelease();
@@ -125,6 +126,9 @@ bool IMGOpen(IMAGE *img,const char *path) {
     while ((got = FSRead(handle,buffer,sizeof(buffer))) > 0) size += got;          // (No size call : read it.)
     IMGRelease();
     switch (img->type) {
+        case IMG_G64:
+            img->tracks = 0;img->dirTrack = 18;                                     // (No sectors : it seems empty here.)
+            break;
         case IMG_D64:
             if (size == 174848 || size == 175531) img->tracks = 35;
             else if (size == 196608 || size == 197376) img->tracks = 40;
