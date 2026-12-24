@@ -10,12 +10,14 @@
 // *******************************************************************************************
 //
 //      Time here is in the drive's cycles, of exactly 1MHz. The computer gives a time that it has got to
-//      (hostTime), and the drive never runs past it : so whatever the drive looks at, the computer has
-//      already done. When the computer looks at the bus, it waits until the drive is there too. What each
-//      puts on the bus goes to the other with its time. So it is the same every time, on two cores or one.
+//      (hostTime). The drive runs ahead of that, but when it looks at the bus it waits until the computer has
+//      got to the same time ; and when the computer looks, it waits until the drive has. What each puts on the
+//      bus goes to the other with its time. So all they see of each other is as if they ran together. Only ATN's
+//      interrupt can be late, by what the drive is ahead. (On the PC there is one task, so it isn't ahead.)
 //
 //      The disk is a ring of bits. One passes the head every 3.25 to 4 cycles, by the density the drive has
 //      chosen. 10 or more 1s are a sync, which starts the bytes afresh. A byte sets the 6502's overflow flag.
+//      Where each byte ends is found once, when the head gets to a track.
 //
 //      VIA 1 ($1800) is the bus. Port B : 0 data in, 1 data out, 2 clock in, 3 clock out, 4 ATN acknowledge,
 //      5 and 6 which unit, 7 ATN in. ATN is CA1 too. The hardware pulls data low while ATN and its
@@ -36,9 +38,13 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "esp_heap_caps.h"
+#include "esp_cpu.h"
 #endif
 
+#define MARKS           (9000)                                                      // Bytes and syncs in a track
 #define EVENTS          (256)                                                       // Waiting, each way. A power of 2
+#define AHEAD           (400)                                                       // The most the drive is, in cycles
+#define LONGEST         (64)                                                        // It runs for, before it looks round
 #define SLEEP_AFTER     (2000000)                                                   // Cycles with nothing to do
 #define CHANGE_TIME     (400000)                                                    // A disk being changed covers the light
 
@@ -71,8 +77,12 @@ static uint8_t *track;                                                          
 static int trackBits,bitAt,halfTrack,stepper;
 static bool trackWritten,motor,writing,sync;
 static uint64_t nextBit;                                                            // In quarters of a cycle
-static uint32_t shift;                                                              // The last bits
 static int bitCount,cell;                                                           // Of this byte, and how long a bit is
+typedef struct { uint16_t bit;uint8_t value,isSync; } MARK;                         // After this bit : a byte, or a sync begins
+static MARK *marks;
+static int markCount,mark;                                                          // The next is mark
+static uint64_t byteTime;                                                           // When that is, in quarters of a cycle
+static uint64_t chipTime = 0;                                                       // When a 6522's timer may next interrupt
 static uint8_t writeByte;
 static uint64_t changeUntil;
 static volatile int wantTrack = 0;                                                  // The disk was changed : read it again
@@ -94,11 +104,70 @@ static void _LeaveTrack(void) {
     trackWritten = false;
 }
 
+/**
+ * @brief      Find where each byte ends, and where each sync begins. It goes round twice, as where the bytes are at
+ *             the start of the track depends on its last sync.
+ */
+static void _Mark(void) {
+    uint32_t shift = 0;
+    int bits = 0;
+    bool in = false;
+    markCount = 0;
+    for (int at = 0;at < trackBits * 2;at++) {
+        const int n = (at < trackBits) ? at : at - trackBits;
+        const bool keep = at >= trackBits && markCount < MARKS;
+        shift = (shift << 1) | ((track[n >> 3] >> (7 - (n & 7))) & 1);
+        if ((shift & 0x3FF) == 0x3FF) {
+            if (!in && keep) marks[markCount++] = (MARK){ n,0,true };
+            in = true;bits = 0;
+            continue;
+        }
+        in = false;
+        if (++bits < 8) continue;
+        bits = 0;
+        if (keep) marks[markCount++] = (MARK){ n,shift,false };
+    }
+    if (markCount == 0) marks[markCount++] = (MARK){ trackBits - 1,0,false };
+}
+
+/**
+ * @brief      The next mark after where the head is, and when it gets there.
+ */
+static void _NextMark(void) {
+    int low = 0,high = markCount;
+    while (low < high) { const int middle = (low + high) / 2;if (marks[middle].bit < bitAt) low = middle + 1; else high = middle; }
+    mark = (low == markCount) ? 0 : low;
+    int bits = marks[mark].bit - bitAt;
+    if (bits < 0) bits += trackBits;
+    byteTime = nextBit + (uint64_t)bits * cell;
+}
+
 static void _FindTrack(void) {
     const int before = trackBits;
     trackBits = DSKReadTrack(halfTrack,track) * 8;
     if (trackBits == 0) { memset(track,0,64);trackBits = 64 * 8; }                  // Nothing there
     bitAt = (before > 0) ? (int)((int64_t)bitAt * trackBits / before) % trackBits : 0;
+    _Mark();_NextMark();
+    sync = false;
+}
+
+/**
+ * @brief      A byte has passed the head.
+ */
+static void _Byte(uint64_t to) {
+    VIASetControlLine(&via2,VIA_CA1,false,to);VIASetControlLine(&via2,VIA_CA1,true,to);
+    if (VIAGetControlLine(&via2,VIA_CA2,to)) M65SetOverflow(&cpuDrive);
+    if (via2.ier & VIA_INT_CA1) chipTime = 0;
+}
+
+/**
+ * @brief      Work out bitAt, for a time.
+ */
+static void _Settle(uint64_t end) {
+    if (nextBit > end) return;
+    const int bits = (int)((end - nextBit) / cell) + 1;
+    nextBit += (uint64_t)bits * cell;
+    bitAt = (bitAt + bits) % trackBits;
 }
 
 /**
@@ -107,27 +176,33 @@ static void _FindTrack(void) {
 static void _Turn(uint64_t to) {
     if (!motor) return;
     const uint64_t end = to * 4;
+    if (!writing) {
+        while (byteTime <= end) {
+            const MARK *m = &marks[mark];
+            sync = m->isSync;
+            const int was = m->bit;
+            if (++mark == markCount) mark = 0;
+            int bits = marks[mark].bit - was;
+            if (bits <= 0) bits += trackBits;
+            nextBit = byteTime + cell;bitAt = (was + 1 == trackBits) ? 0 : was + 1;
+            byteTime += (uint64_t)bits * cell;
+            if (!sync) { VIASetPortInputs(&via2,VIA_PORT_A,m->value,to);_Byte(to); }
+        }
+        return;
+    }
     while (nextBit <= end) {
         nextBit += cell;
         uint8_t *p = &track[bitAt >> 3];
         const int bit = 7 - (bitAt & 7);
         if (++bitAt >= trackBits) bitAt = 0;
-        if (writing) {
-            *p = (*p & ~(1 << bit)) | (((writeByte >> 7) & 1) << bit);
-            writeByte <<= 1;trackWritten = true;
-            if (++bitCount < 8) continue;
-            writeByte = VIAGetPortOutputs(&via2,VIA_PORT_A,to);
-        } else {
-            shift = (shift << 1) | ((*p >> bit) & 1);
-            sync = (shift & 0x3FF) == 0x3FF;
-            if (sync) { bitCount = 0;continue; }
-            if (++bitCount < 8) continue;
-            VIASetPortInputs(&via2,VIA_PORT_A,shift,to);
-        }
-        bitCount = 0;                                                               // A byte
-        VIASetControlLine(&via2,VIA_CA1,false,to);VIASetControlLine(&via2,VIA_CA1,true,to);
-        if (VIAGetControlLine(&via2,VIA_CA2,to)) M65SetOverflow(&cpuDrive);
+        *p = (*p & ~(1 << bit)) | (((writeByte >> 7) & 1) << bit);
+        writeByte <<= 1;trackWritten = true;
+        if (++bitCount < 8) continue;
+        writeByte = VIAGetPortOutputs(&via2,VIA_PORT_A,to);
+        bitCount = 0;
+        _Byte(to);
     }
+    byteTime = nextBit + (uint64_t)(7 - bitCount) * cell;
 }
 
 /**
@@ -136,13 +211,17 @@ static void _Turn(uint64_t to) {
 static void _DiskOutputs(uint64_t at) {
     const uint8_t b = VIAGetPortOutputs(&via2,VIA_PORT_B,at);
     const bool wasOn = motor;
+    const int before = cell;
+    if (wasOn) _Settle(at * 4);
     motor = (b & 4) != 0;
     cell = 16 - ((b >> 5) & 3);
     if (motor && !wasOn) nextBit = at * 4 + cell;
     if (!motor && wasOn) _LeaveTrack();
     const bool wasWriting = writing;
     writing = !VIAGetControlLine(&via2,VIA_CB2,at);
-    if (writing && !wasWriting) { bitCount = 0;sync = false;writeByte = VIAGetPortOutputs(&via2,VIA_PORT_A,at); }
+    if (writing && !wasWriting) { bitCount = 0;sync = false;writeByte = VIAGetPortOutputs(&via2,VIA_PORT_A,at);byteTime = nextBit + 7 * cell; }
+    if (!writing && wasWriting) _Mark();
+    if (!writing && (wasWriting || (motor && !wasOn) || cell != before)) _NextMark();
     const int step = ((b & 3) - stepper) & 3;
     stepper = b & 3;
     if (step == 1 || step == 3) {
@@ -167,6 +246,21 @@ static void _BusOutputs(uint64_t at) {
 }
 
 /**
+ * @brief      Take in what the computer has done to the bus, up to a time.
+ */
+static void _TakeEvents(uint32_t until) {
+    while (GET(toDrive.in) != toDrive.out && (int32_t)(toDrive.event[toDrive.out % EVENTS].time - until) <= 0) {
+        const uint8_t before = hostLines;
+        hostLines = toDrive.event[toDrive.out % EVENTS].lines;
+        SET(toDrive.out,toDrive.out + 1);
+        lastUsed = now;
+        if ((before ^ hostLines) & D41_ATN) { VIASetControlLine(&via1,VIA_CA1,(hostLines & D41_ATN) != 0,now);chipTime = 0; }
+    }
+}
+
+static void _WaitForHost(uint32_t time);
+
+/**
  * @brief      What it sees of the bus.
  */
 static uint8_t _BusInputs(void) {
@@ -179,7 +273,12 @@ static uint8_t _BusInputs(void) {
 static __attribute__((noinline)) uint8_t _ReadChip(uint16_t a,int left) {
     const uint64_t at = now + (uint32_t)(runEnd - (uint32_t)now) - left - 1;
     if ((a & 0x1C00) == 0x1800) {
-        VIASetPortInputs(&via1,VIA_PORT_B,_BusInputs(),at);
+        if ((a & 15) == 0) {                                                        // The computer must have got here.
+            if ((int32_t)(GET(hostTime) - (uint32_t)at) < 0) { SET(driveTime,(uint32_t)at - 1);_WaitForHost(at); }
+            _TakeEvents(at);
+            VIASetPortInputs(&via1,VIA_PORT_B,_BusInputs(),at);
+        }
+        chipTime = 0;
         const uint8_t d = VIARead(&via1,a,at);
         M65SetIRQ(&cpuDrive,VIAInterrupt(&via1,at) || VIAInterrupt(&via2,at));
         return d;
@@ -187,6 +286,7 @@ static __attribute__((noinline)) uint8_t _ReadChip(uint16_t a,int left) {
     if ((a & 0x1C00) == 0x1C00) {
         _Turn(at);
         VIASetPortInputs(&via2,VIA_PORT_B,(sync ? 0 : 0x80) | ((at < changeUntil) ? 0 : 0x10) | 0x6F,at);
+        chipTime = 0;
         const uint8_t d = VIARead(&via2,a,at);
         M65SetIRQ(&cpuDrive,VIAInterrupt(&via1,at) || VIAInterrupt(&via2,at));
         return d;
@@ -206,6 +306,7 @@ static __attribute__((noinline)) void _WriteChip(uint16_t a,uint8_t d,int left) 
         _DiskOutputs(at);
     } else return;
     M65SetIRQ(&cpuDrive,VIAInterrupt(&via1,at) || VIAInterrupt(&via2,at));
+    chipTime = 0;
     M65Stop(&cpuDrive);                                                             // (When something next happens may have changed.)
 }
 
@@ -238,44 +339,37 @@ static inline __attribute__((always_inline)) void _Write(uint16_t a,uint8_t d,in
  */
 static void _RunTo(uint32_t until) {
     while ((int32_t)(until - (uint32_t)now) > 0) {
-        while (GET(toDrive.in) != toDrive.out && (int32_t)(toDrive.event[toDrive.out % EVENTS].time - (uint32_t)now) <= 0) {
-            const uint8_t before = hostLines;                                       // The computer has done something.
-            hostLines = toDrive.event[toDrive.out % EVENTS].lines;
-            SET(toDrive.out,toDrive.out + 1);
-            lastUsed = now;
-            if ((before ^ hostLines) & D41_ATN) {
-                VIASetControlLine(&via1,VIA_CA1,(hostLines & D41_ATN) != 0,now);
-                M65SetIRQ(&cpuDrive,VIAInterrupt(&via1,now) || VIAInterrupt(&via2,now));
-            }
-        }
+        if (GET(toDrive.in) != toDrive.out) _TakeEvents((uint32_t)now);
         if (wantTrack) { wantTrack = 0;trackWritten = false;changeUntil = now + CHANGE_TIME;_FindTrack();lastUsed = now; }
         if (motor) lastUsed = now;
         busy = now - lastUsed < SLEEP_AFTER / 2;
         if (now - lastUsed >= SLEEP_AFTER) {                                        // Nothing to do : miss all this out.
-            uint32_t to = until;
+            uint32_t to = GET(hostTime);
             if (GET(toDrive.in) != toDrive.out) to = toDrive.event[toDrive.out % EVENTS].time;
             if ((int32_t)(to - until) > 0) to = until;
-            now += to - (uint32_t)now;
+            if ((int32_t)(to - (uint32_t)now) > 0) now += to - (uint32_t)now;
             asleep = GET(toDrive.in) == toDrive.out;
-            continue;
+            chipTime = 0;
+            break;
         }
         asleep = false;
-        int count = (int32_t)(until - (uint32_t)now);
-        if (GET(toDrive.in) != toDrive.out) {
-            const int next = (int32_t)(toDrive.event[toDrive.out % EVENTS].time - (uint32_t)now);
-            if (next < count) count = next;
+        if (chipTime <= now) {                                                      // A timer is due, or something was changed.
+            const bool irq = VIAInterrupt(&via1,now) || VIAInterrupt(&via2,now);
+            M65SetIRQ(&cpuDrive,irq);
+            const uint32_t i1 = VIACyclesToInterrupt(&via1,now),i2 = VIACyclesToInterrupt(&via2,now);
+            chipTime = now + (irq ? 1000000 : (i1 < i2) ? i1 : i2);
         }
-        const uint32_t i1 = VIACyclesToInterrupt(&via1,now),i2 = VIACyclesToInterrupt(&via2,now);
-        if (i1 != 0 && i1 < (uint32_t)count) count = i1;
-        if (i2 != 0 && i2 < (uint32_t)count) count = i2;
+        int count = (int32_t)(until - (uint32_t)now);
+        if (count > LONGEST) count = LONGEST;
+        if (chipTime - now < (uint64_t)count) count = (int)(chipTime - now);
         if (motor) {
-            const int byte = (int)((nextBit + (7 - bitCount) * cell + 3) / 4 - now);
-            if (byte < count) count = (byte < 1) ? 1 : byte;
+            const int64_t byte = (int64_t)((byteTime + 3) / 4 - now);
+            if (byte < count) count = (byte < 1) ? 1 : (int)byte;
         }
         runEnd = (uint32_t)now + count;
         now += CPUExecute1541(count);
-        _Turn(now);
-        M65SetIRQ(&cpuDrive,VIAInterrupt(&via1,now) || VIAInterrupt(&via2,now));
+        if (motor && (writing ? nextBit : byteTime) <= now * 4) _Turn(now);
+        SET(driveTime,(uint32_t)now);
     }
     SET(driveTime,(uint32_t)now);
 }
@@ -284,6 +378,7 @@ static void _RunTo(uint32_t until) {
 
 static void _Go(void) { _RunTo(hostTime); }
 static void _WaitFor(uint32_t time) { }
+static void _WaitForHost(uint32_t time) { }                                         // (It is never ahead by more than an instruction.)
 static bool _TaskStart(void) { return true; }
 static void _TaskStop(void) { }
 
@@ -291,22 +386,33 @@ static void _TaskStop(void) { }
 
 #define DRIVE_CORE      (1)
 #define DRIVE_PRIORITY  (2)                                                         // Below the picture's
-#define SPIN_US         (150)                                                       // Before it sleeps : more than a line
+#define SPIN_CYCLES     (360 * 150)                                                 // 150us, before it sleeps : more than a line
 
 static TaskHandle_t task = NULL;
 static bool wanted = false,waiting = false,stopped = true;
 
+/**
+ * @brief      Wait for the computer to get to a time : watching, then asleep until it says that it has moved on.
+ */
+static void _WaitForHost(uint32_t time) {
+    uint32_t since = esp_cpu_get_cycle_count();
+    while (GET(wanted) && (int32_t)(GET(hostTime) - time) < 0) {
+        if (esp_cpu_get_cycle_count() - since < SPIN_CYCLES) continue;
+        SET(waiting,true);
+        if (GET(wanted) && (int32_t)(GET(hostTime) - time) < 0) ulTaskNotifyTake(pdTRUE,portMAX_DELAY);
+        SET(waiting,false);
+        since = esp_cpu_get_cycle_count();
+    }
+}
+
 static void _Task(void *arg) {
     while (true) {
-        uint64_t since = COMClockMicroseconds();
         while (GET(wanted)) {
-            if ((int32_t)(GET(hostTime) - (uint32_t)now) > 0) { _RunTo(GET(hostTime));since = COMClockMicroseconds(); }
-            else if (asleep || COMClockMicroseconds() - since > SPIN_US) break;
+            _RunTo(GET(hostTime) + AHEAD);
+            _WaitForHost(asleep ? (uint32_t)now + 1 : (uint32_t)now - AHEAD / 2);
         }
-        if (!GET(wanted)) SET(stopped,true);
-        SET(waiting,true);
-        if (!GET(wanted) || (int32_t)(GET(hostTime) - (uint32_t)now) <= 0) ulTaskNotifyTake(pdTRUE,portMAX_DELAY);
-        SET(waiting,false);
+        SET(stopped,true);
+        ulTaskNotifyTake(pdTRUE,portMAX_DELAY);
     }
 }
 
@@ -339,7 +445,7 @@ static void *_Allocate(int size) {
     #ifdef RUNTIME
     return calloc(1,size);
     #else
-    return heap_caps_calloc(1,size,MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+    return heap_caps_calloc(1,size,(size <= 0x800) ? MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT : MALLOC_CAP_SPIRAM);
     #endif
 }
 
@@ -352,7 +458,7 @@ static void _Start(int64_t time) {
     VIAReset(&via1,now);VIAReset(&via2,now);
     VIASetControlLine(&via1,VIA_CA1,false,now);
     motor = writing = sync = trackWritten = false;
-    cell = 16;bitCount = 0;shift = 0;stepper = 0;
+    cell = 16;bitCount = 0;stepper = 0;chipTime = 0;nextBit = now * 4;_NextMark();
     myLines = seenLines = DRIVE_CLOCK | DRIVE_DATA | DRIVE_ACK;
     CPUReset1541();
 }
@@ -364,8 +470,8 @@ void D41Reset(int64_t time) {
 
 bool D41Create(const uint8_t *romData,int64_t time) {
     if (exists) return true;
-    ram = _Allocate(0x800);rom = _Allocate(D41_ROM_SIZE);track = _Allocate(DSK_TRACK_SIZE);
-    if (ram == NULL || rom == NULL || track == NULL) { free(ram);free(rom);free(track);return false; }
+    ram = _Allocate(0x800);rom = _Allocate(D41_ROM_SIZE);track = _Allocate(DSK_TRACK_SIZE);marks = _Allocate(MARKS * sizeof(MARK));
+    if (ram == NULL || rom == NULL || track == NULL || marks == NULL) { free(ram);free(rom);free(track);free(marks);return false; }
     memcpy(rom,romData,D41_ROM_SIZE);
     halfTrack = 34;trackBits = 0;bitAt = 0;                                         // The directory's
     _FindTrack();
@@ -380,7 +486,7 @@ void D41Destroy(void) {
     _TaskStop();
     _LeaveTrack();DSKInsert(NULL);
     exists = busy = false;
-    free(ram);free(rom);free(track);
+    free(ram);free(rom);free(track);free(marks);
     LOG("1541 : gone");
 }
 

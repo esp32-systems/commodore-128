@@ -120,7 +120,7 @@ static void _Step(VOICE *v,const uint8_t *r) {
  */
 static inline __attribute__((always_inline)) void _Advance(VOICE *v,const uint8_t *r,uint32_t cycles) {
     uint32_t left = cycles;
-    while (true) {
+    while (true) {                                                                  // (Mostly there is no step.)
         const uint32_t rate = rates[(v->state == RELEASE) ? r[6] & 15 : (v->state == ATTACK) ? r[5] >> 4 : r[5] & 15];
         const uint32_t next = (v->counter < rate) ? rate - v->counter : rate + 0x7FFF - v->counter;
         if (next > left) { v->counter += left;if (v->counter >= 0x7FFF) v->counter -= 0x7FFF;break; }

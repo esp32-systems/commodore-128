@@ -12,6 +12,7 @@
 //      In the runtime, these options can be given :
 //
 //          -c128 -c64 -z80     Start in this mode
+//          -z80 <file>         Or a program for the Z80 (from the PC, not the storage), without CP/M
 //          -40 -80             The 40/80 key : which screen BASIC starts on
 //          -turbo              The 8502 as fast as it will go
 //          -z80speed <n>       0 as a real C128's, 1 all of 4MHz, 2 turbo
@@ -55,6 +56,7 @@ static int speed = -1,show = -1;
 static const char *disks[DRV_UNITS];
 static uint32_t framesWanted = 0;
 static const char *pictureFile = NULL,*dumpFile = NULL,*typeText = NULL,*loadFile = NULL;
+static bool isZ80File = false;
 
 static void _Options(void) {
     for (int i = 0;i < COMArgumentCount();i++) {
@@ -81,6 +83,9 @@ static void _Options(void) {
         if (strcmp(option,"-dump") == 0) dumpFile = value;
         if (strcmp(option,"-type") == 0) typeText = value;
         if (strcmp(option,"-load") == 0) loadFile = value;
+        if (strcmp(option,"-z80") == 0 && value[0] != '-') {                        // A program : it starts as a C128.
+            loadFile = value;isZ80File = true;SETSetStart(START_C128);
+        }
     }
 }
 
@@ -139,6 +144,7 @@ static void _Load(void) {
     if (f != NULL) fclose(f);
     loadFile = NULL;
     if (size < 3) { LOG("It can't be loaded");return; }
+    if (isZ80File) { C128StartZ80(data,size);return; }
     const int address = data[0] | (data[1] << 8),end = address + size - 2;
     for (int i = 0;i < size - 2;i++) c128Memory.ram[0][(address + i) & 0xFFFF] = data[i + 2];
     const int pointer = c128Memory.is64 ? 0x2D : 0x1210;                            // Where the program ends

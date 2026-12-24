@@ -35,6 +35,9 @@ void C128Reset(C128START start);
 void C128RunFrame(bool draw);
 int64_t C128Clock(void);                                                            // Cycles of the 1MHz clock, since the start
 void C128PressNMI(void);
+void C128StartZ80(const uint8_t *data,int size);                                    // Run a program at $0100, with a console
+extern const uint8_t z80Console[];
+extern const int z80ConsoleSize;
 void C128SetTurbo(bool on);                                                         // The 8502's
 bool C128GetTurbo(void);
 enum { Z80_REAL,Z80_4MHZ,Z80_TURBO };                                               // It has half a real C128's time

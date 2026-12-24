@@ -467,3 +467,29 @@ bool C128Initialise(const uint8_t *rom) {
     }
     return true;
 }
+
+/**
+ * @brief      Run a program for the Z80, at $0100 in bank 1, with enough of CP/M to print. BASIC must have started,
+ *             so that the 8568 is set up.
+ */
+void C128StartZ80(const uint8_t *data,int size) {
+    static const uint16_t console = 0xF000;
+    uint8_t *ram = c128Memory.ram[1];
+    if (size > console - 0x100) size = console - 0x100;
+    memset(ram,0,0x100);
+    memcpy(ram + 0x100,data,size);
+    memcpy(ram + console,z80Console,z80ConsoleSize);
+    ram[5] = 0xC3;ram[6] = (console + 3) & 0xFF;ram[7] = (console + 3) >> 8;        // JP to it
+    MEMWriteMMU(6,0);                                                               // No common RAM,
+    MEMWriteMMU(8,1);MEMWriteMMU(7,0);MEMWriteMMU(10,1);MEMWriteMMU(9,1);           // and pages 0 and 1 in bank 1
+    MEMWriteMMU(0,0x7F);                                                            // which is all there is.
+    MEMWriteMMU(5,0x30);
+    CIAWrite(&cia1,13,0x7F,clock);CIAWrite(&cia2,13,0x7F,clock);                    // No interrupts
+    CIARead(&cia1,13,clock);
+    _WriteChip(0xD01A,0,0);_WriteChip(0xD019,0x0F,0);
+    ram[0] = 0xF3;ram[1] = 0x76;ram[2] = 0x18;ram[3] = 0xFD;                        // DI, and HALT : it has finished.
+    ram[0x38] = 0xC9;                                                               // RET
+    Z80Reset();
+    z80.pc = console;z80.sp.w = console;
+    VIDShow(SHOW_VDC);
+}
