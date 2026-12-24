@@ -32,11 +32,17 @@ static bool fetched = false;
 static uint8_t codes[40],codeColours[40];
 static bool moved = false;
 static int skipped = 0;                                                             // Characters before the picture began
-static struct { bool on,half;uint8_t row; } sprites[8];
+//
+//      Each sprite's counters, as the chip's : where its data is (MC and MCBASE, 0 to 63), and the flip flop that
+//      shows a row twice when it is expanded.
+//
+static struct { bool on,flip;uint8_t base,count; } sprites[8];
+static bool based = false;                                                          // MCBASE is done for this line
 
 #define ROW_CYCLE       (16)                                                        // A bad line by now starts a row
 #define FIRST_FETCH     (17)                                                        // The first character, and the last
 #define LAST_FETCH      (57)
+#define CRUNCH_CYCLE    (17)                                                        // MCBASE is set just after this one
 #define DEN             (vic.reg[0x11] & 0x10)
 
 static void KEEPINRAM(_Check)(void) {
@@ -82,10 +88,40 @@ static void _Compare(int now) {
 
 static void _Scrolled(int cycle);
 
+/**
+ * @brief      Early in a line each sprite's row is done with : those at the end of their data stop.
+ */
+static void KEEPINRAM(_NextRows)(void) {
+    if (based) return;
+    based = true;
+    for (int s = 0;s < 8;s++) {
+        if (!sprites[s].flip) continue;
+        sprites[s].base = sprites[s].count;
+        if (sprites[s].base == 63) sprites[s].on = false;
+    }
+}
+
+/**
+ * @brief      $D017 is written. A sprite that is no longer expanded goes on to its next row ; if that is done in the
+ *             very cycle the chip is adding, the counter goes wrong, which demos use to stretch sprites.
+ */
+static void KEEPINRAM(_Expand)(uint8_t d,int cycle) {
+    if (cycle > CRUNCH_CYCLE) _NextRows();
+    for (int s = 0;s < 8;s++) {
+        if ((d & (1 << s)) || sprites[s].flip) continue;
+        if (cycle == CRUNCH_CYCLE) {
+            const uint8_t both = sprites[s].base & sprites[s].count,either = sprites[s].base | sprites[s].count;
+            sprites[s].count = (both & 0x2A) | (either & 0x15);
+        }
+        sprites[s].flip = true;
+    }
+}
+
 void KEEPINRAM(VICWrite)(int reg,uint8_t d,int cycle) {
     reg &= 0x3F;
     if (reg == 0x19) { vic.flags &= ~d & 15;_Check();return; }
     if (reg > 0x30 || reg == 0x1E || reg == 0x1F) return;
+    if (reg == 0x17) _Expand(d,cycle);
     vic.reg[reg] = d;
     switch (reg) {
         case 0x11:  _Compare((vic.compare & 0xFF) | ((d & 0x80) << 1));_Check();
@@ -107,7 +143,7 @@ void KEEPINRAM(VICWrite)(int reg,uint8_t d,int cycle) {
  * @brief      A line starts : its number, and the raster's interrupt.
  */
 void KEEPINRAM(VICStartLine)(int line) {
-    vic.raster = line;badAt = -1;fetched = false;
+    vic.raster = line;badAt = -1;fetched = false;based = false;
     if (moved) {
         moved = false;
         memcpy(spare[0].matrix,codes,40);memcpy(spare[1].matrix,codes,40);
@@ -151,7 +187,7 @@ uint8_t KEEPINRAM(VICSpritesNext)(void) {
     uint8_t n = 0;
     for (int s = 0;s < 8;s++) {
         const uint8_t bit = 1 << s;
-        const bool last = sprites[s].row == 20 && (!(vic.reg[0x17] & bit) || sprites[s].half);
+        const bool last = !based && sprites[s].flip && sprites[s].count == 63;
         if ((sprites[s].on && !last) || ((vic.reg[0x15] & bit) && vic.reg[s * 2 + 1] == (vic.raster & 0xFF))) n |= bit;
     }
     return n;
@@ -187,6 +223,7 @@ static void KEEPINRAM(_FetchGraphics)(void);
 
 void KEEPINRAM(VICFetch)(void) {
     counter = base;skipped = 0;fetched = true;
+    _NextRows();
     if (badAt >= 0) _FetchCodes();
     _FetchGraphics();
 }
@@ -234,16 +271,14 @@ void KEEPINRAM(VICEndLine)(void) {
     const int pointers = ((vic.reg[0x18] & 0xF0) << 6) + 0x3F8;
     for (int s = 0;s < 8;s++) {
         const uint8_t bit = 1 << s;
-        if (sprites[s].on) {
-            if ((vic.reg[0x17] & bit) && !sprites[s].half) sprites[s].half = true;
-            else { sprites[s].half = false;if (++sprites[s].row == 21) sprites[s].on = false; }
-        }
         if (!sprites[s].on && (vic.reg[0x15] & bit) && vic.reg[s * 2 + 1] == (vic.raster & 0xFF)) {
-            sprites[s].on = true;sprites[s].half = false;sprites[s].row = 0;
+            sprites[s].on = sprites[s].flip = true;sprites[s].base = 0;
         }
         if (!sprites[s].on) continue;
-        const int from = _Byte(pointers + s) * 64 + sprites[s].row * 3;
-        for (int i = 0;i < 3;i++) next->sprite[s][i] = _Byte(from + i);
+        if (vic.reg[0x17] & bit) sprites[s].flip = !sprites[s].flip;
+        const int from = _Byte(pointers + s) * 64;
+        for (int i = 0;i < 3;i++) next->sprite[s][i] = _Byte(from + ((sprites[s].base + i) & 63));
+        sprites[s].count = (sprites[s].base + 3) & 63;
         next->spritesOn |= bit;
     }
 }

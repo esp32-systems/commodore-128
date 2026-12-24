@@ -447,15 +447,21 @@ static void KEEPINRAM(_AddSprites)(int line) {
 }
 
 /**
- * @brief      This line (0) or the next (1) isn't a bad one now. Its stop may have been joined to the last sprite's.
+ * @brief      This line (0) or the next (1) isn't a bad one now. Its stop may have been joined to those of the sprites
+ *             before and after it, so only its own cycles are taken out.
  */
 static void _NotBad(int next) {
     const int64_t from = lineStart + next * C128_LINE + BAD_AT,to = lineStart + next * C128_LINE + FETCHED_AT;
+    STOP left[STOPS * 2];
     int n = 0;
     for (int i = 0;i < stopCount;i++) {
-        if (stops[i].to == to && stops[i].from < from) stops[i].to = from;
-        if (stops[i].from != from) stops[n++] = stops[i];
+        const STOP p = stops[i];
+        if (p.to <= from || p.from >= to) { left[n++] = p;continue; }
+        if (p.from < from) left[n++] = (STOP){ p.from,from };
+        if (p.to > to) left[n++] = (STOP){ to,p.to };
     }
+    if (n > STOPS) n = STOPS;
+    memcpy(stops,left,n * sizeof(STOP));
     stopCount = n;badAdded[next] = false;
 }
 
