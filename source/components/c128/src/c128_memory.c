@@ -38,6 +38,11 @@ typedef struct {
 #define MAPS            (8)
 
 C128MEMORY c128Memory;
+//
+//      Instructions in the chips' registers, as Impossible Mission has. This is all $02 (JAM), for 1K of them.
+//      When the 8502 gets one from here, _FetchChip reads the registers instead.
+//
+static uint8_t *chipCode;
 M65STATE cpu8502;
 
 static MAP *maps,*map;                                                              // map is the one in use
@@ -47,7 +52,6 @@ static const C128CHIPS *chips;
 static bool pagesMoved;
 static bool notStarted;                                                             // The 8502 hasn't run since a reset
 static uint8_t *nowhere;                                                            // 1K, for what is written there
-uint8_t *memVICCode;                                                                // 1K : the VIC's registers, to run code in them
 static uint8_t *unmapped;                                                           // Where there is nothing
 
 #define MMU             (c128Memory.mmu)
@@ -87,7 +91,7 @@ bool MEMInitialise(const C128CHIPS *c) {
     ok &= (unmapped = _Allocate(0x4800,false)) != NULL;
     if (!ok) return false;
     memset(unmapped,0xFF,0x4800);
-    nowhere = unmapped + 0x4000;memVICCode = unmapped + 0x4400;
+    nowhere = unmapped + 0x4000;chipCode = unmapped + 0x4400;memset(chipCode,0x02,0x400);
     MEMReset();
     return true;
 }
@@ -163,7 +167,7 @@ static void _Make64(MAP *m) {
         uintptr_t code = read;
         if (c->slow && a >= 0x8000 && a < 0xA000 && c->exrom && (port & 3) == 3) read = 0;
         if (a >= 0xD000 && a < 0xE000 && ((port & 3) || ultimax)) {
-            if ((port & 4) || ultimax) { read = write = 0;if (a < 0xD400) code = (uintptr_t)memVICCode - 0xD000; }                                        // The chips
+            if ((port & 4) || ultimax) { read = write = 0;code = (uintptr_t)chipCode - a; }                      // The chips
             else read = code = (uintptr_t)c128Memory.characters - 0xD000;
         }
         m->read[n] = read;m->write[n] = write;m->code[n] = code;
@@ -187,7 +191,7 @@ static void _Make128(MAP *m,uint8_t cr) {
         else if (which == 2 && c128Cartridge.external[a >= 0xC000] != NULL) read = (uintptr_t)c128Cartridge.external[a >= 0xC000] - (a & 0xC000);
         else if (which != 3) read = (uintptr_t)unmapped - (a & 0xC000);
         code = read;
-        if (a >= 0xD000 && a < 0xE000 && !(cr & 1)) { read = write = 0;code = ram; }
+        if (a >= 0xD000 && a < 0xE000 && !(cr & 1)) { read = write = 0;code = (uintptr_t)chipCode - a; }
         if (n == 63) read = write = 0;                                              // $FF00-$FF04
         if (n == 0 && (pagesMoved || _Bank(a,cr) != 0)) read = write = 0;           // Pages 0 and 1 aren't in this bank.
         if (pagesMoved && (n == P0L >> 2 || n == P1L >> 2)) read = write = 0;
@@ -387,6 +391,22 @@ ALWAYS void _WriteBoth(uint16_t a,uint8_t old,uint8_t d,int left) {
     if (__builtin_expect(p != 0 && a >= 2,1)) *(uint8_t *)(p + a) = d; else _WriteTwice(a,old,d,left);
 }
 
+/**
+ * @brief      Read an instruction from the chips. The rest of it is put where M65_FETCH looks, until the next.
+ *
+ * @return     It, or $02 if this isn't the chips.
+ */
+static __attribute__((noinline)) uint8_t _FetchChip(uint16_t a,int cycles) {
+    static uint16_t last;
+    if (map->code[a >> 10] + (a & 0xFC00) != (uintptr_t)chipCode) return 0x02;
+    chipCode[(last + 1) & 0x3FF] = chipCode[(last + 2) & 0x3FF] = 0x02;last = a;
+    const uint8_t op = _Read(a,cycles - 1);
+    chipCode[(a + 1) & 0x3FF] = _Read(a + 1,cycles - 2);                            // (Always read, if used or not)
+    if (op == 0x20 || (op & 0x0C) == 0x0C || (op & 0x1D) == 0x19) chipCode[(a + 2) & 0x3FF] = _Read(a + 2,cycles - (op == 0x20 ? 6 : 3));
+    return op;
+}
+
+#define M65_FETCH_CHIP(a,cycles)    _FetchChip(a,cycles)
 #define M65_CPU                     cpu8502
 #define M65_NAME(n)                 CPU##n##8502
 #define M65_READ(a,left)            _Read(a,left)

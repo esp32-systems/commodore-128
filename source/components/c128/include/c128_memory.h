@@ -48,7 +48,6 @@ typedef struct {
 extern C128CARTRIDGE c128Cartridge;
 uint8_t CARReadLow(uint16_t a);
 extern M65STATE cpu8502;
-extern uint8_t *memVICCode;                                                         // What is written to $D000-$D03F
 
 //
 //      The chips, which the machine gives. left is the cycles left after this instruction (m65_execute.h).

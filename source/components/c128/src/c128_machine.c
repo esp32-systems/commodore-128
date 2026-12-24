@@ -295,7 +295,7 @@ static void _Scrolled(int64_t now);
 static void KEEPINRAM(_WriteChip)(uint16_t a,uint8_t d,int left) {
     switch ((a >> 8) & 15) {
         case 0: case 1: case 2: case 3:
-            VICWrite(a,d,_Now(left) - lineStart);memVICCode[a & 0x3F] = d;
+            VICWrite(a,d,_Now(left) - lineStart);
             if ((a & 0x3F) == 0x30) _Stop();
             if ((a & 0x3F) == 0x11) _Scrolled(_Now(left));
             break;

@@ -18,6 +18,8 @@
 //          M65_WRITE(address,data,left)    Write
 //          M65_FETCH(address)              Read an instruction's byte
 //          M65_FETCH16(address)            (Optional) two of them, quicker
+//          M65_FETCH_CHIP(address,cycles)  (Optional) M65_FETCH gives $02 for I/O. This is the instruction
+//                                          really there, or $02 if it isn't I/O. M65_FETCH gives the rest of it
 //          M65_WRITE_RMW(a,old,new,left)   (Optional) INC and so on, which write twice. I/O needs both
 //
 //      left is the cycles that will be left, of those asked for, after this instruction : I/O needs
@@ -249,6 +251,9 @@ __attribute__((optimize("jump-tables","tree-switch-conversion"))) KEEPINRAM(int 
             }
         }
         op = FETCH(pc);pc = (pc + 1) & 0xFFFF;
+#ifdef M65_FETCH_CHIP
+    fetched:
+#endif
         opCycles = m65Cycles[op];
 
         switch (op) {
@@ -381,6 +386,9 @@ __attribute__((optimize("jump-tables","tree-switch-conversion"))) KEEPINRAM(int 
             case 0x1C: case 0x3C: case 0x5C: case 0x7C: case 0xDC: case 0xFC:
                 READ(EA_ABSX,{});break;
             default:                                                                // JAM : it stops for good.
+#ifdef M65_FETCH_CHIP
+                if (op == 0x02 && (op = M65_FETCH_CHIP((uint16_t)(pc - 1),cycles)) != 0x02) goto fetched;
+#endif
                 pc--;M65_CPU.jammed = true;cycles = opCycles;
                 break;
         }
@@ -397,6 +405,7 @@ __attribute__((optimize("jump-tables","tree-switch-conversion"))) KEEPINRAM(int 
 
 #undef M65_FETCH16
 #undef M65_WRITE_RMW
+#undef M65_FETCH_CHIP
 #undef UNSTABLE
 #undef LEFT
 #undef RD
