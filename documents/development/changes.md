@@ -5,6 +5,9 @@ What has changed, newest first.
 ## 24th December 2026
 
 - **The board's display can be 50Hz**, in step with the C128, so scrolling is smooth. In the menu. It goes back by itself if it can't be seen.
+- **Mayhem in Monsterland scrolls evenly.** The VIC's interrupt was 3 cycles early against its line number.
+- **Interrupts after `SEI`, `CLI` and `PLP`**, and an NMI which takes over an IRQ, are as a real 6502's.
+- **The SD card can be read in C64 mode on the board.** The video queue had taken the memory its driver needs.
 - **80 columns lost the edges of the first and last letters** on the board, if the frame buffer was not lined up in memory. It always is now.
 - **C64 mode stopped the board** when it started with a 1541 : a race between the cores. Put right. So is "Not enough memory" at the start.
 - **128K or 256K**, in the menu or by `-128k`.

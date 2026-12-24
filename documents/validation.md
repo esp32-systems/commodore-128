@@ -5,7 +5,7 @@ What has been tested, in order of complexity, simplest first. Games that weren't
 - **Running** : ticked when Claude has seen it work, as "What was seen" says. For a game, that is its own title or game screen coming up. Blank if it hasn't been tried, or hasn't got that far.
 - **User tested** : ticked by the owner, after trying it by hand.
 
-Everything ticked was on the **PC**. Nothing has been ticked for the board yet. The CPU, MMU and Z80 tests, and what says "earlier test", were before the changes of 24th December 2026 that aren't committed, and are to be run again.
+Everything ticked was on the **PC**. The only one of these tried on the board so far is Mayhem in Monsterland. Results that say "earlier test" are from before the last changes to the emulator, and are to be run again.
 
 ## C128 tests
 
@@ -18,8 +18,8 @@ Everything ticked was on the **PC**. Nothing has been ticked for the board yet. 
 | GEOS 128 | 8502 2 MHz / MMU / REU |  |  | Shared-RAM page-0/1 pointer corruption, 2 MHz VIC/VDC switching glitches, or REU DMA faults |  |
 | SpeedScript 128 | VDC 80-Column / KERNAL |  |  | Hardware cursor/attribute scrolling bugs and native 128 bank-15 KERNAL vector issues |  |
 | C128 Native Demos (2 MHz / VDC) | 8502 2 MHz + VIC-IIe/VDC |  |  | Fast-mode bus-cycle drift, split-screen VIC/VDC sync jitter, and VDC 640×200 bitmap timing errors |  |
-| 8502 instruction tests | 8502 | ✓ | n/a | Results, flags and cycles of the 8502's instructions | 186,544 checks, none wrong |
-| Memory and MMU tests | MMU | ✓ | n/a | What is read and written at each address, for the MMU's settings | 1,229,013 tests, 0 wrong. Run again on 24th December, after cartridges and the 128K option were added |
+| 8502 instruction tests | 8502 | ✓ | n/a | Results, flags and cycles of the 8502's instructions | 186,544 checks, none wrong. Run again on 24th December, after the changes to interrupts |
+| Memory and MMU tests | MMU | ✓ | n/a | What is read and written at each address, for the MMU's settings | 1,229,013 tests, 0 wrong. Run again on 24th December, after the changes to the 8502's port |
 | 60Hz (NTSC) | Timing | ✓ | n/a | 60 frames a second | 60.0 frames a second in C128 and C64 modes |
 | The Last V8 (two copies) | Game, 40 columns | ✓ |  |  | Played with random joystick moves : the car drives about the map, above the dashboard |
 | Kickstart 128 (two copies) | Game, 40 columns | ✓ |  |  | One was played into a race, with its split screen. The other reaches the course menu and takes names |
@@ -70,8 +70,8 @@ Everything ticked was on the **PC**. Nothing has been ticked for the board yet. 
 | CBM Diagnostic Cartridge (586220) | ROM / CIA I/O / Ports | ✓ |  | Corrupt ROM checksums, broken CIA 1/2 I/O pins, user/serial/cassette faults | Runs, over and over. OK : zero page, stack, screen and colour RAM, both RAM tests, PLA, BASIC and character ROM, all 4 timers. BAD : KERNAL ROM and interrupt, to be looked at ; cassette, control, serial and user ports, which it tests with plugs that aren't there |
 | DesTestMax | Core System Sanity | ✓ |  | Broad CPU, CIA, VIC-II, and SID register/memory regressions | Every test ticked, 7 times round. DesTestFull and DesTestKernal start, and pass their first tests, but their later screens are not understood yet |
 | VICE Testbench (Test/Demo Suite) | CPU / Bus Edge Cases |  |  | Instruction timing, interrupt edge behavior, and bus-read regressions | Only the parts in the next rows, so far |
-| Lorenz C64 Test Suite | 6510 CPU Instructions | ✓ |  | Undocumented opcodes, addressing-mode wraparound, and processor flags | Disk 1 : all OK. Disk 4 : all OK, to "Test suite completed". Disk 2 (the C128's) : OK as far as CPUPORT, which fails (two unused bits of the port). Disk 3 : fails at IRQ, on SEI. Caps Lock has to be down, as on a real C128 |
-| CIA/IRQ Delay tests | CIA 6526 Timers / IRQs |  |  | Timer underflow latency, NMI/IRQ jitter, and `CLI`/`SEI` pipeline skew | 24 run : 14 pass. 5 fail because they are for the older CIA, and 1 (IRQ and NMI together) is to be put right. 4 give no verdict |
+| Lorenz C64 Test Suite | 6510 CPU Instructions | ✓ |  | Undocumented opcodes, addressing-mode wraparound, and processor flags | Disks 1, 2 (the C128's) and 4 : all OK. Disk 3 (CIA) OK : IRQ, NMI, LOADTH, ICR01, IMR, ONESHOT, CNTDEF. Fail, to be put right : CIA1PB6, CIA1TAB, CNTO2, FLIPOS, CIA1TA. Fail, put off : CIA1TB123 and CIA2TB123, which run code inside the CIA's registers. Not reached yet : CIA1PB7, CIA2PB6, CIA2PB7, CIA1TB, CIA2TA, CIA2TB. Caps Lock has to be down, as on a real C128 |
+| CIA/IRQ Delay tests | CIA 6526 Timers / IRQs | ✓ |  | Timer underflow latency, NMI/IRQ jitter, and `CLI`/`SEI` pipeline skew | 24 run : all 15 for this chip (the later CIA) pass. 5 are for the older CIA, and fail as they should. 4 give no verdict |
 | VIC-II latch/LP trigger tests | VIC-II Timing / DMA |  |  | Light-pen latching, badline DMA stalls, and CPU/VIC bus synchronization | 3 run : 1 fails, 2 give no verdict |
 | SID Tester | SID 6581 / 8580 |  |  | ADSR envelope bugs, waveform tables, filter resonance, and digi volume | VICE's : the 3 envelope tests and waveforms 10 and 20 pass. Waveform 40 and voice 3's read-back fail |
 | Impossible Mission | SID Digi Playback | ✓ |  | Missing/quiet 4-bit `$D418` samples (especially on unboosted 8580 SIDs) | Title picture, then a cracker's question that the test didn't get past |
@@ -90,7 +90,7 @@ Everything ticked was on the **PC**. Nothing has been ticked for the board yet. 
 | Turrican II | SID Combined Waveforms |  |  | Broken PWM, hard-sync, ring modulation, or combined waveform output | A cracker's introduction and menu. The last test didn't start it properly, so is to be done again |
 | Creatures | VIC-II FLI / Raster Splits |  |  | Mid-frame palette splits, FLI color-RAM DMA torture, and raster bar tearing | Its map, with "Loading 1.1". The level was not seen |
 | Creatures 2 | VIC-II FLI / Raster Splits |  |  | Mid-frame palette splits, FLI color-RAM DMA torture, and raster bar tearing | As far as "Loading...". No further yet |
-| Mayhem in Monsterland | VIC-II Cycle-Exact Scroll | ✓ |  | 1-cycle raster drift causing background tearing, color glitches, or sprite shifts | PC : started in the earlier test. Board : loads through the emulated 1541 at full speed, and its title screen scrolls. The scrolling judders at 60Hz : try "Display" in the menu, 50Hz |
+| Mayhem in Monsterland | VIC-II Cycle-Exact Scroll | ✓ |  | 1-cycle raster drift causing background tearing, color glitches, or sprite shifts | Starts, and the game screen comes up, on the PC and the board. The picture jumped 8 pixels sideways on some frames : put right. The title screen now moves exactly 1 pixel in every frame measured, 44 on the PC and 11 on the board. How it looks on the monitor is for the owner to say, with "Display" at 50Hz. To start it : LOAD"*",8,1 (80 seconds), RUN |
 | Sam's Journey | Cartridge MMU / Multiplexing |  |  | EasyFlash bank-switching faults, 8-way tile scroll tears, or sprite drops |  |
 | VSP Lab | VIC-II VSP / DRAM Refresh |  |  | Variable Screen Position timing bugs and VSP-induced RAM corruption | Not tried yet |
 | Edge of Disgrace | Sustained Raster / DMA |  |  | Cumulative IRQ/DMA timing drift across long multi-part demo routines |  |
@@ -131,4 +131,4 @@ Everything ticked was on the **PC**. Nothing has been ticked for the board yet. 
 | 1571 burst : starting from a two sided D71 | CIA1 SRQ/SP + 1571 VIA | ✓ | n/a | Burst sector reads, on both sides | It starts, and copies files off that disk (those copies weren't compared) |
 | Changing disks in CP/M | 1571 status | ✓ | n/a | The "disk changed" status | The change is noticed, and DIR shows the new disk |
 | MFM disks | 1571 WD1770 |  | n/a | WD1770 MFM sector read failures | Not emulated |
-| ZEXDOC | Z80 | ✓ | n/a | Every documented instruction and flag | 67 of 67 passed |
+| ZEXDOC | Z80 | ✓ | n/a | Every documented instruction and flag | 67 of 67 passed. Run again on 24th December |

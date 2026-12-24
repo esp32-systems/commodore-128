@@ -127,13 +127,30 @@ static void KEEPINRAM(_IRQ)(int which,bool on) {
 }
 static bool lineStarting = false;
 void KEEPINRAM(VICSetInterrupt)(bool on) { if (!(on && lineStarting)) _IRQ(IRQ_VIC,on); }
+static bool between = false;                                                        // Instructions : cpu8502.last can be used
+
 static void KEEPINRAM(_Interrupt1)(bool on,bool early) {
+    if (on && between && cpu8502.last == M65_LAST_CLI) early = false;
     const bool was = (cpu8502.lines & M65_LINE_IRQ) != 0;
     _IRQ(IRQ_CIA,on);
     if (on && !was) { if (early) cpu8502.lines &= ~M65_LINE_NEW; else cpu8502.lines |= M65_LINE_NEW; }
     if (!on && early && was && running) cpu8502.lines |= M65_LINE_LATE;
 }
-static void _Interrupt2(bool on,bool early) { if (on) { M65NMI(&cpu8502);if (early) cpu8502.lines &= ~M65_LINE_NEW; } }
+static void _Interrupt2(bool on,bool early) {
+    if (!on) return;
+    const uint8_t lines = cpu8502.lines;
+    M65NMI(&cpu8502);
+    const int last = between ? cpu8502.last : 0;
+    if ((lines & (M65_LINE_IRQ|M65_LINE_NEW)) == M65_LINE_IRQ && (!(cpu8502.p & M65_P_I) || (lines & M65_LINE_SEI))) {
+        cpu8502.lines &= ~M65_LINE_NEW;return;                                      // An IRQ is about to begin : it takes that over.
+    }
+    if (!early || last == M65_LAST_NMI) return;
+    cpu8502.lines &= ~M65_LINE_NEW;
+    if (last == M65_LAST_VECTOR) {                                                  // It takes over what an IRQ or BRK began.
+        cpu8502.lines &= ~M65_LINE_NMI;
+        cpu8502.pc = MEMPeek(0xFFFA) | (MEMPeek(0xFFFB) << 8);
+    }
+}
 void C128PressNMI(void) { M65NMI(&cpu8502); }
 
 /**
@@ -235,10 +252,28 @@ static uint8_t *_Colour(uint16_t a) {
     return c128Memory.colour + (a & 0x3FF) + ((c128Memory.is64 || (MEMPort() & 1)) ? 0 : 0x400);
 }
 
+#define RASTER_AT       (3)                                                         // When in a line, as it is counted here, the VIC's
+                                                                                    // line number changes, and its interrupt comes
+
+/**
+ * @brief      Read the VIC. An instruction can go past the end of a line before the next is started, and what it reads
+ *             there is the next line's number : Mayhem in Monsterland times its scrolling by that.
+ */
+static uint8_t KEEPINRAM(_ReadVIC)(uint16_t a,int left) {
+    const int reg = a & 0x3F;
+    const int past = (reg == 0x11 || reg == 0x12) ? (int)(_Now(left) - lineStart) - C128_LINE - RASTER_AT : -1;
+    if (past < 0) return VICRead(a);
+    const int line = vic.raster;
+    vic.raster = (line + 1 < c128Timing.lines) ? line + 1 : 0;
+    const uint8_t d = VICRead(a);
+    vic.raster = line;
+    return d;
+}
+
 static uint8_t KEEPINRAM(_ReadChip)(uint16_t a,int left) {
     switch ((a >> 8) & 15) {
         case 0: case 1: case 2: case 3:
-            return VICRead(a);
+            return _ReadVIC(a,left);
         case 4:
             if (a == 0xD419 || a == 0xD41A) return KEYReadPaddle(a - 0xD419,CIAOutA(&cia1) >> 6);
             return SIDReadAt(a,_Now(left));
@@ -332,6 +367,8 @@ static uint32_t _Writing(uint8_t op) {
 /**
  * @brief      Work out when each cycle of the next instruction is.
  */
+#define VECTOR_SOONER   (2)                                                         // An IRQ's vector is chosen this much sooner
+
 static void _Cycles(void) {
     const bool interrupt = (cpu8502.lines & M65_LINE_NMI) || ((cpu8502.lines & M65_LINE_IRQ) && !(cpu8502.p & M65_P_I));
     uint32_t writes = (interrupt && !(cpu8502.lines & M65_LINE_NEW)) ? 0x1C : _Writing(MEMPeek(cpu8502.pc));
@@ -373,8 +410,10 @@ static void KEEPINRAM(_RunTo)(int64_t to) {
         else if (rate == 1) { clock += total; } else { clock += total / rate;over = total % rate; }
         const int now = _Rate();
         if (now != rate) { rate = now;over = 0; }
-        const bool branched = !c128Memory.isZ80 && cpu8502.lastBranched && used > 0;
-        CIARunAfter(clock,branched ? 1 : 0);
+        static const uint8_t sooner[8] = { 0,1,VECTOR_SOONER,0,0 };                   // (By M65_LAST_xx)
+        between = !c128Memory.isZ80 && used > 0;
+        CIARunAfter(clock,between ? sooner[cpu8502.last & 7] : 0);
+        between = false;
     }
 }
 
@@ -453,8 +492,12 @@ void KEEPINRAM(C128RunFrame)(bool draw) {
     for (int line = 0;line < C128_LINES;line++) {
         lineStarting = true;VICStartLine(line);lineStarting = false;
         if (vic.interrupt && !(irqs & IRQ_VIC)) {                                   // An instruction that ends sooner than 2 cycles
-            _RunTo(lineStart + 2);                                                  // from now doesn't see it.
-            if (vic.interrupt) _IRQ(IRQ_VIC,true);
+            _RunTo(lineStart + RASTER_AT + 2);                                      // from then doesn't see it.
+            if (vic.interrupt) {
+                _IRQ(IRQ_VIC,true);
+                const bool branch = cpu8502.last == M65_LAST_BRANCH && clock == lineStart + RASTER_AT + 2;
+                if (cpu8502.last == M65_LAST_CLI || branch) cpu8502.lines |= M65_LINE_NEW;
+            }
         }
         vdc.vertical = line >= 251 || line < 51;
         badAdded[0] = badAdded[1];spritesAdded[0] = spritesAdded[1];

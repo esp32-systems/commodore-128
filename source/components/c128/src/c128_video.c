@@ -156,7 +156,7 @@ void VIDFlush(void) { }
 
 #define JOBS_MOST       (128)                                                       // Powers of 2
 #define JOBS_LEAST      (32)
-#define LEAVE_FREE      (24 * 1024)                                                 // Of the internal memory, for the SD card and so on
+#define LEAVE_FREE      (24 * 1024)                                                 // Of what DMA can use, for the SD card, the 1541 and so on
 #define WAKE_AT         (8)                                                         // Waking the task costs more than queueing.
 #define VIDEO_CORE      (1)
 #define VIDEO_PRIORITY  (3)                                                         // Below the sound's and USB's
@@ -200,15 +200,15 @@ void VIDFlush(void) {
 }
 
 static bool _QueueInitialise(void) {
-    const int together = heap_caps_get_largest_free_block(MALLOC_CAP_8BIT | MALLOC_CAP_INTERNAL);
-    const int spare = heap_caps_get_free_size(MALLOC_CAP_8BIT | MALLOC_CAP_INTERNAL) - LEAVE_FREE;
+    const int together = heap_caps_get_largest_free_block(MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL);
+    const int spare = heap_caps_get_free_size(MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL) - LEAVE_FREE;
     const int space = (together < spare) ? together : spare;
     while (jobCount > JOBS_LEAST && jobCount * (int)sizeof(VICLINE) > space) jobCount /= 2;
     jobs = _Allocate(jobCount * sizeof(VICLINE),true);
     const bool internal = jobs != NULL;
     if (!internal) { jobCount = JOBS_MOST;jobs = _Allocate(jobCount * sizeof(VICLINE),false); }
-    LOG("The video queue is %d lines of %d bytes, in %s memory. %d is free",jobCount,(int)sizeof(VICLINE),internal ? "internal" : "external",
-        (int)heap_caps_get_free_size(MALLOC_CAP_8BIT | MALLOC_CAP_INTERNAL));
+    LOG("The video queue is %d lines of %d bytes, in %s memory. %d is free for DMA",jobCount,(int)sizeof(VICLINE),internal ? "internal" : "external",
+        (int)heap_caps_get_free_size(MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL));
     if (jobs == NULL) return false;
     xTaskCreatePinnedToCore(_Task,"video",4096,NULL,VIDEO_PRIORITY,&task,VIDEO_CORE);
     DSPSetWait(VIDFlush);

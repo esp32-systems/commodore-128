@@ -67,7 +67,7 @@ Measured by `control.py cores` on 24th December 2026, with every frame at the ri
 34 tests are exactly the same. `pictures.py` compares the picture : 22 of 26 are the same, pixel for pixel.
 
 - The CIAs are the later ones (8521), as a C128D with an 8568 has. Tests written for the 6526 fail.
-- Lorenz's test of interrupts fails at `SEI`, and VICE's of an IRQ and NMI together.
+- Code can't run inside a CIA's registers, as two of Lorenz's tests do.
 - A timer stopped at the moment it goes past 0 can be 1 out.
 - The scroll register (`$D016`) changed in the middle of a character is wrong for that character.
 - A picture moved across by a late bad line (VSP) has the wrong first line, and up to 3 wrong characters in the first row.

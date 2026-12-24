@@ -234,15 +234,17 @@ __attribute__((optimize("jump-tables","tree-switch-conversion"))) KEEPINRAM(int 
             }
             if (M65_CPU.lines & M65_LINE_LATE) {
                 M65_CPU.lines &= ~M65_LINE_LATE;
-                if (!fI) { INTERRUPT(0xFFFE);continue; }
+                if (!fI) { INTERRUPT(0xFFFE);op = 0;continue; }
             }
+            const bool wasClear = (M65_CPU.lines & M65_LINE_SEI) != 0;
+            M65_CPU.lines &= ~M65_LINE_SEI;
             if (M65_CPU.lines & M65_LINE_NEW) M65_CPU.lines &= ~M65_LINE_NEW;       // One more instruction first
             else if (M65_CPU.lines & M65_LINE_NMI) {                                // NMI, whatever I is.
                 M65_CPU.lines &= ~M65_LINE_NMI;
-                INTERRUPT(0xFFFA);
+                INTERRUPT(0xFFFA);op = 0x100;
                 continue;
             } else if (M65_CPU.lines & M65_LINE_IRQ) {
-                if (!fI) { INTERRUPT(0xFFFE);continue; }
+                if (!fI || wasClear) { INTERRUPT(0xFFFE);op = 0;continue; }
                 M65_CPU.held = true;M65_CPU.lines &= ~M65_LINE_IRQ;
             }
         }
@@ -304,15 +306,17 @@ __attribute__((optimize("jump-tables","tree-switch-conversion"))) KEEPINRAM(int 
             case 0x9A:  s = x;break;                                                // TXS
             case 0x18:  fC = 0;break;                                               // CLC
             case 0x38:  fC = 1;break;                                               // SEC
-            case 0x58:  fI = 0;UNHOLD(M65_LINE_NEW);break;                          // CLI
-            case 0x78:  fI = 1;break;                                               // SEI
+            case 0x58:  if (!fI) op = 0xEA;fI = 0;UNHOLD(0);if (op == 0x58 && (M65_CPU.lines & M65_LINE_IRQ)) M65_CPU.lines |= M65_LINE_NEW;break;                          // CLI
+            case 0x78:  if (!fI) M65_CPU.lines |= M65_LINE_SEI;fI = 1;break;                                               // SEI
             case 0xD8:  fD = 0;break;                                               // CLD
             case 0xF8:  fD = 1;break;                                               // SED
             case 0xB8:  fV = 0;break;                                               // CLV
             case 0x48:  PUSH(a);break;                                              // PHA
             case 0x68:  POP(a);NZ(a);break;                                         // PLA
             case 0x08:  PUSH(GETP() | M65_P_B);break;                               // PHP
-            case 0x28:  POP(m);SETP(m);UNHOLD(M65_LINE_NEW);break;                  // PLP
+            case 0x28:  POP(m);if (!fI && (m & M65_P_I)) M65_CPU.lines |= M65_LINE_SEI;if (fI && !(m & M65_P_I)) op = 0x58;SETP(m);UNHOLD(0);
+                        if (op == 0x58 && (M65_CPU.lines & M65_LINE_IRQ)) M65_CPU.lines |= M65_LINE_NEW;
+                        break;                  // PLP
 
             case 0x4C:  pc = FETCH16(pc);break;                                     // JMP
             case 0x6C:  ea = FETCH16(pc);                                           // JMP () : in one page.
@@ -385,7 +389,7 @@ __attribute__((optimize("jump-tables","tree-switch-conversion"))) KEEPINRAM(int 
     } while (cycles > 0);
     M65_CPU.a = a;M65_CPU.x = x;M65_CPU.y = y;M65_CPU.s = s;
     M65_CPU.pc = pc;
-    M65_CPU.lastBranched = (op & 0x1F) == 0x10 && opCycles == 3;
+    M65_CPU.last = (op == 0) ? M65_LAST_VECTOR : (op == 0x100) ? M65_LAST_NMI : (op == 0x58) ? M65_LAST_CLI : ((op & 0x1F) == 0x10 && opCycles == 3) ? M65_LAST_BRANCH : 0;
     M65_CPU.p = GETP();
     M65_CPU.totalCycles += requested - cycles;
     return requested - cycles;

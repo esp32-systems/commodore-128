@@ -202,7 +202,7 @@ static const ITEM items[] = {
     { "Restart",NULL,NULL,_Reset },
     { "Start in",_Start,_ChangeStart,NULL },
     { "40/80 key",_Columns,_ChangeColumns,NULL },
-    { "50Hz or 60Hz",_Hertz,_ChangeHertz,NULL },
+    { "PAL or NTSC",_Hertz,_ChangeHertz,NULL },
     { "Memory",_Memory,_ChangeMemory,NULL },
     { "RESTORE key",NULL,NULL,_NMI },
     { NULL,NULL,NULL,NULL },

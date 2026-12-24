@@ -190,7 +190,8 @@ int MAINPROGRAM(void) {
     if (show >= 0) VIDShow(show);
     if (speed >= 0) C128SetSpeed(speed);
     #ifndef RUNTIME
-    LOG("Internal memory : %d free",(int)heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
+    LOG("Internal memory : %d free, %d of it for DMA",(int)heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT),
+        (int)heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_DMA));
     #endif
     LOG("Commodore 128 started");
     C128STATISTICS *s = C128GetStatistics(),last = *s;

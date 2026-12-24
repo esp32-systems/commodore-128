@@ -114,13 +114,14 @@ static void _ShowPort(void) {
     if (!shown) return;
     const uint8_t in = c128Memory.caps ? 0x17 : 0x57;                              // Bit 6 is Caps Lock (C64 mode too), 4 no cassette
     const uint8_t d = c128Memory.portDirection;
-    const uint8_t v = (c128Memory.portData & d) | (in & ~d);
+    const uint8_t v = (c128Memory.portData & d) | ((in | (c128Memory.portOut & 0x88)) & ~d);   // (Bits 3 and 7 keep what was put out.)
     for (int i = 0;i < C128_BANKS;i++) { c128Memory.ram[i][0] = d;c128Memory.ram[i][1] = v; }
 }
 
 static void _WritePort(uint16_t a,uint8_t d) {
     const uint8_t before = MEMPort();
     if (a == 0) c128Memory.portDirection = d; else c128Memory.portData = d;
+    c128Memory.portOut = (c128Memory.portOut & ~c128Memory.portDirection) | (c128Memory.portData & c128Memory.portDirection);
     if (MEMPort() != before) MEMChanged(); else _ShowPort();
 }
 

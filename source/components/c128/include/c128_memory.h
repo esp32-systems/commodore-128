@@ -25,7 +25,7 @@ typedef struct {
     int banks;                                                                      // In use : 4, or a real one's 2
     uint8_t mmu[12];                                                                // As written, $D500-$D50B
     uint8_t p0High,p1High;                                                          // Kept until the low one is written
-    uint8_t portData,portDirection;                                                 // $0001, $0000
+    uint8_t portOut,portData,portDirection;                                                 // $0001, $0000
     bool is64;                                                                      // C64 mode
     bool isZ80;                                                                     // The Z80 is the one running
     bool key4080,caps;                                                              // Those keys, down
