@@ -159,7 +159,8 @@ static void _Make128(MAP *m,uint8_t cr) {
         code = read;
         if (a >= 0xD000 && a < 0xE000 && !(cr & 1)) { read = write = 0;code = ram; }
         if (n == 63) read = write = 0;                                              // $FF00-$FF04
-        if (pagesMoved && (n == 0 || n == P0L >> 2 || n == P1L >> 2)) read = write = 0;
+        if (n == 0 && (pagesMoved || _Bank(a,cr) != 0)) read = write = 0;           // Pages 0 and 1 aren't in this bank.
+        if (pagesMoved && (n == P0L >> 2 || n == P1L >> 2)) read = write = 0;
         m->read[n] = read;m->write[n] = write;m->code[n] = code;
     }
 }
@@ -204,8 +205,8 @@ void MEMReset(void) {
     P1L = 1;MMU[11] = C128_BANKS << 4;
     c128Memory.p0High = c128Memory.p1High = 0;
     c128Memory.portDirection = 0;c128Memory.portData = 0;
-    c128Memory.is64 = false;c128Memory.isZ80 = true;                                // The Z80 starts.
-    MEMChanged();
+    c128Memory.is64 = c128Memory.isZ80 = false;MEMChanged();                        // (So the 8502 has a map too)
+    c128Memory.isZ80 = true;MEMChanged();                                           // The Z80 starts.
 }
 
 void MEMSet64(void) {
@@ -253,14 +254,19 @@ void KEEPINRAM(MEMWriteMMU)(int reg,uint8_t d) {
 // *******************************************************************************************
 
 /**
- * @brief      Where an address is, with pages 0 and 1 moved. NULL if it isn't one of those.
+ * @brief      Where pages 0 and 1 really are, and the pages they changed places with. NULL if it isn't one.
+ *
+ *             They are always where the MMU's pointers say, whatever bank is in use. Common RAM comes first.
  */
 static uint8_t *KEEPINRAM(_Moved)(uint16_t a,uint8_t cr) {
     const int page = a >> 8;
-    if (page == 0) return c128Memory.ram[P0H & 3] + (P0L << 8) + (a & 0xFF);
-    if (page == 1) return c128Memory.ram[P1H & 3] + (P1L << 8) + (a & 0xFF);
-    if (page == P0L && _Bank(a,cr) == (P0H & 3)) return c128Memory.ram[_Bank(0,cr)] + (a & 0xFF); // And swapped back
-    if (page == P1L && _Bank(a,cr) == (P1H & 3)) return c128Memory.ram[_Bank(0,cr)] + 0x100 + (a & 0xFF);
+    if (page > 1 && !pagesMoved) return NULL;
+    const int bank0 = _Bank(P0L << 8,P0H << 6),bank1 = _Bank(P1L << 8,P1H << 6);
+    if (page == 0) return c128Memory.ram[bank0] + (P0L << 8) + (a & 0xFF);
+    if (page == 1) return c128Memory.ram[bank1] + (P1L << 8) + (a & 0xFF);
+    const int bank = _Bank(a,cr);
+    if (page == P0L && bank == bank0) return c128Memory.ram[bank] + (a & 0xFF);
+    if (page == P1L && bank == bank1) return c128Memory.ram[bank] + 0x100 + (a & 0xFF);
     return NULL;
 }
 
@@ -269,7 +275,6 @@ static uint8_t *KEEPINRAM(_Moved)(uint16_t a,uint8_t cr) {
  */
 static uint8_t KEEPINRAM(_ReadMemory)(uint16_t a) {
     const uint8_t cr = MMU[0];
-    if (pagesMoved) { const uint8_t *p = _Moved(a,cr);if (p != NULL && a > 1) return *p; }
     int which = 3;
     if (a >= 0x4000 && a < 0x8000) { if (!(cr & 2)) return c128Memory.basicLow[a - 0x4000]; }
     else if (a >= 0x8000 && a < 0xC000) { which = (cr >> 2) & 3;if (which == 0) return c128Memory.basicHigh[a - 0x8000]; }
@@ -277,7 +282,9 @@ static uint8_t KEEPINRAM(_ReadMemory)(uint16_t a) {
         which = (cr >> 4) & 3;
         if (which == 0) return (a >= 0xD000 && a < 0xE000) ? c128Memory.characters[a - 0xC000] : c128Memory.kernal[a - 0xC000];
     }
-    return (which == 3) ? c128Memory.ram[_Bank(a,cr)][a] : 0xFF;
+    if (which != 3) return 0xFF;
+    const uint8_t *p = (a > 1) ? _Moved(a,cr) : NULL;
+    return (p != NULL) ? *p : c128Memory.ram[_Bank(a,cr)][a];
 }
 
 static __attribute__((noinline)) uint8_t KEEPINRAM(_ReadSlow)(uint16_t a,int left) {
@@ -295,12 +302,12 @@ static __attribute__((noinline)) void KEEPINRAM(_WriteSlow)(uint16_t a,uint8_t d
     }
     if (a >= 0xFF00 && a <= 0xFF04) { MEMWriteMMU(0,(a == 0xFF00) ? d : MMU[a & 7]);return; }
     if (a >= 0xD000 && a < 0xE000 && !(MMU[0] & 1)) { chips->write(a,d,left);return; }
-    if (pagesMoved) { uint8_t *p = _Moved(a,MMU[0]);if (p != NULL) { *p = d;return; } }
-    c128Memory.ram[_Bank(a,MMU[0])][a] = d;
+    uint8_t *p = _Moved(a,MMU[0]);
+    if (p != NULL) *p = d; else c128Memory.ram[_Bank(a,MMU[0])][a] = d;
 }
 
 uint8_t MEMPeek(uint16_t a) {
-    const uintptr_t p = map->read[a >> 10];
+    const uintptr_t p = (c128Memory.isZ80 ? mapZ80 : map)->read[a >> 10];
     if (p != 0) return *(uint8_t *)(p + a);
     if (c128Memory.is64) return c128Memory.ram[0][a];
     if (a >= 0xFF00 && a <= 0xFF04) return MMU[a & 7];
@@ -308,7 +315,9 @@ uint8_t MEMPeek(uint16_t a) {
 }
 
 void MEMPoke(uint16_t a,uint8_t d) {
-    if (c128Memory.is64) c128Memory.ram[0][a] = d; else c128Memory.ram[_Bank(a,MMU[0])][a] = d;
+    if (c128Memory.is64) { c128Memory.ram[0][a] = d;return; }
+    uint8_t *p = (a > 1) ? _Moved(a,MMU[0]) : NULL;
+    if (p != NULL) *p = d; else c128Memory.ram[_Bank(a,MMU[0])][a] = d;
 }
 
 // *******************************************************************************************
@@ -361,8 +370,8 @@ static __attribute__((noinline)) uint8_t KEEPINRAM(_ReadZ80Slow)(uint16_t a) {
 }
 static __attribute__((noinline)) void KEEPINRAM(_WriteZ80Slow)(uint16_t a,uint8_t d) {
     if (a >= 0xFF00 && a <= 0xFF04) { MEMWriteMMU(0,(a == 0xFF00) ? d : MMU[a & 7]);z80.stop = true;return; }
-    if (pagesMoved) { uint8_t *p = _Moved(a,MMU[0]);if (p != NULL) { *p = d;return; } }
-    c128Memory.ram[_Bank(a,MMU[0])][a] = d;
+    uint8_t *p = _Moved(a,MMU[0]);
+    if (p != NULL) *p = d; else c128Memory.ram[_Bank(a,MMU[0])][a] = d;
 }
 ALWAYS uint8_t _ReadZ80(uint16_t a) {
     const uintptr_t p = mapZ80->read[a >> 10];
@@ -404,3 +413,8 @@ static void _OutZ80(uint16_t p,uint8_t d) {
 #define Z80_NAME        Z80Execute
 #endif
 #include "z80_execute.h"
+
+#ifdef MEMORY_TEST
+uint8_t MEMTestRead(uint16_t a) { return _Read(a,0); }
+void MEMTestWrite(uint16_t a,uint8_t d) { _Write(a,d,0); }
+#endif

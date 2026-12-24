@@ -51,7 +51,7 @@ add_compile_options(-Wall -Wno-unused-variable -Wno-unused-function -Werror -Wno
 include_directories(include)
 set(LIBDIR ${ROOTDIR}/components)
 include_directories(${LIBDIR}/include)
-foreach(part common display usb keyboard hid sound storage network via cpu6502 z80 c128)
+foreach(part common display usb keyboard hid sound storage network via cpu6502 z80 cia vic2e vdc c128 control)
     include_directories(${LIBDIR}/${part}/include)
 endforeach()
 
@@ -96,7 +96,11 @@ file(GLOB_RECURSE SHARED_LIB
     "${LIBDIR}/via/src/*.c"
     "${LIBDIR}/cpu6502/src/*.c"
     "${LIBDIR}/z80/src/*.c"
+    "${LIBDIR}/cia/src/*.c"
+    "${LIBDIR}/vic2e/src/*.c"
+    "${LIBDIR}/vdc/src/*.c"
     "${LIBDIR}/c128/src/*.c"
+    "${LIBDIR}/control/src/*.c"
     "${LIBDIR}/network/src/network.c")
 if (CPU_DEBUGGER)
     file(GLOB debugger_sources "${LIBDIR}/cpu6502/debugger/*.c")

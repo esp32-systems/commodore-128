@@ -1,0 +1,67 @@
+// *******************************************************************************************
+// *******************************************************************************************
+//
+//      Name :      c128_machine.h
+//      Purpose :   The C128 : its chips, its clock, and running it.
+//      Date :      24th December 2026
+//      Author :    Paul Robson (paul@robsons.org.uk) and claude.ai
+//
+// *******************************************************************************************
+// *******************************************************************************************
+
+#pragma once
+#include <stdint.h>
+#include <stdbool.h>
+#include "c128_memory.h"
+
+#define C128_CLOCK      (985248)                                                    // PAL, cycles a second
+#define C128_LINE       (63)
+#define C128_LINES      (312)
+#define C128_FRAME      (C128_LINE * C128_LINES)
+#define C128_MAX_SPEED  (16)
+#define C128_ROM_SIZE   (90112)                                                     // What getroms.py makes
+
+typedef enum { START_C128,START_C64,START_Z80 } C128START;
+
+typedef struct { uint64_t cycles,busy;uint32_t frames,drawn; } C128STATISTICS;      // CPU cycles, and microseconds
+
+//      c128_machine.c
+bool C128Initialise(const uint8_t *rom);                                            // false if there isn't the memory
+void C128Reset(C128START start);
+void C128RunFrame(bool draw);
+int64_t C128Clock(void);                                                            // Cycles of the 1MHz clock, since the start
+void C128PressNMI(void);
+uint8_t C128ReadIO(uint16_t a);                                                     // For the debugger and control.py
+void C128WriteIO(uint16_t a,uint8_t d);
+
+//      c128_run.c
+bool C128Update(void);                                                              // Run a frame, if it is time. true if it did
+void C128SetSpeed(int times);                                                       // Times real speed, 0 for flat out
+int C128GetSpeed(void);
+void C128Pause(bool on);
+bool C128IsPaused(void);
+void C128RunFrames(uint32_t frames);                                                // Run some, then pause
+uint32_t C128FramesLeft(void);
+void C128DrawNextFrame(void);
+C128STATISTICS *C128GetStatistics(void);
+
+//      c128_keyboard.c
+void KEYUpdate(void);                                                               // Once a frame
+uint8_t KEYReadA(uint8_t a,uint8_t b);                                              // CIA 1's ports, from what they put out
+uint8_t KEYReadB(uint8_t a,uint8_t b,uint8_t extra);
+bool KEYRestore(void);
+void KEYType(const char *text);
+bool KEYIsTyping(void);
+void KEYSetJoystick(int port,uint8_t bits);                                         // 0 port 1, 1 port 2. Clear is pressed
+
+//      c128_video.c
+typedef enum { SHOW_VIC,SHOW_VDC } C128SHOW;
+bool VIDInitialise(void);
+void VIDShow(C128SHOW which);
+C128SHOW VIDShowing(void);
+bool VIDReady(void);                                                                // All that was queued is drawn
+void VIDFlush(void);                                                                // Wait for that
+void VIDRedraw(void);                                                               // Draw lines that haven't changed too
+void VIDStartFrame(bool draw);
+void VIDEndLine(int line);
+void VIDEndFrame(void);

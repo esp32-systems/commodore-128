@@ -46,4 +46,6 @@ void M65NMI(M65STATE *cpu);
 void M65Stop(M65STATE *cpu);                                                        // End its run after this instruction
 void M65SetOverflow(M65STATE *cpu);                                                 // SO
 
+int M65Disassemble(uint16_t address,uint8_t (*read)(uint16_t a),char *buffer);      // One instruction, returns its length
+
 extern const uint8_t m65Cycles[256];                                                // Base cycles of each opcode

@@ -49,7 +49,7 @@ void MEMWriteMMU(int reg,uint8_t d);
 void MEMSet64(void);                                                                // Into C64 mode
 void MEMChanged(void);                                                              // Work out the map again
 uint8_t MEMPort(void);                                                              // What $0001 puts out
-uint8_t MEMPeek(uint16_t a);                                                        // As the 8502 sees it, but not the chips
+uint8_t MEMPeek(uint16_t a);                                                        // As the CPU that is running sees it, but not the chips
 void MEMPoke(uint16_t a,uint8_t d);
 
 void CPUReset8502(void);

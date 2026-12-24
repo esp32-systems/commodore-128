@@ -1,0 +1,173 @@
+// *******************************************************************************************
+// *******************************************************************************************
+//
+//      Name :      main.c
+//      Purpose :   The Commodore 128.
+//      Date :      24th December 2026
+//      Author :    Paul Robson (paul@robsons.org.uk) and claude.ai
+//
+// *******************************************************************************************
+// *******************************************************************************************
+//
+//      In the runtime, these options can be given :
+//
+//          -c128 -c64 -z80     Start in this mode
+//          -40 -80             The 40/80 key : which screen BASIC starts on
+//          -vic -vdc           Which picture to show
+//          -speed <n>          Run at n times the speed, 1-16 ; 0 is flat out
+//          -frames <n>         Run for n frames, then close
+//          -screenshot <file>  Save the display (a PPM file on the PC) when it closes
+//          -dump <file>        Save all the RAM, then the 8568's, when it closes
+//          -debug              Start stopped, in the debugger (Scroll Lock)
+//          -type <text>        Type this once BASIC is ready. \n is RETURN
+//
+
+#include "c128.h"
+#include "c128_machine.h"
+#include "vdc_module.h"
+#include "vic_module.h"
+#include "control_module.h"
+#include "usb_keycodes.h"
+#include <string.h>
+#include <stdlib.h>
+#ifdef CPU_DEBUGGER
+#include "cpu_debugger.h"
+#endif
+#ifndef RUNTIME
+#include "esp_heap_caps.h"
+#endif
+
+#define FLAT_OUT_US     (14000)
+#define READY_FRAMES    (180)                                                       // BASIC is, by then
+
+extern const uint8_t c128_rom[];
+
+static C128START start = START_C128;
+static int speed = -1,show = -1;
+static uint32_t framesWanted = 0;
+static const char *pictureFile = NULL,*dumpFile = NULL,*typeText = NULL;
+static volatile bool switchWanted = false,resetWanted = false;
+
+static void _Options(void) {
+    for (int i = 0;i < COMArgumentCount();i++) {
+        const char *option = COMArgument(i),*value = COMArgument(i + 1);
+        if (strcmp(option,"-c128") == 0) start = START_C128;
+        if (strcmp(option,"-c64") == 0) start = START_C64;
+        if (strcmp(option,"-z80") == 0) start = START_Z80;
+        #ifdef CPU_DEBUGGER
+        if (strcmp(option,"-debug") == 0) DBGStartStopped();
+        #endif
+        if (strcmp(option,"-40") == 0) c128Memory.key4080 = false;
+        if (strcmp(option,"-80") == 0) { c128Memory.key4080 = true;show = SHOW_VDC; }
+        if (strcmp(option,"-vic") == 0) show = SHOW_VIC;
+        if (strcmp(option,"-vdc") == 0) show = SHOW_VDC;
+        if (value == NULL) continue;
+        if (strcmp(option,"-speed") == 0) speed = atoi(value);
+        if (strcmp(option,"-frames") == 0) framesWanted = atoi(value);
+        if (strcmp(option,"-screenshot") == 0) pictureFile = value;
+        if (strcmp(option,"-dump") == 0) dumpFile = value;
+        if (strcmp(option,"-type") == 0) typeText = value;
+    }
+}
+
+/**
+ * @brief      A key has gone down or up. The Win key changes which picture is shown, Ctrl-Escape resets.
+ */
+static void _KeyChanged(uint8_t code,uint8_t modifiers,bool isDown) {
+    if (!isDown) return;
+    #ifdef CPU_DEBUGGER
+    if (DBGIsStopped()) return;                                                     // They are the debugger's.
+    #endif
+    if (code == KEY_LEFTMETA || code == KEY_RIGHTMETA) switchWanted = true;
+    if (code == KEY_ESC && (modifiers & 0x11)) resetWanted = true;
+}
+
+static bool _SavePicture(void) {
+    FILE *f = fopen(pictureFile,"wb");
+    if (f == NULL) { LOG("Can't write %s",pictureFile);return false; }
+    VIDRedraw();C128RunFrame(true);
+    fprintf(f,"P6\n%d %d\n255\n",DSP_WIDTH,DSP_HEIGHT);
+    const uint8_t *p = DSPGetFrameBuffer();
+    for (int i = 0;i < DSP_WIDTH * DSP_HEIGHT;i++,p += 3) { fputc(p[2],f);fputc(p[1],f);fputc(p[0],f); }
+    return fclose(f) == 0;
+}
+
+static bool _SaveMemory(void) {
+    FILE *f = fopen(dumpFile,"wb");
+    if (f == NULL) { LOG("Can't write %s",dumpFile);return false; }
+    for (int b = 0;b < C128_BANKS;b++) fwrite(c128Memory.ram[b],1,0x10000,f);
+    fwrite(vdc.ram,1,VDC_RAM_SIZE,f);
+    return fclose(f) == 0;
+}
+
+#ifdef CPU_DEBUGGER
+static uint8_t _ReadPage(int page,uint16_t a) { return (page < C128_BANKS) ? c128Memory.ram[page][a] : vdc.ram[a]; }
+
+/**
+ * @brief      The machine's own lines on the debugger's screen.
+ */
+static void _Information(int line,char *buffer) {
+    switch (line) {
+        case 0:     sprintf(buffer,"%s at %dMHz",c128Memory.is64 ? "C64" : "C128",(vic.reg[0x30] & 1) ? 2 : 1);break;
+        case 1:     sprintf(buffer,"Line %3d",vic.raster);break;
+        case 2:     sprintf(buffer,"VIC %02X %02X",vic.reg[0x11],vic.reg[0x16]);break;
+        case 3:     sprintf(buffer,"RCR %02X",c128Memory.mmu[6]);break;
+        case 4:     sprintf(buffer,"Page 0 %d:%02X",c128Memory.mmu[8] & 3,c128Memory.mmu[7]);break;
+        case 5:     sprintf(buffer,"Page 1 %d:%02X",c128Memory.mmu[10] & 3,c128Memory.mmu[9]);break;
+    }
+}
+static void _DebuggerReset(void) { C128Reset(start); }
+#endif
+
+static void _Type(void) {
+    char *text = strdup(typeText),*to = text;
+    for (const char *p = typeText;*p != '\0';p++) if (p[0] == '\\' && p[1] == 'n') { *to++ = '\n';p++; } else *to++ = *p;
+    *to = '\0';
+    KEYType(text);
+    free(text);typeText = NULL;
+}
+
+int MAINPROGRAM(void) {
+    DSPInitialise();
+    HIDInitialise();
+    SNDInitialise();
+    STGInitialise();
+    NETInitialise();
+    if (!C128Initialise(c128_rom)) { LOG("Not enough memory");return 1; }
+    KBDSetKeyHandler(_KeyChanged);
+    #ifdef CPU_DEBUGGER
+    DBGSetMachine(MEMPeek,_Information,_DebuggerReset);
+    DBGSetPages(_ReadPage,C128_BANKS + 1,0);
+    DBGSetIdle(CTLUpdate);                                                          // Commands work in it too.
+    #endif
+    _Options();
+    C128Reset(start);
+    if (show >= 0) VIDShow(show);
+    if (speed >= 0) C128SetSpeed(speed);
+    #ifndef RUNTIME
+    LOG("Internal memory : %d free",(int)heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
+    #endif
+    LOG("Commodore 128 started");
+    C128STATISTICS *s = C128GetStatistics(),last = *s;
+    while (COMAppRunning()) {
+        const uint64_t from = COMClockMicroseconds();
+        bool enough = false;
+        CTLUpdate();
+        while (C128Update()) {
+            enough = framesWanted != 0 && s->frames >= framesWanted;
+            if (typeText != NULL && s->frames >= READY_FRAMES) _Type();
+            if (s->frames % 500 == 0 && framesWanted == 0) {
+                LOG("%d%% busy, %d of 500 drawn",(int)((s->busy - last.busy) / (500 * 200)),(int)(s->drawn - last.drawn));
+                last = *s;
+            }
+            if (enough || C128GetSpeed() != 0 || COMClockMicroseconds() - from >= FLAT_OUT_US) break;
+        }
+        if (enough) break;
+        if (switchWanted) { switchWanted = false;VIDShow((VIDShowing() == SHOW_VIC) ? SHOW_VDC : SHOW_VIC); }
+        if (resetWanted) { resetWanted = false;C128Reset(start); }
+        COMUpdate();
+    }
+    if (pictureFile != NULL && !_SavePicture()) return 1;
+    if (dumpFile != NULL && !_SaveMemory()) return 1;
+    return 0;
+}
