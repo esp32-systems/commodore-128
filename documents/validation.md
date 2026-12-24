@@ -59,8 +59,8 @@ Everything ticked was on the **PC**. Only Mayhem in Monsterland and Elite have b
 | Thai Boxing 128 | Game, 40 columns | ✓ |  |  | Played with random joystick moves : the menu, then two boxers fighting, with the referee and the time. Start it with its full name, RUN"THAI BOXING 128" : it makes the next name from what was typed |
 | Trader | Game | ✓ |  |  | Played : the map of the stars, a legal move made, and the next turn. Start it in 80 columns (GRAPHIC 5) |
 | Kiss 128 | Game |  |  |  | Stops in the monitor. The same with 128K. (Marked as a bad copy) |
-| Adventures 128, disk 2 (D81) | Games, 40 and 80 columns | ✓ |  |  | Its menu of 11 games. All 11 start. These go on into the game : John Bend, Mystika, Pelon, König Arthus, Graue Möwe, Das gestohlene Wappen, Das Ding. Seewölfe gets to its skill level, Der Tag danach to its introduction. Lost Information wants a password. Kolumbus only started |
-| Brett-Games 128, disk 13 (D81) | Games, 40 and 80 columns | ✓ |  |  | Its menu of 10 games. All 10 start. These go on into the game : Mensch ärgere dich nicht, Monopoly, Solitaire, Telemühle, Delibera, Mankomania, Backgammon. Not past their questions yet : Spiel des Lebens, Texas-Oil, 3D Mühle |
+| Adventures 128, disk 2 (D81) | Games, 40 and 80 columns | ✓ |  |  | Its menu of 11 games, all of which go on into the game. The password for Lost Information is DRITTER WELTKRIEG (in its help). Kolumbus takes its numbers from the joystick in port 2, fire to accept |
+| Brett-Games 128, disk 13 (D81) | Games, 40 and 80 columns | ✓ |  |  | Its menu of 10 games, all of which go on into the game. Texas-Oil is written for a German C128 : it holds down what is CAPS LOCK here, so its first question ignores the keys. With POKE 1,115 done for it, it plays : dice thrown, piece moved, a refinery offered |
 
 ## C64 tests
 
@@ -101,7 +101,7 @@ Everything ticked was on the **PC**. Only Mayhem in Monsterland and Elite have b
 | Rainbow Islands | Game | ✓ |  |  | Played with random joystick moves : climbing on rainbows, and the score going up |
 | Impossible Mission 2 | Game | ✓ |  |  | Played with random joystick moves : in the lift, with the pocket computer. After the title it is black for a while, loading |
 | Elite 128 v0.8, v0.9 | Game | ✓ |  |  | Title with the ship turning. They start from C64 mode |
-| Elite 128 (en-de) | Game | ✓ |  |  | Its menu, from C64 mode. The game has not been started yet |
+| Elite 128 (en-de) | Game | ✓ |  |  | Played from C64 mode : docked at Lave, bought cargo, launched with F1 and flew |
 | Bubble Mania | Game | ✓ |  |  | Played with random joystick moves : the player, the water and the score |
 | Alf | Cartridge | ✓ |  |  | Started with fire : Alf at the colour cave's machine, moving. Not into the cave yet |
 | Alphabet Zoo | Cartridge | ✓ |  |  | Played with random joystick moves : the maze with its letters, and the time counting down |
