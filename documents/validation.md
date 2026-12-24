@@ -32,7 +32,7 @@ Everything ticked was on the **PC**. Only Mayhem in Monsterland and Elite have b
 | Millifoot 80 | Game, 80 columns | ✓ |  |  | Played : the millipede comes down, the player moves |
 | Backgammon | Game, 80 columns | ✓ |  |  | The board and dice, a move being entered, and its help |
 | Yahtzee | Game, 80 columns | ✓ |  |  | Played against the computer : dice rolled, and rolled again |
-| Games 128 (80 Column Games) | Game, 80 columns | ✓ |  |  | Started from C128 BASIC in 80 columns. Dominoes and 1000 Miles deal and take turns, Blackjack asks for its players. The others not tried |
+| Games 128 (80 Column Games) | Game, 80 columns | ✓ |  |  | Started from C128 BASIC in 80 columns. High Rollers, Stock Broker, Dominoes and 1000 Miles play ; Landslide and Blackjack ask for their players ; Name Flash runs. Answer N to "loading from a 1541?" : its turbo loader needs a real 1541, which C128 mode does not have |
 | Hearts | Game, 80 columns | ✓ |  |  | Played : the hand of cards, and one played |
 | Das Ding | Game, 80 columns | ✓ |  |  | Title, then the adventure takes commands |
 | Phazer | Game, 80 columns | ✓ |  |  | Text adventure : takes a name, then choices in a bar |
@@ -91,9 +91,9 @@ Everything ticked was on the **PC**. Only Mayhem in Monsterland and Elite have b
 | Creatures 2 | VIC-II FLI / Raster Splits | ✓ |  | Mid-frame palette splits, FLI color-RAM DMA torture, and raster bar tearing | Played with random joystick moves : torture screen 1 ("pressed for time"), two lives lost. Change to disk side 2 at "Press fire to load" : it does not say so, and crashes with side 1 still in |
 | Mayhem in Monsterland | VIC-II Cycle-Exact Scroll | ✓ |  | 1-cycle raster drift causing background tearing, color glitches, or sprite shifts | Played with random joystick moves : stage 1 (Jellyland), running and jumping along the level, a life lost. On the PC and the board. The picture jumped 8 pixels sideways on some frames : put right, and the owner says that it works on the board |
 | VSP Lab | VIC-II VSP / DRAM Refresh |  |  | Variable Screen Position timing bugs and VSP-induced RAM corruption | Not tried yet |
-| Edge of Disgrace | Sustained Raster / DMA | ✓ |  | Cumulative IRQ/DMA timing drift across long multi-part demo routines | The intro disk, the first parts of side 1A, and side 1B past where it stuck. That was a bad line which the demo writes away in time, but which still stopped the CPU : put right |
+| Edge of Disgrace | Sustained Raster / DMA | ✓ |  | Cumulative IRQ/DMA timing drift across long multi-part demo routines | All three disks run, to the last picture, changing disks when it asks. It used to stick on side 1B : a bad line which the demo writes away in time still stopped the CPU |
 | Crest/Oxyron edge-case demos | VIC-II / Bus Conflicts |  |  | Extreme FLI/DLE variants, open-bus reads, and cycle-exact border/sprite hacks |  |
-| Comaland | Full-System Endurance | ✓ |  | Combined VIC-II, SID, CIA, and 1541 loader stress under sustained runtime | Its first disk runs through, to where it asks for the second. It used to crash : its loader signals the drive by turning pins into inputs, which now pull the line low |
+| Comaland | Full-System Endurance | ✓ |  | Combined VIC-II, SID, CIA, and 1541 loader stress under sustained runtime | All four disks run, to the last picture (1 to 2 and 2 to 3 by changing disks, 4 started by itself). It used to crash : its loader signals the drive by turning pins into inputs, which now pull the line low |
 | Armalyte | Game | ✓ |  |  | Played with random joystick moves : waves of enemies, game over, the high scores, and a second game |
 | Bubble Bobble | Game | ✓ |  |  | Played with random joystick moves : the first round, with the dinosaurs and enemies moving, lives lost, game over. Past the introduction with SPACE and RUN/STOP |
 | Rainbow Islands | Game | ✓ |  |  | Played with random joystick moves : climbing on rainbows, and the score going up |
