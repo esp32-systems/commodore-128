@@ -314,7 +314,7 @@ In the order they will be done.
 - [x] Games that stop : Skate or Die (a second copy), Test Drive, Katakis and Turrican all play.
 - [x] Games the test didn't start properly : The Last Ninja, Turrican II, California Games, Uridium, Wizball, Impossible Mission, Mayhem, Armalyte, Creatures 1 and 2 all play.
 - [x] Cartridges that didn't start : Myth, Final Cartridge 1 and 3, Fun Play.
-- [ ] Two copies that stop, where another copy plays : Skate or Die's "eoa-side1" (in its own loader), and Thai Boxing's thaiboxing12.d64 (its loader waits for $97 to be $FF).
+- [ ] Two copies that stop, where another copy plays : Skate or Die's "eoa-side1" (its drive code sends the same sector, track 3 sector 5, every time ; that sector differs from the good copy's, and VICE has not been got past its intro to compare), and Thai Boxing's thaiboxing12.d64 (its loader waits for $97 to be $FF).
 - [ ] The light pen's latch, SID waveform 40, and voice 3 read back.
 - [x] C128 : The Fighter, Thai Boxing.
 
