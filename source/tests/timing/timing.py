@@ -77,6 +77,7 @@ TESTS = [                                                                   # Na
     ("Timer A loaded while it runs",30,BLANK,StartA(20,"$11"),Set("$dc0e","$11") + Get("$dc04","$dc04")),
     ("Timer A's latch changed",40,BLANK,StartA(9,"$11") + Set("$dc04",15),Get("$dc04")),
     ("Timer A's interrupt : when",50,BLANK,FREE + Timer("$dc00",25) + Set("$dc0d","$81") + Set("$dc0e","$19") + "    cli\n",IRQGET),
+    ("Interrupt waiting, then masked",50,BLANK,FREE + Timer("$dc00",25) + Set("$dc0d","$81") + Set("$dc0e","$19") + "    #delay 60\n" + Set("$dc0d","$7f") + "    cli\n",IRQGET),
     ("The raster, $D012",70,BLANK,Line(0x20),Get("$d012")),
     ("The raster's bit 8",70,BLANK,Line(0xFF),Get("$d011")),
     ("The last line : $D012",70,BLANK,Line(0xF0) + "    ldx #71\n-   #delay 58\n    dex\n    bne -\n",Get("$d012")),

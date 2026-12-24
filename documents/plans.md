@@ -240,8 +240,8 @@ The first real milestone.
 
 ### 11. Real programs
 
-- [ ] Every disk in `c65-emulator/disks` : Armalyte, Bubble Bobble, Last Ninja 2, Mayhem in Monsterland, Rainbow Islands, Turrican.
-- [ ] The same pictures compared with VICE's `x64sc` and `x128`.
+- [x] Every disk in `c65-emulator/disks` : Armalyte, Bubble Bobble, Last Ninja 2, Mayhem in Monsterland, Rainbow Islands, Turrican.
+- [x] The same pictures compared with VICE's `x64sc` and `x128`. (Test pictures : `tests/timing/pictures.py` and `pictures80.py`.)
 - [ ] Joysticks and the mouse.
 
 ### 12. Documents
