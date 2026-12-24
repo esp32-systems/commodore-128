@@ -310,7 +310,8 @@ In the order they will be done.
 - [x] Mayhem still juddered, on the PC too : the VIC's interrupt came 3 cycles early against its line number, so the picture jumped 8 pixels on some frames.
 - [ ] **The owner** : does the monitor show 50Hz, and is Mayhem smooth then ? (It goes back to 60Hz by itself if not.)
 - [ ] The C64 Diagnostic says BAD for the KERNAL ROM and interrupt.
-- [ ] Games that stop : Elite, Skate or Die, Test Drive (no road), Katakis and Turrican (black after the title).
+- [x] Elite : the 1541 and the C64 saw each other's changes a cycle too soon, so its loader got wrong bytes. All its bytes are right now.
+- [ ] Games that stop : Skate or Die, Test Drive (no road), Katakis and Turrican (black after the title).
 - [ ] Games the test didn't start properly, to be done again : The Last Ninja, Turrican II, California Games, Uridium, Wizball, Impossible Mission, Mayhem, Armalyte, Creatures 1 and 2.
 - [ ] Cartridges that don't start : Myth, Final Cartridge 1 and 3, Action Replay, Fun Play.
 - [ ] The light pen's latch, SID waveform 40, and voice 3 read back.

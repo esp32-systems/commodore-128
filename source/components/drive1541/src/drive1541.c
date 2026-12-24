@@ -511,7 +511,7 @@ void KEEPINRAM(D41Advance)(int64_t time) {
     if (!exists) return;
     SET(hostTime,(uint32_t)_Time(time));
     _Go();
-    while (GET(toHost.in) != toHost.out && (int32_t)(toHost.event[toHost.out % EVENTS].time - hostTime) <= 0) {
+    while (GET(toHost.in) != toHost.out && (int32_t)(toHost.event[toHost.out % EVENTS].time - hostTime) < 0) {      // (Not those in this cycle)
         seenLines = toHost.event[toHost.out % EVENTS].lines;
         SET(toHost.out,toHost.out + 1);
     }
@@ -520,7 +520,7 @@ void KEEPINRAM(D41Advance)(int64_t time) {
 void KEEPINRAM(D41SetBus)(uint8_t lines,int64_t time) {
     if (!exists || lines == sentLines) return;
     sentLines = lines;busy = true;
-    _Put(&toDrive,(uint32_t)_Time(time),lines);
+    _Put(&toDrive,(uint32_t)_Time(time + 1),lines);                                 // The pins change after the cycle that writes
 }
 
 uint8_t KEEPINRAM(D41GetBus)(int64_t time) {
