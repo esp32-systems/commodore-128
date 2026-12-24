@@ -92,9 +92,17 @@ bool MEMInitialise(const C128CHIPS *c) {
 uint8_t MEMPort(void) { return c128Memory.portData | ~c128Memory.portDirection; }
 
 /**
- * @brief      Put what $0000 and $0001 read in every bank.
+ * @brief      Put what $0000 and $0001 read in every bank, while the 8502 runs. The Z80 has no port, so it sees the
+ *             RAM there : CP/M has its way into the BIOS in it.
  */
 static void _ShowPort(void) {
+    static uint8_t under[C128_BANKS][2];
+    static bool shown = false;
+    if (shown != !c128Memory.isZ80) {
+        shown = !shown;
+        for (int i = 0;i < C128_BANKS;i++) { if (shown) memcpy(under[i],c128Memory.ram[i],2); else memcpy(c128Memory.ram[i],under[i],2); }
+    }
+    if (!shown) return;
     const uint8_t in = c128Memory.is64 ? 0x57 : (c128Memory.caps ? 0x17 : 0x57);    // Bit 6 is Caps Lock, 4 no cassette
     const uint8_t d = c128Memory.portDirection;
     const uint8_t v = (c128Memory.portData & d) | (in & ~d);

@@ -281,7 +281,7 @@ def ScreenLines(link):
     lines = []
     for y in range(height):
         row = [ c & 0x7F for c in data[y * width:(y + 1) * width] ]
-        lines.append("".join(chr(c + 0x40) if c < 0x20 else chr(c) if c < 0x40 else chr(c) if 0x41 <= c < 0x5B else "." for c in row).rstrip())
+        lines.append("".join(chr(c + 0x40) if c < 0x20 else chr(c) if c < 0x40 else chr(c) if 0x41 <= c < 0x5B or 0x61 <= c < 0x7B else "." for c in row).rstrip())
     return lines
 
 def Screen(link):

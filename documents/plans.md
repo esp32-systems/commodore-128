@@ -226,8 +226,8 @@ The first real milestone.
 ### 9. The Z80, and CP/M
 
 - [x] `-z80 <file>` runs a program, with ZEXDOC as one.
-- [ ] CP/M starts from a D64 and a D71.
-- [ ] CP/M in 80 columns, with the keyboard, reading and writing.
+- [x] CP/M starts from a D64 and a D71.
+- [x] CP/M in 80 columns, with the keyboard, reading and writing.
 
 ### 10. Turbo
 
@@ -253,4 +253,5 @@ The first real milestone.
 Things that would have been a question. Each says what was done meanwhile.
 
 - **The CP/M disks** are in `disks/`, from https://www.zimmers.net/anonftp/pub/cbm/demodisks/c128/ (the owner's link). `cpm.system.622-3282252.d64`, of 28th May 1987, is the newest. They are never committed.
+- **The 1571's fast serial (burst) protocol.** CP/M and BASIC take the drives as 1541s, so CP/M can't make or read a D71 with two sides. It starts from one with its files on the first side.
 - **50Hz on the display.** The board's HDMI is 60Hz, so one frame in five is shown twice. Not looked at yet.
