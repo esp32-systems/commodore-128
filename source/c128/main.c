@@ -24,6 +24,7 @@
 //          -screenshot <file>  Save the display (a PPM file on the PC) when it closes
 //          -dump <file>        Save all the RAM, then the 8568's, when it closes
 //          -debug              Start stopped, in the debugger (Scroll Lock)
+//          -load <file>        A program (from the PC, not the storage) : loaded and run
 //          -type <text>        Type this once BASIC is ready. \n is RETURN
 //
 
@@ -53,7 +54,7 @@ extern const uint8_t c128_rom[];
 static int speed = -1,show = -1;
 static const char *disks[DRV_UNITS];
 static uint32_t framesWanted = 0;
-static const char *pictureFile = NULL,*dumpFile = NULL,*typeText = NULL;
+static const char *pictureFile = NULL,*dumpFile = NULL,*typeText = NULL,*loadFile = NULL;
 
 static void _Options(void) {
     for (int i = 0;i < COMArgumentCount();i++) {
@@ -79,6 +80,7 @@ static void _Options(void) {
         if (strcmp(option,"-screenshot") == 0) pictureFile = value;
         if (strcmp(option,"-dump") == 0) dumpFile = value;
         if (strcmp(option,"-type") == 0) typeText = value;
+        if (strcmp(option,"-load") == 0) loadFile = value;
     }
 }
 
@@ -127,6 +129,23 @@ static void _Type(void) {
     free(text);typeText = NULL;
 }
 
+/**
+ * @brief      Load a program where it says, in bank 0, and run it if it is a BASIC one.
+ */
+static void _Load(void) {
+    FILE *f = fopen(loadFile,"rb");
+    static uint8_t data[0x10002];
+    const int size = (f == NULL) ? 0 : (int)fread(data,1,sizeof(data),f);
+    if (f != NULL) fclose(f);
+    loadFile = NULL;
+    if (size < 3) { LOG("It can't be loaded");return; }
+    const int address = data[0] | (data[1] << 8),end = address + size - 2;
+    for (int i = 0;i < size - 2;i++) c128Memory.ram[0][(address + i) & 0xFFFF] = data[i + 2];
+    const int pointer = c128Memory.is64 ? 0x2D : 0x1210;                            // Where the program ends
+    c128Memory.ram[0][pointer] = end;c128Memory.ram[0][pointer + 1] = end >> 8;
+    if (address == (c128Memory.is64 ? 0x0801 : 0x1C01)) KEYType("run\n");
+}
+
 int MAINPROGRAM(void) {
     DSPInitialise();
     HIDInitialise();
@@ -162,6 +181,7 @@ int MAINPROGRAM(void) {
         INPUpdate();
         while (C128Update()) {
             enough = framesWanted != 0 && s->frames >= framesWanted;
+            if (loadFile != NULL && s->frames >= READY_FRAMES) _Load();
             if (typeText != NULL && s->frames >= READY_FRAMES) _Type();
             if (s->frames % 500 == 0 && framesWanted == 0) {
                 LOG("%d%% busy, %d of 500 drawn",(int)((s->busy - last.busy) / (500 * 200)),(int)(s->drawn - last.drawn));

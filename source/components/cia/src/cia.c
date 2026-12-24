@@ -9,8 +9,10 @@
 // *******************************************************************************************
 // *******************************************************************************************
 //
-//      What it does is as c65-emulator's : a timer goes past 0 every latch + 1 cycles, so one set to a
-//      frame's cycles less one stays in step with the screen.
+//      A timer goes past 0 every latch + 1 cycles, so one set to a frame's cycles less one stays in step with
+//      the screen. It never shows 0, but what it is loaded with, twice. It starts 2 cycles after it is told to
+//      (3 if it is loaded as well), and goes on for 2 when it is stopped. B, when it counts A, is 1 behind it.
+//      (source/tests/timing compares all of this with VICE.)
 //
 
 #include <string.h>
@@ -20,6 +22,8 @@
 #define ONCE            (0x08)
 #define LOAD            (0x10)
 #define COUNT_A         (0x40)                                                      // (B's) It counts A's
+#define START_DELAY     (2)                                                         // Cycles
+#define IRQ_DELAY       (2)                                                         // An instruction ending sooner doesn't see it
 #define ALARM           (0x80)                                                      // (B's) Writing sets the alarm
 
 CIA cia1,cia2;
@@ -34,26 +38,40 @@ void CIAFlag(CIA *c,int bit) { c->flags |= 1 << bit;_Check(c); }
 
 static int _Count(const CIATIMER *t,int64_t now) {
     if (!t->running) return t->count;
-    return (t->zero > now) ? (int)(t->zero - now - 1) : 0;
+    const int n = (int)(t->zero - now);
+    return (n > t->most) ? t->most : (n < 0) ? 0 : n;
 }
-static void _Stop(CIATIMER *t,int64_t now) { t->count = _Count(t,now);t->running = false; }
-static void _Start(CIATIMER *t,int64_t now) { t->running = true;t->zero = now + t->count + 1; }
+static void _Start(CIATIMER *t,int64_t now) { t->running = true;t->most = t->count;t->zero = now + t->count + START_DELAY; }
 
 static void KEEPINRAM(_Zero)(CIA *c,int n) {
     CIATIMER *t = &c->timer[n];
     c->flags |= 1 << n;
     if (c->control[n] & ONCE) { t->running = false;t->count = t->latch;c->control[n] &= ~START; }
     if (n == 0 && (c->control[1] & (COUNT_A | START)) == (COUNT_A | START)) {
-        CIATIMER *b = &c->timer[1];
-        if (b->count == 0) { b->count = b->latch;_Zero(c,1); } else b->count--;
+        c->countAt = c->timer[0].zero - c->timer[0].latch;                          // (Its next has been worked out.)
     }
+}
+
+/**
+ * @brief      B counts one of A's.
+ */
+static void KEEPINRAM(_CountB)(CIA *c) {
+    CIATIMER *b = &c->timer[1];
+    const int64_t at = c->countAt;
+    c->countAt = CIA_NEVER;
+    if (b->count == 0) { b->count = b->latch;_Zero(c,1); } else { b->count--;c->countedAt = at; }
 }
 
 static void KEEPINRAM(_RunOne)(CIA *c,int64_t now) {
     bool any = false;
+    if (c->countAt <= now) { _CountB(c);any = true; }
     for (int n = 0;n < 2;n++) {
         CIATIMER *t = &c->timer[n];
-        while (t->running && t->zero <= now) { t->zero += t->latch + 1;_Zero(c,n);any = true; }
+        while (t->running && t->zero <= now) {
+            t->zero += t->latch + 1;t->most = t->latch;
+            _Zero(c,n);any = true;
+            if (c->countAt <= now) _CountB(c);
+        }
     }
     if (any) _Check(c);
 }
@@ -69,8 +87,9 @@ int64_t KEEPINRAM(CIANext)(void) {
         const CIA *c = i ? &cia2 : &cia1;
         for (int n = 0;n < 2;n++) {
             const bool matters = (c->mask & (1 << n)) || (n == 0 && (c->control[1] & COUNT_A));
-            if (matters && c->timer[n].running && c->timer[n].zero < next) next = c->timer[n].zero;
+            if (matters && c->timer[n].running && c->timer[n].zero + IRQ_DELAY < next) next = c->timer[n].zero + IRQ_DELAY;
         }
+        if (c->countAt < CIA_NEVER && c->countAt + IRQ_DELAY < next) next = c->countAt + IRQ_DELAY;
     }
     return next;
 }
@@ -84,7 +103,7 @@ uint8_t KEEPINRAM(CIARead)(CIA *c,int reg,int64_t now) {
         case 3:     return c->directionB;
         case 4:     return _Count(&c->timer[0],now);
         case 5:     return _Count(&c->timer[0],now) >> 8;
-        case 6:     return _Count(&c->timer[1],now);
+        case 6:     return _Count(&c->timer[1],now) + (now == c->countedAt);        // (It is seen a cycle later.)
         case 7:     return _Count(&c->timer[1],now) >> 8;
         case 8: {                                                                   // The tenths let it go on.
             const uint8_t d = c->todLatched ? c->latched[0] : c->tod[0];
@@ -108,10 +127,16 @@ uint8_t KEEPINRAM(CIARead)(CIA *c,int reg,int64_t now) {
 
 static void _Control(CIA *c,int n,uint8_t d,int64_t now) {
     CIATIMER *t = &c->timer[n];
-    _Stop(t,now);
+    const bool counts = (d & START) && !(n == 1 && (d & COUNT_A));
+    if (t->running && counts && !(d & LOAD)) { c->control[n] = d;return; }          // It goes on as it was.
+    if (t->running && t->zero <= now + START_DELAY) {                               // It goes past 0 before it stops.
+        t->zero += t->latch + 1;t->most = t->latch;
+        _Zero(c,n);_Check(c);
+    }
+    t->count = _Count(t,now + START_DELAY);t->running = false;
     c->control[n] = d & ~LOAD;
     if (d & LOAD) t->count = t->latch;
-    if ((d & START) && !(n == 1 && (d & COUNT_A))) _Start(t,now);
+    if (counts) _Start(t,now + ((d & LOAD) ? 1 : 0));
 }
 
 void KEEPINRAM(CIAWrite)(CIA *c,int reg,uint8_t d,int64_t now) {
@@ -180,6 +205,7 @@ void CIAReset(CIA *c) {
     memset(c->timer,0,sizeof(c->timer));
     for (int n = 0;n < 2;n++) c->timer[n].latch = c->timer[n].count = 0xFFFF;
     memset(c->control,0,sizeof(c->control));
+    c->countAt = CIA_NEVER;c->countedAt = -1;
     c->mask = c->flags = 0;c->interrupt = false;
     memset(c->tod,0,4);memset(c->alarm,0,4);
     c->tod[3] = 1;c->todStopped = true;c->todLatched = false;c->todCount = 0;

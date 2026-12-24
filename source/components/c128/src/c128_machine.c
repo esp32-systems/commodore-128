@@ -30,7 +30,11 @@
 #endif
 
 #define FETCH_AT        (14)                                                        // Cycles in a line
-#define FETCHED_AT      (54)
+#define FETCHED_AT      (55)
+#define BAD_AT          (12)                                                        // A bad line stops the CPU
+#define SPRITE_AT(s)    (57 + (s) * 2)                                              // Each sprite does, for 5 cycles
+#define LOOK_AT         (46)                                                        // More than an instruction before that
+#define INSTRUCTION     (8)                                                         // The most cycles in one
 #define SPRITES_AT      (55)
 
 #define TURBO_LEAST     (4)                                                         // CPU cycles in each of the 1MHz clock
@@ -47,6 +51,16 @@ static int irqs = 0;
 
 #define IRQ_VIC         (1)
 #define IRQ_CIA         (2)
+
+//
+//      The VIC stops the CPU, for a bad line or sprites, at the first cycle that reads, but it can go on
+//      writing. So one instruction at a time is run near a stop, and when each of its cycles is is worked out.
+//
+typedef struct { int64_t from,to; } STOP;
+static STOP stops[8];
+static int stopCount = 0;
+static bool stepping = false;
+static int64_t cycleAt[16];                                                         // This instruction's cycles
 
 int64_t C128Clock(void) { return clock; }
 
@@ -93,6 +107,7 @@ static void KEEPINRAM(_Stop)(void) {
  */
 static inline __attribute__((always_inline)) int64_t _Now(int left) {
     if (!running) return clock;
+    if (stepping) return cycleAt[(budget - left - 1) & 15];
     const int done = over + (c128Memory.isZ80 ? z80.elapsed : budget - left - 1);
     return clock + ((rate == 1) ? done : done / rate);
 }
@@ -106,8 +121,10 @@ static inline __attribute__((always_inline)) int64_t _Now(int left) {
 static void KEEPINRAM(_IRQ)(int which,bool on) {
     irqs = on ? irqs | which : irqs & ~which;
     M65SetIRQ(&cpu8502,irqs != 0);Z80SetIRQ(irqs != 0);
+    if (!running) cpu8502.lines &= ~M65_LINE_NEW;                                   // (It has been long enough already.)
 }
-void KEEPINRAM(VICSetInterrupt)(bool on) { _IRQ(IRQ_VIC,on); }
+static bool lineStarting = false;
+void KEEPINRAM(VICSetInterrupt)(bool on) { if (!(on && lineStarting)) _IRQ(IRQ_VIC,on); }
 static void KEEPINRAM(_Interrupt1)(bool on) { _IRQ(IRQ_CIA,on); }
 static void _Interrupt2(bool on) { if (on) M65NMI(&cpu8502); }
 void C128PressNMI(void) { M65NMI(&cpu8502); }
@@ -243,14 +260,58 @@ static const C128CHIPS chips = { _ReadChip,_WriteChip,_Changed };
 //
 // *******************************************************************************************
 
+static void KEEPINRAM(_AddStop)(int64_t from,int64_t to) {
+    if (stopCount != 0 && stops[stopCount - 1].to >= from) { stops[stopCount - 1].to = to;return; }
+    if (stopCount < 8) stops[stopCount++] = (STOP){ from,to };
+}
+
+/**
+ * @return     A bit for each cycle in which an instruction writes. 7 cycles for an interrupt.
+ */
+static uint32_t _Writing(uint8_t op) {
+    const int last = m65Cycles[op] - 1,row = op >> 5,column = op & 0x1F;
+    if (op == 0x20) return 0x18;                                                    // JSR
+    if (op == 0x00) return 0x1C;                                                    // BRK
+    if (op == 0x08 || op == 0x48) return 4;                                         // PHP, PHA
+    if (row == 4) {                                                                 // STA and so on
+        const int c = op & 15;
+        return (c == 1 || c == 3 || (c >= 4 && c <= 7) || c >= 12 || op == 0x99 || op == 0x9B) ? 1 << last : 0;
+    }
+    if (row == 5) return 0;
+    if ((column & 7) == 6 || (column & 7) == 7 || column == 3 || column == 0x13 || column == 0x1B) return 3 << (last - 1);
+    return 0;                                                                       // (INC and so on write twice.)
+}
+
+/**
+ * @brief      Work out when each cycle of the next instruction is.
+ */
+static void _Cycles(void) {
+    const bool interrupt = (cpu8502.lines & M65_LINE_NMI) || ((cpu8502.lines & M65_LINE_IRQ) && !(cpu8502.p & M65_P_I));
+    uint32_t writes = (interrupt && !(cpu8502.lines & M65_LINE_NEW)) ? 0x1C : _Writing(MEMPeek(cpu8502.pc));
+    int64_t t = clock;
+    for (int i = 0;i < 16;i++,t++,writes >>= 1) {
+        for (int s = 0;s < stopCount && !(writes & 1);s++) if (t >= stops[s].from && t < stops[s].to) t = stops[s].to;
+        cycleAt[i] = t;
+    }
+}
+
 /**
  * @brief      Run the CPU up to a time. It can go a few cycles past it.
  */
 static void KEEPINRAM(_RunTo)(int64_t to) {
     while (clock < to) {
-        const int64_t next = CIANext();
+        while (stopCount != 0 && stops[0].to <= clock) { stopCount--;memmove(stops,stops + 1,stopCount * sizeof(STOP)); }
+        int64_t next = CIANext();
         if (next <= clock) { CIARun(clock);continue; }
-        budget = (int)(((next < to) ? next : to) - clock) * rate - over;
+        if (next > to) next = to;
+        if (stopCount != 0 && next > stops[0].from - INSTRUCTION) {
+            if (rate != 1 || c128Memory.isZ80) {                                    // (Not so exact, for these.)
+                if (clock >= stops[0].from) { clock = stops[0].to;over = 0;continue; }
+                if (next > stops[0].from) next = stops[0].from;
+            } else if (clock <= stops[0].from - INSTRUCTION) next = stops[0].from - INSTRUCTION + 1;
+            else { stepping = true;next = clock + 1;_Cycles(); }
+        }
+        budget = (int)(next - clock) * rate - over;
         running = true;
         #ifdef CPU_DEBUGGER
         const int used = DBGExecute(budget);
@@ -261,11 +322,25 @@ static void KEEPINRAM(_RunTo)(int64_t to) {
         if (__builtin_expect(cpu8502.jammed,0)) DRVTrap();                           // (The KERNAL wants a drive.)
         C128GetStatistics()->cycles += used;
         const int total = over + used;
-        if (rate == 1) { clock += total; } else { clock += total / rate;over = total % rate; }
+        if (stepping) { stepping = false;if (used > 0) clock = cycleAt[(used - 1) & 15] + 1; }
+        else if (rate == 1) { clock += total; } else { clock += total / rate;over = total % rate; }
         const int now = _Rate();
         if (now != rate) { rate = now;over = 0; }
         CIARun(clock);
     }
+}
+
+/**
+ * @brief      The sprites that will be fetched at the end of this line. If the last of them are just before a bad
+ *             line, that has to be known too.
+ */
+static bool nextIsBad = false;                                                      // It has been added
+
+static void KEEPINRAM(_AddSprites)(int line) {
+    const uint8_t on = VICSpritesNext();
+    if (on == 0) return;
+    for (int s = 0;s < 8;s++) if (on & (1 << s)) _AddStop(lineStart + SPRITE_AT(s),lineStart + SPRITE_AT(s) + 5);
+    if ((on & 0xE0) && VICIsBad(line + 1)) { nextIsBad = true;_AddStop(lineStart + C128_LINE + BAD_AT,lineStart + C128_LINE + FETCHED_AT); }
 }
 
 /**
@@ -280,13 +355,24 @@ void KEEPINRAM(C128RunFrame)(bool draw) {
     wasRestore = KEYRestore();
     VIDStartFrame(draw);
     for (int line = 0;line < C128_LINES;line++) {
-        VICStartLine(line);
+        lineStarting = true;VICStartLine(line);lineStarting = false;
+        if (vic.interrupt && !(irqs & IRQ_VIC)) {                                   // An instruction that ends sooner than 2 cycles
+            _RunTo(lineStart + 2);                                                  // from now doesn't see it.
+            if (vic.interrupt) _IRQ(IRQ_VIC,true);
+        }
         vdc.vertical = line >= 251 || line < 51;
+        const bool isTurbo = C128IsTurbo();                                         // Then nothing is stolen.
+        bool bad = !isTurbo && VICIsBad(line);
+        if (isTurbo) stopCount = 0;
+        if (bad && !nextIsBad) _AddStop(lineStart + BAD_AT,lineStart + FETCHED_AT);
+        nextIsBad = false;
+        if (bad) _AddSprites(line);
         _RunTo(lineStart + FETCH_AT);
-        if (VICFetch() && !C128IsTurbo() && clock < lineStart + FETCHED_AT) { clock = lineStart + FETCHED_AT;over = 0; }
+        if (VICFetch() && !bad && !isTurbo) { bad = true;_AddStop(clock,lineStart + FETCHED_AT);_AddSprites(line); }
+        _RunTo(lineStart + LOOK_AT);
+        if (!bad && !isTurbo) _AddSprites(line);
         _RunTo(lineStart + SPRITES_AT);
-        const int stolen = VICEndLine();
-        if (!C128IsTurbo()) clock += stolen;
+        VICEndLine();
         _RunTo(lineStart + C128_LINE);
         VIDEndLine(line);
         D41Advance(clock);

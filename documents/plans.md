@@ -160,7 +160,7 @@ Each phase ends with it working on the PC and built for the board, and a commit 
 - [x] 256K : the spare bank bit used in the configurations, the VIC's bank, and the moved pages 0 and 1.
 - [x] The MMU : configurations, `$FF00`-`$FF04`, common RAM, moved pages, and its mode register. (1.2 million tests of the map, none wrong.)
 - [x] C64 mode's memory map, by the 8502's port.
-- [ ] The CIAs, with timers to the cycle, time of day and alarm, IRQ and NMI.
+- [x] The CIAs, with timers to the cycle, time of day and alarm, IRQ and NMI.
 - [x] The Z80's memory map, and the two CPUs handing over.
 - [x] The frame loop, 1 and 2MHz, and the raster.
 - [x] `control.py`.
@@ -173,7 +173,7 @@ The first real milestone.
 
 - [ ] Text, multicolour, extended colour and both bitmaps, scrolling, 38 columns and 24 rows.
 - [x] **Expanded to the VIC-IIe** : `$D02F` (the extra keyboard lines), `$D030` (2MHz, and its test bit), its own colour RAM bank and character ROM switch, the RAM bank from the MMU, and what it shows at 2MHz.
-- [ ] Bad lines, and the cycles they take from the CPU.
+- [x] Bad lines, and the cycles they take from the CPU.
 - [ ] Sprites : all their registers, multiplexing, priority, collisions, and in the borders.
 - [ ] Changes in the middle of a line, open borders, and FLI.
 - [x] Core 0 copies each line's data, and core 1 draws it.

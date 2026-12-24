@@ -21,7 +21,8 @@
 typedef struct {
     bool running;
     int latch,count;                                                                // count, if it is stopped
-    int64_t zero;                                                                   // Running : when it is next past 0
+    int most;                                                                       // Running : what it began at
+    int64_t zero;                                                                   // and when it is next past 0
 } CIATIMER;
 
 typedef struct {
@@ -31,6 +32,7 @@ typedef struct {
     void (*setInterrupt)(bool on);
     uint8_t portA,portB,directionA,directionB,serial;
     CIATIMER timer[2];
+    int64_t countAt,countedAt;                                                      // B counting A : when it will, and did
     uint8_t control[2],mask,flags;
     bool interrupt;
     uint8_t tod[4],alarm[4],latched[4];                                             // 10ths, seconds, minutes, hours (BCD)

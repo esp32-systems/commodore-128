@@ -118,6 +118,27 @@ static inline __attribute__((always_inline)) uint8_t _Byte(int a) {
 /**
  * @brief      What the chip fetches in the line, with the registers as they are now.
  */
+/**
+ * @return     true if a line (this one, or the next) will be a bad one, as things are.
+ */
+bool KEEPINRAM(VICIsBad)(int line) {
+    if (line < 0x30 || line > 0xF7 || (vic.reg[0x30] & 1) || (line & 7) != (vic.reg[0x11] & 7)) return false;
+    return denSeen || (line == 0x30 && DEN);
+}
+
+/**
+ * @return     Which sprites will be fetched at the end of this line, as things are.
+ */
+uint8_t KEEPINRAM(VICSpritesNext)(void) {
+    uint8_t n = 0;
+    for (int s = 0;s < 8;s++) {
+        const uint8_t bit = 1 << s;
+        const bool last = sprites[s].row == 20 && (!(vic.reg[0x17] & bit) || sprites[s].half);
+        if ((sprites[s].on && !last) || ((vic.reg[0x15] & bit) && vic.reg[s * 2 + 1] == (vic.raster & 0xFF))) n |= bit;
+    }
+    return n;
+}
+
 bool KEEPINRAM(VICFetch)(void) {
     VICLINE *l = vic.now;
     const int line = vic.raster;
@@ -155,10 +176,8 @@ bool KEEPINRAM(VICFetch)(void) {
 
 /**
  * @brief      The line is over : the counters move on, and the next line's sprites are fetched.
- *
- * @return     The cycles that takes from the CPU.
  */
-int KEEPINRAM(VICEndLine)(void) {
+void KEEPINRAM(VICEndLine)(void) {
     if (vic.wantCollisions > 0 && vic.now->spritesOn != 0) {
         uint8_t s = 0,b = 0;
         VICCollide(vic.now,&s,&b);
@@ -173,7 +192,6 @@ int KEEPINRAM(VICEndLine)(void) {
     which ^= 1;
     VICLINE *next = &spare[which];
     next->spritesOn = 0;
-    int count = 0;
     const int pointers = ((vic.reg[0x18] & 0xF0) << 6) + 0x3F8;
     for (int s = 0;s < 8;s++) {
         const uint8_t bit = 1 << s;
@@ -187,7 +205,6 @@ int KEEPINRAM(VICEndLine)(void) {
         if (!sprites[s].on) continue;
         const int from = _Byte(pointers + s) * 64 + sprites[s].row * 3;
         for (int i = 0;i < 3;i++) next->sprite[s][i] = _Byte(from + i);
-        next->spritesOn |= bit;count++;
+        next->spritesOn |= bit;
     }
-    return count ? count * 2 + 3 : 0;
 }
