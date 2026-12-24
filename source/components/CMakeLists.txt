@@ -15,7 +15,7 @@
 #
 # *******************************************************************************************
 
-set(LIBRARY_PARTS common display usb keyboard hid sound storage network via cpu6502 z80 cia vic2e vdc c128 drives drive1541 control)
+set(LIBRARY_PARTS common display usb keyboard hid sound storage network via cpu6502 z80 cia vic2e vdc c128 drives drive1541 sid control)
 
 set(LIBRARY_SOURCES "")
 set(LIBRARY_INCLUDES include)

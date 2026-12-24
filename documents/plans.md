@@ -209,18 +209,19 @@ The first real milestone.
 - [x] C64 mode starts, from `GO64` and directly.
 - [x] The 1541 made as C64 mode starts, and gone when it ends.
 - [x] Its 6502, two 6522s, 2K of RAM and ROM.
-- [ ] The disk : D64 to GCR and back, G64, the head, motor, sync, speed zones and write protect.
+- [x] The disk : D64 to GCR and back, G64, the head, motor, sync, speed zones and write protect.
 - [x] The serial bus, and the two clocks kept in step.
-- [ ] It runs on core 1, and sleeps when it isn't used.
-- [ ] Changing disks, for games on more than one.
+- [x] It runs on core 1, and sleeps when it isn't used.
+- [x] Changing disks, for games on more than one.
 - [ ] **Done when** `LOAD"$",8` and `LOAD"*",8,1` work with nothing caught, and Mayhem in Monsterland, whose fast loader stops `c65-emulator`, starts.
 
 ### 8. Sound
 
-- [ ] The SID on core 1, from writes with their times.
-- [ ] Written for any number of SIDs, each with its address and its place in the stereo. One is turned on, for now.
-- [ ] Volume digis, reading voice 3, the ADSR bug, combined waveforms, and 6581 or 8580.
-- [ ] **Done when** frequencies are right to 0.1%, and the owner has listened to a tune on both.
+- [x] The SID on core 1, from writes with their times.
+- [x] Written for any number of SIDs, each with its address and its place in the stereo. One is turned on, for now.
+- [x] Volume digis, reading voice 3, the ADSR bug, combined waveforms, and 6581 or 8580.
+- [x] Frequencies are right to 0.1% (`components/sid/test`), and are played on the board.
+- [ ] **Done when** the owner has listened to a tune on both.
 
 ### 9. The Z80, and CP/M
 
@@ -232,7 +233,7 @@ The first real milestone.
 
 - [x] The CPU given all the time there is, with everything else at its own speed.
 - [ ] On and off from the menu, a key, the command line, and by a program.
-- [ ] 1MHz by itself while the 1541 is being used.
+- [x] 1MHz by itself while the 1541 is being used.
 - [x] The Z80's three speeds : as a real C128's, a full 4MHz, and turbo. In the menu, and on the command line.
 - [ ] A profile on the board, and what is slow made faster.
 - [x] **Done when** the figures are in `limits.md`.

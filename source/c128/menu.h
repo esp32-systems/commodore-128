@@ -19,5 +19,7 @@ void SETLoad(void);                                                             
 bool SETSave(void);
 int SETGetVolume(void);
 void SETSetVolume(int percent);
+int SETGet8580(void);                                                               // Which SID
+void SETSet8580(int n);
 int SETGetStart(void);                                                              // The mode to start in, a C128START
 void SETSetStart(int n);

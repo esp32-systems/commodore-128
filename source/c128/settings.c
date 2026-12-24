@@ -22,6 +22,7 @@
 #include "c128_machine.h"
 #include "drives_module.h"
 #include "sound_module.h"
+#include "sid_module.h"
 #include "storage_module.h"
 
 #ifdef RUNTIME
@@ -36,6 +37,9 @@ static int volume = USUAL_VOLUME;
 
 int SETGetVolume(void) { return volume; }
 void SETSetVolume(int percent) { volume = percent;SNDSetVolume(percent); }
+
+int SETGet8580(void) { SIDCHIP chip;SIDGetChip(0,&chip);return chip.is8580; }
+void SETSet8580(int n) { SIDCHIP chip;SIDGetChip(0,&chip);chip.is8580 = n != 0;SIDSetChip(0,&chip); }
 
 static int start = START_C128;
 int SETGetStart(void) { return start; }
@@ -59,6 +63,7 @@ static const struct {
     { "turbo",0,1,_GetTurbo,_SetTurbo },
     { "z80speed",0,2,C128GetZ80Speed,C128SetZ80Speed },
     { "real1541",0,1,_GetReal,_SetReal },                                           // In C64 mode
+    { "sid8580",0,1,SETGet8580,SETSet8580 },
     { "volume",0,100,SETGetVolume,SETSetVolume },
     { "firstport",0,1,INPGetFirstPort,INPSetFirstPort }                             // The first joystick's port, less 1
 };

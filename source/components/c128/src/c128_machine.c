@@ -23,6 +23,8 @@
 #include "z80_module.h"
 #include "drives_module.h"
 #include "drive1541_module.h"
+#include "sid_module.h"
+#include "sound_module.h"
 #ifdef CPU_DEBUGGER
 #include "cpu_debugger.h"
 #endif
@@ -41,7 +43,6 @@ static bool turbo = false;
 static int z80Speed = Z80_REAL;
 static int budget = 0;                                                              // Of this run of the 8502
 static bool running = false,was64 = false;
-static uint8_t sid[32];
 static int irqs = 0;
 
 #define IRQ_VIC         (1)
@@ -197,12 +198,8 @@ static uint8_t KEEPINRAM(_ReadChip)(uint16_t a,int left) {
         case 0: case 1: case 2: case 3:
             return VICRead(a);
         case 4:
-            switch (a & 31) {
-                case 25: case 26:   return 0xFF;
-                case 27: case 28:   return _Now(left) * 167;                        // (Until there is a SID)
-            }
-            return 0;
-        case 5:     return c128Memory.is64 ? 0xFF : MEMReadMMU(a & 0xFF);
+            return SIDReadAt(a,_Now(left));
+        case 5:     return c128Memory.is64 ? SIDReadAt(a,_Now(left)) : MEMReadMMU(a & 0xFF);
         case 6:     return VDCRead(a);
         case 8: case 9: case 10: case 11:
             return *_Colour(a) | 0xF0;
@@ -210,7 +207,8 @@ static uint8_t KEEPINRAM(_ReadChip)(uint16_t a,int left) {
         case 13:    accessTime = _Now(left);return CIARead(&cia2,a,accessTime);
     }
     if (a >= TURBO_REGISTER && a < TURBO_REGISTER + 3) return (a == TURBO_REGISTER + 2) ? turbo : "TU"[a - TURBO_REGISTER];
-    return 0xFF;
+    const int other = SIDReadAt(a,_Now(left));                                      // ($D700, $DE00 and $DF00)
+    return (other < 0) ? 0xFF : other;
 }
 
 static void KEEPINRAM(_WriteChip)(uint16_t a,uint8_t d,int left) {
@@ -219,11 +217,13 @@ static void KEEPINRAM(_WriteChip)(uint16_t a,uint8_t d,int left) {
             VICWrite(a,d,_Now(left) - lineStart);
             if ((a & 0x3F) == 0x30) _Stop();
             break;
-        case 4:     sid[a & 31] = d;break;
-        case 5:     if (!c128Memory.is64) MEMWriteMMU(a & 0xFF,d);
-                    break;
+        case 5:     if (!c128Memory.is64) { MEMWriteMMU(a & 0xFF,d);break; }
+                    // Fall through
+                    __attribute__((fallthrough));
+        case 4: case 14: case 15:
+                    SIDWriteAt(a,d,_Now(left));break;
         case 6:     VDCWrite(a,d);break;
-        case 7:     if (a == TURBO_REGISTER + 2) { turbo = d & 1;_Stop(); }
+        case 7:     if (a == TURBO_REGISTER + 2) { turbo = d & 1;_Stop(); } else SIDWriteAt(a,d,_Now(left));
                     break;
         case 8: case 9: case 10: case 11:
             *_Colour(a) = d & 15;break;
@@ -295,6 +295,7 @@ void KEEPINRAM(C128RunFrame)(bool draw) {
     vdc.frames++;
     CIAFrame(&cia1);CIAFrame(&cia2);
     D41Update();
+    SIDAdvance(clock);
     if (c128Memory.is64 != was64) { was64 = c128Memory.is64;_Look1541(); }          // (GO64)
     VIDEndFrame();
 }
@@ -302,7 +303,7 @@ void KEEPINRAM(C128RunFrame)(bool draw) {
 void C128Reset(C128START start) {
     if (start == START_Z80) c128Memory.key4080 = true;                              // CP/M is for 80 columns.
     irqs = 0;over = 0;
-    memset(sid,0,sizeof(sid));
+    SIDReset(clock);
     CIAReset(&cia1);CIAReset(&cia2);
     VICReset();VDCReset();
     MEMReset();

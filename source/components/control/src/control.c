@@ -528,6 +528,7 @@ static void _Execute(void) {
     else if (strcmp(word,"IO") == 0) _IO();
     else if (strcmp(word,"SHOW") == 0) _Show();
     else if (strcmp(word,"TURBO") == 0) _Turbo();
+    else if (strcmp(word,"SOUND") == 0) _Sound();
     else if (strcmp(word,"TYPE") == 0) _Type();
     else if (strcmp(word,"NMI") == 0) { C128PressNMI();_Reply("OK"); }
     else if (strcmp(word,"RESET") == 0) _Reset();
@@ -542,7 +543,6 @@ static void _Execute(void) {
     else if (strcmp(word,"KEYS") == 0) _Keys();
     else if (strcmp(word,"PROFILE") == 0) _Profile();
     else if (strcmp(word,"STATS") == 0) _Statistics();
-    else if (strcmp(word,"SOUND") == 0) _Sound();
     else if (strcmp(word,"TASKS") == 0) _Tasks();
     else if (strcmp(word,"LINE") == 0) _Line();
     else _Error("unknown command",0);

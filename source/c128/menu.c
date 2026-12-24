@@ -149,6 +149,9 @@ static void _ChangeVolume(int direction) { SETSetVolume((SETGetVolume() / 10 * 1
 static void _Real(char *buffer,int size) { snprintf(buffer,size,"%s",C128GetReal1541() ? "A 1541" : "Fast, not a 1541"); }
 static void _ChangeReal(int direction) { C128SetReal1541(!C128GetReal1541()); }
 
+static void _SID(char *buffer,int size) { snprintf(buffer,size,"%s",SETGet8580() ? "8580" : "6581"); }
+static void _ChangeSID(int direction) { SETSet8580(!SETGet8580()); }
+
 static void _Pads(char *buffer,int size) { snprintf(buffer,size,"Port %d",INPGetFirstPort() + 1); }
 static void _ChangePads(int direction) { INPSetFirstPort(!INPGetFirstPort()); }
 
@@ -176,6 +179,7 @@ static const ITEM items[] = {
     { "Speed of it all",_Speed,_ChangeSpeed,NULL },
     { NULL,NULL,NULL,NULL },
     { "First joystick",_Pads,_ChangePads,NULL },
+    { "SID",_SID,_ChangeSID,NULL },
     { "Volume",_Volume,_ChangeVolume,NULL },
     { NULL,NULL,NULL,NULL },
     { "Close",NULL,NULL,_Close }

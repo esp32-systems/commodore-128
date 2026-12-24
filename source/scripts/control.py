@@ -468,6 +468,7 @@ def Main():
 
   reset [c128 | c64 | z80]      reset, and start in a mode (default c128)
   show [vic | vdc]              which picture is shown
+  sound                         what was played in the last 10ms
   turbo [n] [z]                 the 8502's (0 or 1) and the Z80's (0 real, 1 4MHz, 2 turbo)
   disk [unit] [name]            what is in the drives, or change it : an image, or a directory
   pause / resume                stop and start it
@@ -555,6 +556,14 @@ def Run(link,words,args):
     elif command == "show":
         Need(words,0,1,"show [vic | vdc]")
         print("vdc" if link.Command("SHOW",*[ "1" if w == "vdc" else "0" for w in words ]) == "1" else "vic")
+    elif command == "sound":
+        Need(words,0,0,"sound")
+        data = bytes.fromhex(link.Command("SOUND"))
+        left = struct.unpack("<{0}h".format(len(data) // 2),data)[::2]
+        middle = (max(left) + min(left)) / 2
+        ups = [i for i in range(1,len(left)) if left[i - 1] < middle <= left[i]]
+        print("{0} from top to bottom (of 65535)".format(max(left) - min(left)) +
+              (", about {0:.0f}Hz".format(48000 * (len(ups) - 1) / (ups[-1] - ups[0])) if len(ups) > 1 else ""))
     elif command == "turbo":
         Need(words,0,2,"turbo [0|1] [Z80's : 0|1|2]")
         cpu,z = link.Command("TURBO",*words).split()

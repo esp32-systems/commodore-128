@@ -16,6 +16,7 @@
 //          -turbo              The 8502 as fast as it will go
 //          -z80speed <n>       0 as a real C128's, 1 all of 4MHz, 2 turbo
 //          -fastdrive          C64 mode's drive 8 isn't a 1541, so is faster
+//          -8580               The newer SID
 //          -vic -vdc           Which picture to show
 //          -8 -9 -10 -11 <what>  What is in that drive : a D64, D71 or D81, or a directory, on the storage
 //          -speed <n>          Run at n times the speed, 1-16 ; 0 is flat out
@@ -33,6 +34,7 @@
 #include "control_module.h"
 #include "drives_module.h"
 #include "input.h"
+#include "sid_module.h"
 #include "menu.h"
 #include <string.h>
 #include <stdlib.h>
@@ -63,6 +65,7 @@ static void _Options(void) {
         if (strcmp(option,"-debug") == 0) DBGStartStopped();
         #endif
         if (strcmp(option,"-fastdrive") == 0) C128SetReal1541(false);
+        if (strcmp(option,"-8580") == 0) SETSet8580(1);
         if (strcmp(option,"-turbo") == 0) C128SetTurbo(true);
         if (strcmp(option,"-40") == 0) c128Memory.key4080 = false;
         if (strcmp(option,"-80") == 0) { c128Memory.key4080 = true;show = SHOW_VDC; }
@@ -131,6 +134,7 @@ int MAINPROGRAM(void) {
     STGInitialise();
     NETInitialise();
     if (!C128Initialise(c128_rom)) { LOG("Not enough memory");return 1; }
+    if (SIDInitialise(SNDGetSampleFrequency())) SNDSetSource(SIDFill);
     INPInitialise();
     DRVReset();
     SETSetVolume(SETGetVolume());
