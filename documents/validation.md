@@ -5,7 +5,7 @@ What has been tested, in order of complexity, simplest first. Games that weren't
 - **Running** : ticked when Claude has seen it work, as "What was seen" says. For a game, that is its own title or game screen coming up. Blank if it hasn't been tried, or hasn't got that far.
 - **User tested** : ticked by the owner, after trying it by hand.
 
-Everything ticked was on the **PC**. The only one of these tried on the board so far is Mayhem in Monsterland. Results that say "earlier test" are from before the last changes to the emulator, and are to be run again.
+Everything ticked was on the **PC**. Only Mayhem in Monsterland and Elite have been tried on the board so far. Results that say "earlier test" are from before the last changes to the emulator, and are to be run again.
 
 ## C128 tests
 
@@ -78,7 +78,7 @@ Everything ticked was on the **PC**. The only one of these tried on the board so
 | Skate or Die! | CIA NMI + SID Streaming | ✓ |  | Timer-driven sample streaming desyncing or distorting during title graphics | Played, from the copy "SKATE OR.D64" : the skate shop, and the skater moves about the map outside it. No event yet. The other copy ("skate_or_die!.eoa-side1") still crashes in its own loader : not known yet if the copy is bad |
 | The Last Ninja | SID Analog Filters |  |  | Incorrect low-pass/band-pass filter cutoff curves ruining lead instruments | A cracker's introduction and menu. The last test didn't start it properly, so is to be done again |
 | Last Ninja 2 | SID Analog Filters | ✓ |  | Incorrect low-pass/band-pass filter cutoff curves ruining lead instruments | Loads as far as Central Park, with its panel. No movement seen yet |
-| Elite | VIC-II Raster Splits / CPU | ✓ |  | Mid-frame bitmap-to-text mode switch glitches and undocumented opcodes | Played with random keys : commander status, inventory and data on Lave. Flying is not seen yet. LOAD"ELITE*",8,1 then RUN ("*" alone finds a decoration in the directory, not the game). It used to crash, as its fast loader got 1 byte in 7 wrong : put right, on the PC |
+| Elite | VIC-II Raster Splits / CPU | ✓ |  | Mid-frame bitmap-to-text mode switch glitches and undocumented opcodes | PC and board : the title with the ship turning, then docked at Lave. Commander status, inventory and data on planets seen. Flying is not seen yet. LOAD"ELITE*",8,1 then RUN ("*" alone finds a decoration in the directory, not the game). It used to crash, as its fast loader got 1 byte in 7 wrong : put right |
 | International Karate + | PAL / NTSC Video Timing | ✓ |  | Raster split desync or crash when running PAL code on NTSC scanline counts | Played with random joystick moves : the fight, scores and bonus |
 | Uridium | VIC-II Scroll / Sprites |  |  | Hardware fine-scroll jitter, sprite multiplexing flicker, or collision errors | A cracker's introduction and the instructions. The test didn't get past them |
 | Wizball | VIC-II Border Tricks |  |  | Failure to open upper/lower borders via `$D011`/`$D016` cycle-exact writes | A cracker's introduction and the instructions. The test didn't get past them |
