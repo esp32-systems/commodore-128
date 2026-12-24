@@ -17,7 +17,6 @@ An emulator of the Commodore 128 : an 8502, a Z80, 256K, the VIC-IIe, the 8568 V
 - `plans.md` sections 14 (the owner's lists of tests), 15 (cartridges) and 16 (what the tests found), then the boxes still open in 13.
 - `../validation.md` has each result. **Keep it and `plans.md` up to date as each is known**, as the owner works from them. It is only for programs from outside, not this one's own features.
 - **The owner edits `validation.md` too, and deletes rows that aren't wanted. Don't put one back**, by any name. Look at `git diff` before changing or committing it. Results for those tests go in `plans.md`.
-- Nothing since phase 12 is committed yet.
 - A second SID, when the owner asks. The code is ready for it.
 
 ## Working rules
@@ -37,7 +36,7 @@ An emulator of the Commodore 128 : an 8502, a Z80, 256K, the VIC-IIe, the 8568 V
 
 ## Traps, already known from the other projects
 
-- The board is `/dev/ttyACM0`, and is shared with the other projects : it has whichever was uploaded last.
+- **The board isn't yours** (the owner, 24th December 2026). It is `/dev/ttyACM0`, and is shared with the other projects. Don't upload to it, or use it, unless the owner says so for that time. `make compile` builds for it without touching it.
 - **The board's SD card has the owner's files.** This project's directory there is `/c128`. Touch nothing else.
 - `control.py` uses a TCP port on the PC. Two emulators at once, and the second silently talks to the first.
 - **Run VICE for longer than you think.** A 1541 loads 400 bytes a second, and a run that stops too soon leaves the last run's files to mislead you.
@@ -49,4 +48,27 @@ An emulator of the Commodore 128 : an 8502, a Z80, 256K, the VIC-IIe, the 8568 V
 
 ## What is left
 
-The boxes in `plans.md` that aren't ticked.
+As of 24th December 2026, 23:45. All of it is committed. The PC version is built, and the board's compiles.
+
+**Can be done on the PC :**
+
+- **Two copies that stop**, where another copy plays : Skate or Die's "eoa-side1", and `thaiboxing12.d64`. What is known is in `plans.md`, section 16.
+- **C128 external function ROMs** as cartridges : written, but the box is open as none has been tried.
+- **Banked C64 cartridges** : many play. Which types have been tried, and which haven't (EasyFlash and so on), is to be listed.
+- **Rows of `validation.md` that aren't ticked** : Risen from Oblivion (C128 demos : side 1 stays black, and side 2's pictures aren't checked), the rest of VICE's test programs, Crest and Oxyron's demos, and ADM-3A, PerfectWriter and PerfectCalc in CP/M.
+- **Known differences from VICE** : 1 of 37 in `timing.py` (`$D012` as the last line starts), 4 of 26 in `pictures.py` (two of them VSP), 1 of 30 in `pictures80.py`.
+- **The light pen at 60Hz** hasn't been compared with anything.
+
+**Needs the board, so waits for the owner :**
+
+- Everything since the last upload, which includes all of tonight's VIC, SID, CIA and light pen changes. It is only compiled.
+- `plans.md`, sections 13 to 15 : C128 games, CP/M, C64 games with fast loaders, the test programs, 60Hz, the menu, the debugger, and cartridges.
+- Whether the steadier 50Hz display helps.
+
+**Only the owner can do :**
+
+- Listen to a tune on both (phase 8).
+- Say if the monitor shows 50Hz, and if Mayhem in Monsterland is smooth then.
+- "User tested" in `validation.md` : no row is ticked yet.
+
+**Not here, or not emulated :** GEOS 128's disks and the REU, and MFM disks.
