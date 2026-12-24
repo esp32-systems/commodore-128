@@ -5,6 +5,7 @@ What has changed, newest first.
 ## 24th December 2026
 
 - **The board's display can be 50Hz**, in step with the C128, so scrolling is smooth. In the menu. It goes back by itself if it can't be seen.
+- **Edge of Disgrace's second side goes on.** Writing $D011 in time to stop the next line being a bad one works with sprites on too.
 - **Comaland runs.** A CIA 2 pin that is an input pulls its serial bus line low, as some loaders use only $DD02.
 - **The CIA's timers pass all of Lorenz's tests.** They can count CNT's pulses (there are none), put their outputs on port B, and stop, load and go past 0 in the right cycle.
 - **Zaxxon's scenery is right.** Its cartridge changes bank by where it is read, and instructions now count.

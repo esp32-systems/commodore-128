@@ -447,17 +447,27 @@ static void KEEPINRAM(_AddSprites)(int line) {
 }
 
 /**
+ * @brief      This line (0) or the next (1) isn't a bad one now. Its stop may have been joined to the last sprite's.
+ */
+static void _NotBad(int next) {
+    const int64_t from = lineStart + next * C128_LINE + BAD_AT,to = lineStart + next * C128_LINE + FETCHED_AT;
+    int n = 0;
+    for (int i = 0;i < stopCount;i++) {
+        if (stops[i].to == to && stops[i].from < from) stops[i].to = from;
+        if (stops[i].from != from) stops[n++] = stops[i];
+    }
+    stopCount = n;badAdded[next] = false;
+}
+
+/**
  * @brief      $D011 has been written : this may be a bad line after all, from now, or not be one.
  */
 static void _Scrolled(int64_t now) {
     if (!running) return;
     if (VICIsBad(vic.raster) && now < lineStart + FETCHED_AT - 1) {
         if (!badAdded[0]) { _AddBad(0,now + 1);_AddSprites(vic.raster); }
-    } else if (badAdded[0] && stopCount != 0 && now < lineStart + BAD_AT) {
-        int n = 0;
-        for (int i = 0;i < stopCount;i++) if (stops[i].from != lineStart + BAD_AT) stops[n++] = stops[i];
-        stopCount = n;badAdded[0] = false;
-    }
+    } else if (badAdded[0] && now < lineStart + BAD_AT) _NotBad(0);
+    if (badAdded[1] && !VICIsBad(vic.raster + 1)) _NotBad(1);                       // (Added early, because of sprites.)
     _Stop();
 }
 
