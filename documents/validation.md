@@ -46,9 +46,9 @@ Everything ticked was on the **PC**. Only Mayhem in Monsterland and Elite have b
 | Solitaire 128 | Game, 80 columns | ✓ |  |  | Played : the cards dealt, and cards moved to the aces. Start it in 80 columns (GRAPHIC 5). It used to stop on its title, as a file name padded with shifted spaces was not found : put right |
 | Tetris 80 | Game, 80 columns | ✓ |  |  | Played : shapes fall and are moved with the joystick |
 | Wumpus 2.0 | Game, 80 columns | ✓ |  |  | The game screen, and the joystick moves the pointer |
-| Klondike Jones | Game, 80 columns | ✓ |  |  | The cards dealt, and the pointer moves |
+| Klondike Jones | Game, 80 columns | ✓ |  |  | The cards dealt, the pointer moves, and it asks for a name. RUN"KLONDIKE*" in 80 columns (the first file on the disk is something else) |
 | Ultimate Risk | Game, 80 columns | ✓ |  |  | Played : the map, and the computer's attacks |
-| Dominoes | Game, 80 columns | ✓ |  |  | The game, waiting for a bone to be chosen |
+| Dominoes | Game, 80 columns | ✓ |  |  | Played : the level chosen, the first bones laid, and a bone chosen to put down |
 | Oh! Thello | Game, 80 columns | ✓ |  |  | Played : both sides move. (The PRG. The D64 stops with an error) |
 | G-Empire | Game, 80 columns | ✓ |  |  | Played : two players, 20 worlds, the map drawn, and fleet orders asked for. Start it in 80 columns (GRAPHIC 5) |
 | Unicron II | Game, 40 columns | ✓ |  |  | Played : an occupation chosen, 400 gold, then the castle and its exits, and it takes commands |
@@ -57,7 +57,7 @@ Everything ticked was on the **PC**. Only Mayhem in Monsterland and Elite have b
 | Bureaucracy | Text adventure, 80 columns | ✓ |  |  | Starts after changing to side 2, and its form can be filled in |
 | Beyond Zork | Text adventure, 80 columns | ✓ |  |  | Played : begun, after changing to side 2 when it asks, and the story follows to its first commands. In 80 columns |
 | Thai Boxing 128 | Game, 40 columns | ✓ |  |  | Played with random joystick moves : the menu, then two boxers fighting, with the referee and the time. Start it with its full name, RUN"THAI BOXING 128" : it makes the next name from what was typed |
-| Trader | Game | ✓ |  |  | Played : a name taken, then the map of the stars and the legal moves. A move has not been made yet. Start it in 80 columns (GRAPHIC 5) |
+| Trader | Game | ✓ |  |  | Played : the map of the stars, a legal move made, and the next turn. Start it in 80 columns (GRAPHIC 5) |
 | Kiss 128 | Game |  |  |  | Stops in the monitor. The same with 128K. (Marked as a bad copy) |
 | Adventures 128, disk 2 (D81) | Games, 40 and 80 columns | ✓ |  |  | Its menu of 11 games. John Bend takes commands, and Kolumbus starts. The other 9 are not tried yet |
 | Brett-Games 128, disk 13 (D81) | Games, 40 and 80 columns | ✓ |  |  | Its menu of 10 games. Mensch ärgere dich nicht, Monopoly and Solitaire start. The other 7 are not tried yet |
@@ -107,18 +107,18 @@ Everything ticked was on the **PC**. Only Mayhem in Monsterland and Elite have b
 | Alphabet Zoo | Cartridge | ✓ |  |  | Starts |
 | Avenger | Cartridge | ✓ |  |  | Starts |
 | Radar Rat Race | Cartridge | ✓ |  |  | Starts |
-| Last Ninja Remix | Cartridge | ✓ |  |  | Starts |
+| Last Ninja Remix | Cartridge | ✓ |  |  | Played with random joystick moves : Central Park, on the bandstand, 1,500 points |
 | Pang | Cartridge | ✓ |  |  | Starts |
 | Toki | Cartridge | ✓ |  |  | Starts |
 | Satan | Cartridge | ✓ |  |  | Starts |
 | Geo | Cartridge | ✓ |  |  | Starts |
 | Simons' BASIC | Cartridge | ✓ |  |  | Starts |
 | Zaxxon | Cartridge | ✓ |  |  | Asks "Joystick or keyboard". No further yet |
-| Fun Play | Cartridge |  |  |  | Its menu shows, then it drops to READY |
+| Fun Play | Cartridge | ✓ |  |  | Played with random joystick moves : Pro Skateboard Simulator chosen from its menu, and skating. It used to drop to READY : writes to the SID at $D500 changed the cartridge's bank, put right |
 | Action Replay 6 | Cartridge |  |  |  | Only shows READY |
-| Final Cartridge 1 | Cartridge |  |  |  | Does not start |
-| Final Cartridge 3 | Cartridge |  |  |  | An empty blue screen |
-| Myth | Cartridge |  |  |  | A black screen |
+| Final Cartridge 1 | Cartridge | ✓ |  |  | Starts, to a BASIC screen with 38911 bytes free. The same fault as Fun Play stopped it. Its commands have not been tried yet |
+| Final Cartridge 3 | Cartridge | ✓ |  |  | Its desktop, with the menu bar. The same fault as Fun Play stopped it. The menus have not been tried yet |
+| Myth | Cartridge | ✓ |  |  | Played with random joystick moves : level one, the Greek legend, fighting skeletons. It starts by itself only on a C64GS : on a C64 it is a black screen until SYS 3 MYTH is typed (VICE is the same) |
 
 ## CP/M tests
 

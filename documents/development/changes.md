@@ -5,6 +5,7 @@ What has changed, newest first.
 ## 24th December 2026
 
 - **The board's display can be 50Hz**, in step with the C128, so scrolling is smooth. In the menu. It goes back by itself if it can't be seen.
+- **Cartridges.** Fun Play plays, and Final Cartridge 1 and 3 start. Writes to the SID's mirrors at $D500 no longer change a cartridge's bank, and Fun Play's banks are in the right order.
 - **Solitaire 128 plays.** In C128 mode, a file name can be padded with shifted spaces, as the directory's are.
 - A D64 or D71's directory is always read from track 18, sector 1, as a 1541 does, whatever the disk's header says. One copy of Thai Boxing 128 seemed empty.
 - **Impossible Mission plays.** The 8502 can run instructions kept in the chips' registers ($D000-$DFFF), read from the chip as it runs them. It ran what was in the RAM underneath. This needs a new upload to the board, not done yet.

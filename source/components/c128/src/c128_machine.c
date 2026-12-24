@@ -303,7 +303,7 @@ static void KEEPINRAM(_WriteChip)(uint16_t a,uint8_t d,int left) {
                     // Fall through
                     __attribute__((fallthrough));
         case 14: case 15:
-                    if (c128Cartridge.present && CARWrite(a,d)) break;
+                    if (a >= 0xDE00 && c128Cartridge.present && CARWrite(a,d)) break;
                     // Fall through
                     __attribute__((fallthrough));
         case 4:

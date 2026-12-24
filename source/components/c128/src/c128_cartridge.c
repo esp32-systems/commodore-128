@@ -88,6 +88,8 @@ static const uint8_t *_Get8K(const uint8_t *data,int size) {
 
 static uint32_t _Big(const uint8_t *p,int bytes) { uint32_t n = 0;while (bytes-- > 0) n = n << 8 | *p++;return n; }
 
+static int _FunPlayBank(int d) { return ((d >> 3) & 7) | ((d & 1) << 3); }
+
 static bool _ReadCRT(int size) {
     const bool is128 = memcmp(file,"C128 CARTRIDGE",14) == 0;
     type = _Big(file + 0x16,2);
@@ -96,7 +98,9 @@ static bool _ReadCRT(int size) {
     if (at < 0x40) at = 0x40;
     while (at + 16 <= size && memcmp(file + at,"CHIP",4) == 0) {
         const uint8_t *p = file + at;
-        const int packet = _Big(p + 4,4),bank = _Big(p + 10,2),load = _Big(p + 12,2);
+        const int packet = _Big(p + 4,4),load = _Big(p + 12,2);
+        int bank = _Big(p + 10,2);
+        if (type == CRT_FUN_PLAY) bank = _FunPlayBank(bank);                        // (Its file has what is written for each.)
         int length = _Big(p + 14,2);
         if (at + 16 + length > size) length = size - at - 16;
         if (is128) {
@@ -283,7 +287,7 @@ bool KEEPINRAM(CARWrite)(uint16_t a,uint8_t d) {
             if (!io2) _Change(a & 0x3F,true,false);
             return !io2;
         case CRT_FUN_PLAY:
-            if (!io2) _Change(((d >> 3) & 7) | ((d & 1) << 3),d != 0x86,false);
+            if (!io2) _Change(_FunPlayBank(d),(d & 0xC6) != 0x86,false);
             return !io2;
         case CRT_SUPER_GAMES:
             if (!io2 || locked) return false;
