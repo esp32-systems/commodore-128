@@ -40,24 +40,24 @@ Everything ticked was on the **PC**. Only Mayhem in Monsterland and Elite have b
 | Casino 128 | Game, 40 columns | ✓ |  |  | Played : roulette, with the ball going round |
 | Baseball Trivia Quiz | Game, 40 columns | ✓ |  |  | The whole quiz, to its score |
 | World at War | Game, 40 columns | ✓ |  |  | Players chosen, then the map with their countries |
-| The Fighter | Game, 40 columns |  |  |  | Its title and "Instructions" question. It then stops at its skill question, with ?TYPE MISMATCH ERROR IN 35. The same with 128K |
-| Rocky Horror Show | Game, 40 columns | ✓ |  |  | Title, then the game screen of the house. No movement seen yet |
+| The Fighter | Game, 40 columns | ✓ |  |  | Played : several rounds of the fight, with both energies going down. Its questions take one key, with no RETURN : a RETURN stops it with ?TYPE MISMATCH ERROR |
+| Rocky Horror Show | Game, 40 columns | ✓ |  |  | Played with random joystick moves : Brad walks outside the house, lightning flashes, and the time counts down |
 | Seeräuber (two copies) | Game, 40 columns | ✓ |  |  | Played : the harbour, and buying a ship |
-| Solitaire 128 | Game, 80 columns | ✓ |  |  | Title only : it hasn't gone past it yet |
+| Solitaire 128 | Game, 80 columns | ✓ |  |  | Played : the cards dealt, and cards moved to the aces. Start it in 80 columns (GRAPHIC 5). It used to stop on its title, as a file name padded with shifted spaces was not found : put right |
 | Tetris 80 | Game, 80 columns | ✓ |  |  | Played : shapes fall and are moved with the joystick |
 | Wumpus 2.0 | Game, 80 columns | ✓ |  |  | The game screen, and the joystick moves the pointer |
 | Klondike Jones | Game, 80 columns | ✓ |  |  | The cards dealt, and the pointer moves |
 | Ultimate Risk | Game, 80 columns | ✓ |  |  | Played : the map, and the computer's attacks |
 | Dominoes | Game, 80 columns | ✓ |  |  | The game, waiting for a bone to be chosen |
 | Oh! Thello | Game, 80 columns | ✓ |  |  | Played : both sides move. (The PRG. The D64 stops with an error) |
-| G-Empire | Game, 80 columns |  |  |  | Asks how many worlds. No further yet |
-| Unicron II | Game, 40 columns |  |  |  | Asks for an occupation. No further yet |
+| G-Empire | Game, 80 columns | ✓ |  |  | Played : two players, 20 worlds, the map drawn, and fleet orders asked for. Start it in 80 columns (GRAPHIC 5) |
+| Unicron II | Game, 40 columns | ✓ |  |  | Played : an occupation chosen, 400 gold, then the castle and its exits, and it takes commands |
 | Trinity | Text adventure, 80 columns | ✓ |  |  | Starts after changing to side 2, and takes commands |
 | A Mind Forever Voyaging | Text adventure, 80 columns | ✓ |  |  | Starts after changing to side 2, and takes commands |
 | Bureaucracy | Text adventure, 80 columns | ✓ |  |  | Starts after changing to side 2, and its form can be filled in |
-| Beyond Zork | Text adventure, 80 columns |  |  |  | Asks whether to begin a new game. No further yet |
-| Thai Boxing 128 | Game, 40 columns |  |  |  | Stops after its first message, with ?FILE NOT FOUND from there. The same with 128K. To be looked at |
-| Trader | Game | ✓ |  |  | Title, then asks how many players. No further yet |
+| Beyond Zork | Text adventure, 80 columns | ✓ |  |  | Played : begun, after changing to side 2 when it asks, and the story follows to its first commands. In 80 columns |
+| Thai Boxing 128 | Game, 40 columns | ✓ |  |  | Played with random joystick moves : the menu, then two boxers fighting, with the referee and the time. Start it with its full name, RUN"THAI BOXING 128" : it makes the next name from what was typed |
+| Trader | Game | ✓ |  |  | Played : a name taken, then the map of the stars and the legal moves. A move has not been made yet. Start it in 80 columns (GRAPHIC 5) |
 | Kiss 128 | Game |  |  |  | Stops in the monitor. The same with 128K. (Marked as a bad copy) |
 | Adventures 128, disk 2 (D81) | Games, 40 and 80 columns | ✓ |  |  | Its menu of 11 games. John Bend takes commands, and Kolumbus starts. The other 9 are not tried yet |
 | Brett-Games 128, disk 13 (D81) | Games, 40 and 80 columns | ✓ |  |  | Its menu of 10 games. Mensch ärgere dich nicht, Monopoly and Solitaire start. The other 7 are not tried yet |
@@ -77,29 +77,29 @@ Everything ticked was on the **PC**. Only Mayhem in Monsterland and Elite have b
 | Impossible Mission | SID Digi Playback | ✓ |  | Missing/quiet 4-bit `$D418` samples (especially on unboosted 8580 SIDs) | Played with random joystick moves : in the lift, with the map, clock and pocket computer working. It used to crash : it calls an instruction kept in a CIA register, which is now read from the chip. Past the introduction with SPACE, then H, R, N and SPACE |
 | Skate or Die! | CIA NMI + SID Streaming | ✓ |  | Timer-driven sample streaming desyncing or distorting during title graphics | Played, from the copy "SKATE OR.D64" : the skate shop, and the skater moves about the map outside it. No event yet. The other copy ("skate_or_die!.eoa-side1") still crashes in its own loader : not known yet if the copy is bad |
 | The Last Ninja | SID Analog Filters | ✓ |  | Incorrect low-pass/band-pass filter cutoff curves ruining lead instruments | Played with random joystick moves : the first screen of the Wilderness, the ninja walking about. In its menu, cursor down to START THE GAME, then RETURN |
-| Last Ninja 2 | SID Analog Filters | ✓ |  | Incorrect low-pass/band-pass filter cutoff curves ruining lead instruments | Loads as far as Central Park, with its panel. No movement seen yet |
-| Elite | VIC-II Raster Splits / CPU | ✓ |  | Mid-frame bitmap-to-text mode switch glitches and undocumented opcodes | PC and board : the title with the ship turning, then docked at Lave. Commander status, inventory and data on planets seen. Flying is not seen yet. LOAD"ELITE*",8,1 then RUN ("*" alone finds a decoration in the directory, not the game). It used to crash, as its fast loader got 1 byte in 7 wrong : put right |
+| Last Ninja 2 | SID Analog Filters | ✓ |  | Incorrect low-pass/band-pass filter cutoff curves ruining lead instruments | Played with random joystick moves : Central Park, on the bandstand, 1,500 points. After the picture it waits for fire |
+| Elite | VIC-II Raster Splits / CPU | ✓ |  | Mid-frame bitmap-to-text mode switch glitches and undocumented opcodes | Played : docked at Lave, status, inventory and data on planets, then launched with F1 and flying, with the planet ahead. PC and board, but flying was on the PC only. LOAD"ELITE*",8,1 then RUN ("*" alone finds a decoration in the directory, not the game). It used to crash, as its fast loader got 1 byte in 7 wrong : put right |
 | International Karate + | PAL / NTSC Video Timing | ✓ |  | Raster split desync or crash when running PAL code on NTSC scanline counts | Played with random joystick moves : the fight, scores and bonus |
 | Uridium | VIC-II Scroll / Sprites | ✓ |  | Hardware fine-scroll jitter, sprite multiplexing flicker, or collision errors | Played with random joystick moves : flying over the first dreadnought (Zinc), shooting, 35 points, ships lost. Past the introduction with RUN/STOP, then SPACE, H and R |
 | Wizball | VIC-II Border Tricks | ✓ |  | Failure to open upper/lower borders via `$D011`/`$D016` cycle-exact writes | Played with random joystick moves : the wizard ball bouncing over the first level, enemies exploding, 250 points. Past the introduction with RUN/STOP, then its many cheat questions |
-| Summer Games | 1541 IEC / Fastloaders | ✓ |  | Epyx Vorpal drive-code upload failures or bit-banged IEC clock/data desync | Menu, choosing a country, then "Next event : pole vault". The event itself was not seen |
-| California Games | 1541 IEC / Fastloaders |  |  | Epyx Vorpal drive-code upload failures or bit-banged IEC clock/data desync | Asks for side 1. The test had put side 3 in, so is to be done again |
+| Summer Games | 1541 IEC / Fastloaders | ✓ |  | Epyx Vorpal drive-code upload failures or bit-banged IEC clock/data desync | Played with random joystick moves : the pole vault, by "Practice one event" : bar height, pole grip, the run and the vault |
+| California Games | 1541 IEC / Fastloaders | ✓ |  | Epyx Vorpal drive-code upload failures or bit-banged IEC clock/data desync | Played with random joystick moves : the half pipe, by "Practice one event". It asks for sides 3 and 1 in turn. Start with LOAD"CGAMES*",8,1 from side 1 |
 | Test Drive | 1541 VIA / GCR Mechanics | ✓ |  | Half-track stepping errors or GCR sync-mark timing mismatches | Played with random joystick moves : the car chosen, then on the road with the mirror, wheel and dashboard moving. Change to disk side 2 only when it asks ("Please flip diskette") : changing sooner crashes it |
 | Turrican | 1541 IRQ Streaming | ✓ |  | Custom IRQ disk loader crashing or stalling during active raster/SID IRQs | Played with random joystick moves : the first level, walking and shooting, 350 points. It needs SPACE at its cheats menu, then fire at the title |
 | Katakis | 1541 IRQ Streaming | ✓ |  | Custom IRQ disk loader crashing or stalling during active raster/SID IRQs | Played with random joystick moves : area 1, 1,500 points, game over, and a name entered in the hall of fame. It starts with F1, which the earlier test did not press |
 | Turrican II | SID Combined Waveforms | ✓ |  | Broken PWM, hard-sync, ring modulation, or combined waveform output | Played with random joystick moves : the introduction, title, and the first level scrolling, 500 points. In its menu, cursor down to START GAME, then RETURN |
 | Creatures | VIC-II FLI / Raster Splits | ✓ |  | Mid-frame palette splits, FLI color-RAM DMA torture, and raster bar tearing | Played with random joystick moves : the first level scrolls, time counts down, points scored, "OUCH!" when hit |
 | Creatures 2 | VIC-II FLI / Raster Splits | ✓ |  | Mid-frame palette splits, FLI color-RAM DMA torture, and raster bar tearing | Played with random joystick moves : torture screen 1 ("pressed for time"), two lives lost. Change to disk side 2 at "Press fire to load" : it does not say so, and crashes with side 1 still in |
-| Mayhem in Monsterland | VIC-II Cycle-Exact Scroll | ✓ |  | 1-cycle raster drift causing background tearing, color glitches, or sprite shifts | Starts, and the game screen comes up, on the PC and the board. The picture jumped 8 pixels sideways on some frames : put right. The title screen now moves exactly 1 pixel in every frame measured, 44 on the PC and 11 on the board. The owner says that it seems to work great on the board. To start it : LOAD"*",8,1 (80 seconds), RUN |
+| Mayhem in Monsterland | VIC-II Cycle-Exact Scroll | ✓ |  | 1-cycle raster drift causing background tearing, color glitches, or sprite shifts | Played with random joystick moves : stage 1 (Jellyland), running and jumping along the level, a life lost. On the PC and the board. The picture jumped 8 pixels sideways on some frames : put right, and the owner says that it works on the board |
 | Sam's Journey | Cartridge MMU / Multiplexing |  |  | EasyFlash bank-switching faults, 8-way tile scroll tears, or sprite drops |  |
 | VSP Lab | VIC-II VSP / DRAM Refresh |  |  | Variable Screen Position timing bugs and VSP-induced RAM corruption | Not tried yet |
 | Edge of Disgrace | Sustained Raster / DMA |  |  | Cumulative IRQ/DMA timing drift across long multi-part demo routines |  |
 | Crest/Oxyron edge-case demos | VIC-II / Bus Conflicts |  |  | Extreme FLI/DLE variants, open-bus reads, and cycle-exact border/sprite hacks |  |
 | Comaland | Full-System Endurance |  |  | Combined VIC-II, SID, CIA, and 1541 loader stress under sustained runtime |  |
 | Armalyte | Game | ✓ |  |  | Played with random joystick moves : waves of enemies, game over, the high scores, and a second game |
-| Bubble Bobble | Game | ✓ |  |  | Ran in the earlier test |
+| Bubble Bobble | Game | ✓ |  |  | Played with random joystick moves : the first round, with the dinosaurs and enemies moving, lives lost, game over. Past the introduction with SPACE and RUN/STOP |
 | Rainbow Islands | Game | ✓ |  |  | Played with random joystick moves : climbing on rainbows, and the score going up |
-| Impossible Mission 2 | Game | ✓ |  |  | Title picture |
+| Impossible Mission 2 | Game | ✓ |  |  | Played with random joystick moves : in the lift, with the pocket computer. After the title it is black for a while, loading |
 | Elite 128 v0.8, v0.9 | Game | ✓ |  |  | Title with the ship turning. They start from C64 mode |
 | Elite 128 (en-de) | Game | ✓ |  |  | Its menu, from C64 mode. The game has not been started yet |
 | Bubble Mania | Game | ✓ |  |  | Played with random joystick moves : the player, the water and the score |

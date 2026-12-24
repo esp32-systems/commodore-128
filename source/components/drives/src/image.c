@@ -329,6 +329,7 @@ bool IMGDirectoryStart(IMAGE *img,IMGDIRPOS *pos) {
     uint8_t data[256];
     if (!IMGRead(img,img->dirTrack,0,data)) return false;
     pos->track = data[0];pos->sector = data[1];
+    if (img->type != IMG_D81) { pos->track = img->dirTrack;pos->sector = 1; }       // (Always, whatever the header says.)
     pos->index = -1;pos->count = 0;
     return pos->track != 0;
 }

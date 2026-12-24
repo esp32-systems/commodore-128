@@ -138,17 +138,19 @@ static int _ToPetscii(const char *name,uint8_t *out,int size) {
 
 //
 //      Does a name match a pattern (* the rest, ? any one) ? A name longer than 16 is
-//      matched by its first 16, as that is all a listing shows.
+//      matched by its first 16, as that is all a listing shows. A disk fills a name up with $A0, so a
+//      pattern can too (Solitaire 128 does).
 //
 static bool _Match(const uint8_t *pattern,int pLength,const uint8_t *name,int nLength) {
     if (nLength > 16 && pLength == 16) nLength = 16;
     int i;
     for (i = 0;i < pLength;i++) {
         if (pattern[i] == '*') return true;
+        if (i >= nLength && i < 16 && pattern[i] == 0xA0) continue;
         if (i >= nLength) return false;
         if (pattern[i] != '?' && _Fold(pattern[i]) != _Fold(name[i])) return false;
     }
-    return i == nLength;
+    return i >= nLength;
 }
 
 static bool _HasWildcard(const uint8_t *name,int length) {

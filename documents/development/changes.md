@@ -5,6 +5,8 @@ What has changed, newest first.
 ## 24th December 2026
 
 - **The board's display can be 50Hz**, in step with the C128, so scrolling is smooth. In the menu. It goes back by itself if it can't be seen.
+- **Solitaire 128 plays.** In C128 mode, a file name can be padded with shifted spaces, as the directory's are.
+- A D64 or D71's directory is always read from track 18, sector 1, as a 1541 does, whatever the disk's header says. One copy of Thai Boxing 128 seemed empty.
 - **Impossible Mission plays.** The 8502 can run instructions kept in the chips' registers ($D000-$DFFF), read from the chip as it runs them. It ran what was in the RAM underneath. This needs a new upload to the board, not done yet.
 - **Elite loads.** The 1541 and the C64 saw each other's changes to the serial bus a cycle too soon, so its fast loader got wrong bytes.
 - **Mayhem in Monsterland scrolls evenly.** The VIC's interrupt was 3 cycles early against its line number.
