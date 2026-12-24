@@ -5,6 +5,7 @@ What has changed, newest first.
 ## 24th December 2026
 
 - **The board's display can be 50Hz**, in step with the C128, so scrolling is smooth. In the menu. It goes back by itself if it can't be seen.
+- **Zaxxon's scenery is right.** Its cartridge changes bank by where it is read, and instructions now count.
 - **Cartridges.** Fun Play plays, and Final Cartridge 1 and 3 start. Writes to the SID's mirrors at $D500 no longer change a cartridge's bank, and Fun Play's banks are in the right order.
 - **Solitaire 128 plays.** In C128 mode, a file name can be padded with shifted spaces, as the directory's are.
 - A D64 or D71's directory is always read from track 18, sector 1, as a 1541 does, whatever the disk's header says. One copy of Thai Boxing 128 seemed empty.

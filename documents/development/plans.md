@@ -303,7 +303,7 @@ In the order they will be done.
 - [x] The board stopped when C64 mode started with a 1541 : its task could go to sleep before it was wanted. Now it starts every time (6 of 6), at 50 frames a second.
 - [x] CIA interrupts : those of the later CIA (8521). 14 of 24 tests pass, 5 are for the older one, 4 give no verdict.
 - [x] CIA interrupts : Lorenz's IRQ and NMI, and VICE's IRQ and NMI together.
-- [ ] Lorenz disk 3, the CIA's timers : CIA1PB6, CIA1TAB, CNTO2, FLIPOS and CIA1TA fail, and those for PB7 and CIA 2 are not reached yet. (CIA1TB123 and CIA2TB123 are put off : their code runs inside the CIA's registers.)
+- [ ] Lorenz disk 3, the CIA's timers : CIA1PB6, CIA1TAB, CNTO2, FLIPOS and CIA1TA fail, and those for PB7 and CIA 2 are not reached yet. CIA1TB123 and CIA2TB123 now run (their code is inside the CIA's registers) but still report errors at cycle 1.
 - [x] Lorenz disk 4 completes.
 - [x] Lorenz disk 2 : CPUPORT, two unused bits which keep their value.
 - [x] Scrolling judders on the board (the owner, Mayhem) : its display can be 50Hz, in step with the C128. "Display" in the menu.
@@ -311,11 +311,13 @@ In the order they will be done.
 - [ ] **The owner** : does the monitor show 50Hz, and is Mayhem smooth then ? (It goes back to 60Hz by itself if not.)
 - [ ] The C64 Diagnostic says BAD for the KERNAL ROM and interrupt.
 - [x] Elite : the 1541 and the C64 saw each other's changes a cycle too soon, so its loader got wrong bytes. All its bytes are right now.
-- [ ] Games that stop : Skate or Die, Test Drive (no road), Katakis and Turrican (black after the title).
-- [ ] Games the test didn't start properly, to be done again : The Last Ninja, Turrican II, California Games, Uridium, Wizball, Impossible Mission, Mayhem, Armalyte, Creatures 1 and 2.
-- [ ] Cartridges that don't start : Myth, Final Cartridge 1 and 3, Action Replay, Fun Play.
+- [x] Games that stop : Skate or Die (a second copy), Test Drive, Katakis and Turrican all play.
+- [x] Games the test didn't start properly : The Last Ninja, Turrican II, California Games, Uridium, Wizball, Impossible Mission, Mayhem, Armalyte, Creatures 1 and 2 all play.
+- [x] Cartridges that didn't start : Myth, Final Cartridge 1 and 3, Fun Play.
+- [ ] Action Replay 6 only shows READY.
+- [ ] Two copies that stop, where another copy plays : Skate or Die's "eoa-side1" (in its own loader), and Thai Boxing's thaiboxing12.d64 (its loader waits for $97 to be $FF).
 - [ ] The light pen's latch, SID waveform 40, and voice 3 read back.
-- [ ] C128 : The Fighter, Thai Boxing.
+- [x] C128 : The Fighter, Thai Boxing.
 
 ## Put off till later
 

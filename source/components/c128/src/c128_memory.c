@@ -39,10 +39,11 @@ typedef struct {
 
 C128MEMORY c128Memory;
 //
-//      Instructions in the chips' registers, as Impossible Mission has. This is all $02 (JAM), for 1K of them.
-//      When the 8502 gets one from here, _FetchChip reads the registers instead.
+//      Instructions in the chips' registers, as Impossible Mission has, or in a cartridge that must know of each
+//      read. This is 8K, all $02 (JAM). When the 8502 gets one from here, _FetchChip reads what is there instead.
 //
 static uint8_t *chipCode;
+#define CHIPCODE(a)             ((uintptr_t)chipCode + ((a) & 0x1FFF) - (a))
 M65STATE cpu8502;
 
 static MAP *maps,*map;                                                              // map is the one in use
@@ -88,10 +89,10 @@ bool MEMInitialise(const C128CHIPS *c) {
     ok &= (m->basic64 = _Allocate(0x2000,false)) != NULL;
     ok &= (m->kernal64 = _Allocate(0x2000,false)) != NULL;
     ok &= (m->colour = _Allocate(0x800,true)) != NULL;
-    ok &= (unmapped = _Allocate(0x4800,false)) != NULL;
+    ok &= (unmapped = _Allocate(0x6400,false)) != NULL;
     if (!ok) return false;
     memset(unmapped,0xFF,0x4800);
-    nowhere = unmapped + 0x4000;chipCode = unmapped + 0x4400;memset(chipCode,0x02,0x400);
+    nowhere = unmapped + 0x4000;chipCode = unmapped + 0x4400;memset(chipCode,0x02,0x2000);
     MEMReset();
     return true;
 }
@@ -165,9 +166,9 @@ static void _Make64(MAP *m) {
             if (a >= 0xA000 && a < 0xC000 && c->game) read = (port & 2) ? (uintptr_t)c->high - 0xA000 : ram;
         }
         uintptr_t code = read;
-        if (c->slow && a >= 0x8000 && a < 0xA000 && c->exrom && (port & 3) == 3) read = 0;
+        if (c->slow && a >= 0x8000 && a < 0xA000 && c->exrom && (port & 3) == 3) { read = 0;code = CHIPCODE(a); }
         if (a >= 0xD000 && a < 0xE000 && ((port & 3) || ultimax)) {
-            if ((port & 4) || ultimax) { read = write = 0;code = (uintptr_t)chipCode - a; }                      // The chips
+            if ((port & 4) || ultimax) { read = write = 0;code = CHIPCODE(a); }                      // The chips
             else read = code = (uintptr_t)c128Memory.characters - 0xD000;
         }
         m->read[n] = read;m->write[n] = write;m->code[n] = code;
@@ -191,7 +192,7 @@ static void _Make128(MAP *m,uint8_t cr) {
         else if (which == 2 && c128Cartridge.external[a >= 0xC000] != NULL) read = (uintptr_t)c128Cartridge.external[a >= 0xC000] - (a & 0xC000);
         else if (which != 3) read = (uintptr_t)unmapped - (a & 0xC000);
         code = read;
-        if (a >= 0xD000 && a < 0xE000 && !(cr & 1)) { read = write = 0;code = (uintptr_t)chipCode - a; }
+        if (a >= 0xD000 && a < 0xE000 && !(cr & 1)) { read = write = 0;code = CHIPCODE(a); }
         if (n == 63) read = write = 0;                                              // $FF00-$FF04
         if (n == 0 && (pagesMoved || _Bank(a,cr) != 0)) read = write = 0;           // Pages 0 and 1 aren't in this bank.
         if (pagesMoved && (n == P0L >> 2 || n == P1L >> 2)) read = write = 0;
@@ -398,11 +399,12 @@ ALWAYS void _WriteBoth(uint16_t a,uint8_t old,uint8_t d,int left) {
  */
 static __attribute__((noinline)) uint8_t _FetchChip(uint16_t a,int cycles) {
     static uint16_t last;
-    if (map->code[a >> 10] + (a & 0xFC00) != (uintptr_t)chipCode) return 0x02;
-    chipCode[(last + 1) & 0x3FF] = chipCode[(last + 2) & 0x3FF] = 0x02;last = a;
+    if (map->code[a >> 10] != CHIPCODE((uintptr_t)a)) return 0x02;
+    chipCode[(last + 1) & 0x1FFF] = chipCode[(last + 2) & 0x1FFF] = 0x02;last = a;
     const uint8_t op = _Read(a,cycles - 1);
-    chipCode[(a + 1) & 0x3FF] = _Read(a + 1,cycles - 2);                            // (Always read, if used or not)
-    if (op == 0x20 || (op & 0x0C) == 0x0C || (op & 0x1D) == 0x19) chipCode[(a + 2) & 0x3FF] = _Read(a + 2,cycles - (op == 0x20 ? 6 : 3));
+    const uint8_t next = _Read(a + 1,cycles - 2);                                   // (Always read, if used or not)
+    if ((op & 0x0F) != 0x08 && (op & 0x0F) != 0x0A && ((op & 0x9F) != 0 || op == 0x20)) chipCode[(a + 1) & 0x1FFF] = next;
+    if (op == 0x20 || (op & 0x0C) == 0x0C || (op & 0x1D) == 0x19) chipCode[(a + 2) & 0x1FFF] = _Read(a + 2,cycles - (op == 0x20 ? 6 : 3));
     return op;
 }
 

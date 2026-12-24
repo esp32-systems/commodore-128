@@ -39,7 +39,7 @@ Everything ticked was on the **PC**. Only Mayhem in Monsterland and Elite have b
 | Uniquest | Game, 80 columns | ✓ |  |  | Played : the city, the forest, status and saving |
 | Casino 128 | Game, 40 columns | ✓ |  |  | Played : roulette, with the ball going round |
 | Baseball Trivia Quiz | Game, 40 columns | ✓ |  |  | The whole quiz, to its score |
-| World at War | Game, 40 columns | ✓ |  |  | Players chosen, then the map with their countries |
+| World at War | Game, 40 columns | ✓ |  |  | Players and joysticks chosen, then colours, and the map with their countries |
 | The Fighter | Game, 40 columns | ✓ |  |  | Played : several rounds of the fight, with both energies going down. Its questions take one key, with no RETURN : a RETURN stops it with ?TYPE MISMATCH ERROR |
 | Rocky Horror Show | Game, 40 columns | ✓ |  |  | Played with random joystick moves : Brad walks outside the house, lightning flashes, and the time counts down |
 | Seeräuber (two copies) | Game, 40 columns | ✓ |  |  | Played : the harbour, and buying a ship |
@@ -59,8 +59,8 @@ Everything ticked was on the **PC**. Only Mayhem in Monsterland and Elite have b
 | Thai Boxing 128 | Game, 40 columns | ✓ |  |  | Played with random joystick moves : the menu, then two boxers fighting, with the referee and the time. Start it with its full name, RUN"THAI BOXING 128" : it makes the next name from what was typed |
 | Trader | Game | ✓ |  |  | Played : the map of the stars, a legal move made, and the next turn. Start it in 80 columns (GRAPHIC 5) |
 | Kiss 128 | Game |  |  |  | Stops in the monitor. The same with 128K. (Marked as a bad copy) |
-| Adventures 128, disk 2 (D81) | Games, 40 and 80 columns | ✓ |  |  | Its menu of 11 games. John Bend takes commands, and Kolumbus starts. The other 9 are not tried yet |
-| Brett-Games 128, disk 13 (D81) | Games, 40 and 80 columns | ✓ |  |  | Its menu of 10 games. Mensch ärgere dich nicht, Monopoly and Solitaire start. The other 7 are not tried yet |
+| Adventures 128, disk 2 (D81) | Games, 40 and 80 columns | ✓ |  |  | Its menu of 11 games. All 11 start. These go on into the game : John Bend, Mystika, Pelon, König Arthus, Graue Möwe, Das gestohlene Wappen, Das Ding. Seewölfe gets to its skill level, Der Tag danach to its introduction. Lost Information wants a password. Kolumbus only started |
+| Brett-Games 128, disk 13 (D81) | Games, 40 and 80 columns | ✓ |  |  | Its menu of 10 games. All 10 start. These go on into the game : Mensch ärgere dich nicht, Monopoly, Solitaire, Telemühle, Delibera, Mankomania, Backgammon. Not past their questions yet : Spiel des Lebens, Texas-Oil, 3D Mühle |
 
 ## C64 tests
 
@@ -103,17 +103,17 @@ Everything ticked was on the **PC**. Only Mayhem in Monsterland and Elite have b
 | Elite 128 v0.8, v0.9 | Game | ✓ |  |  | Title with the ship turning. They start from C64 mode |
 | Elite 128 (en-de) | Game | ✓ |  |  | Its menu, from C64 mode. The game has not been started yet |
 | Bubble Mania | Game | ✓ |  |  | Played with random joystick moves : the player, the water and the score |
-| Alf | Cartridge | ✓ |  |  | Starts |
-| Alphabet Zoo | Cartridge | ✓ |  |  | Starts |
-| Avenger | Cartridge | ✓ |  |  | Starts |
-| Radar Rat Race | Cartridge | ✓ |  |  | Starts |
+| Alf | Cartridge | ✓ |  |  | Started with fire : Alf at the colour cave's machine, moving. Not into the cave yet |
+| Alphabet Zoo | Cartridge | ✓ |  |  | Played with random joystick moves : the maze with its letters, and the time counting down |
+| Avenger | Cartridge | ✓ |  |  | Played with random joystick moves : the invaders come down, shots both ways, a base lost |
+| Radar Rat Race | Cartridge | ✓ |  |  | Played with random joystick moves : the maze and radar scroll, chased by the rats |
 | Last Ninja Remix | Cartridge | ✓ |  |  | Played with random joystick moves : Central Park, on the bandstand, 1,500 points |
-| Pang | Cartridge | ✓ |  |  | Starts |
-| Toki | Cartridge | ✓ |  |  | Starts |
-| Satan | Cartridge | ✓ |  |  | Starts |
+| Pang | Cartridge | ✓ |  |  | Played with random joystick moves : shooting the balloons, which split |
+| Toki | Cartridge | ✓ |  |  | Played with random joystick moves : stage 1, Labyrinth of Caves, lives lost |
+| Satan | Cartridge | ✓ |  |  | Played with random joystick moves : part 1, fighting in the cave |
 | Geo | Cartridge | ✓ |  |  | Starts |
 | Simons' BASIC | Cartridge | ✓ |  |  | Starts |
-| Zaxxon | Cartridge | ✓ |  |  | Asks "Joystick or keyboard". No further yet |
+| Zaxxon | Cartridge | ✓ |  |  | Played with random joystick moves : flying over the fortress walls, ships lost. Its scenery was wrong, as the cartridge must see every read of its ROM, instructions too : put right |
 | Fun Play | Cartridge | ✓ |  |  | Played with random joystick moves : Pro Skateboard Simulator chosen from its menu, and skating. It used to drop to READY : writes to the SID at $D500 changed the cartridge's bank, put right |
 | Action Replay 6 | Cartridge |  |  |  | Only shows READY |
 | Final Cartridge 1 | Cartridge | ✓ |  |  | Starts, to a BASIC screen with 38911 bytes free. The same fault as Fun Play stopped it. Its commands have not been tried yet |
