@@ -1,0 +1,20 @@
+// *******************************************************************************************
+// *******************************************************************************************
+//
+//      Name :      input.h
+//      Purpose :   Keys that aren't the C128's, and the joysticks.
+//      Date :      24th December 2026
+//      Author :    Paul Robson (paul@robsons.org.uk) and claude.ai
+//
+// *******************************************************************************************
+// *******************************************************************************************
+
+#pragma once
+#include <stdint.h>
+#include <stdbool.h>
+
+void INPInitialise(void);
+void INPUpdate(void);                                                               // Call it all the time
+void INPStart(int mode);                                                            // Restart, in a C128START
+int INPGetFirstPort(void);                                                          // The first joystick's : 0 port 1, 1 port 2
+void INPSetFirstPort(int n);

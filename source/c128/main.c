@@ -13,6 +13,8 @@
 //
 //          -c128 -c64 -z80     Start in this mode
 //          -40 -80             The 40/80 key : which screen BASIC starts on
+//          -turbo              The 8502 as fast as it will go
+//          -z80speed <n>       0 as a real C128's, 1 all of 4MHz, 2 turbo
 //          -vic -vdc           Which picture to show
 //          -8 -9 -10 -11 <what>  What is in that drive : a D64, D71 or D81, or a directory, on the storage
 //          -speed <n>          Run at n times the speed, 1-16 ; 0 is flat out
@@ -29,7 +31,8 @@
 #include "vic_module.h"
 #include "control_module.h"
 #include "drives_module.h"
-#include "usb_keycodes.h"
+#include "input.h"
+#include "menu.h"
 #include <string.h>
 #include <stdlib.h>
 #ifdef CPU_DEBUGGER
@@ -44,46 +47,34 @@
 
 extern const uint8_t c128_rom[];
 
-static C128START start = START_C128;
 static int speed = -1,show = -1;
 static const char *disks[DRV_UNITS];
 static uint32_t framesWanted = 0;
 static const char *pictureFile = NULL,*dumpFile = NULL,*typeText = NULL;
-static volatile bool switchWanted = false,resetWanted = false;
 
 static void _Options(void) {
     for (int i = 0;i < COMArgumentCount();i++) {
         const char *option = COMArgument(i),*value = COMArgument(i + 1);
-        if (strcmp(option,"-c128") == 0) start = START_C128;
-        if (strcmp(option,"-c64") == 0) start = START_C64;
-        if (strcmp(option,"-z80") == 0) start = START_Z80;
+        if (strcmp(option,"-c128") == 0) SETSetStart(START_C128);
+        if (strcmp(option,"-c64") == 0) SETSetStart(START_C64);
+        if (strcmp(option,"-z80") == 0) SETSetStart(START_Z80);
         #ifdef CPU_DEBUGGER
         if (strcmp(option,"-debug") == 0) DBGStartStopped();
         #endif
+        if (strcmp(option,"-turbo") == 0) C128SetTurbo(true);
         if (strcmp(option,"-40") == 0) c128Memory.key4080 = false;
         if (strcmp(option,"-80") == 0) { c128Memory.key4080 = true;show = SHOW_VDC; }
         if (strcmp(option,"-vic") == 0) show = SHOW_VIC;
         if (strcmp(option,"-vdc") == 0) show = SHOW_VDC;
         if (value == NULL) continue;
         if (option[0] == '-' && atoi(option + 1) >= 8 && atoi(option + 1) < 8 + DRV_UNITS) disks[atoi(option + 1) - 8] = value;
+        if (strcmp(option,"-z80speed") == 0) C128SetZ80Speed(atoi(value));
         if (strcmp(option,"-speed") == 0) speed = atoi(value);
         if (strcmp(option,"-frames") == 0) framesWanted = atoi(value);
         if (strcmp(option,"-screenshot") == 0) pictureFile = value;
         if (strcmp(option,"-dump") == 0) dumpFile = value;
         if (strcmp(option,"-type") == 0) typeText = value;
     }
-}
-
-/**
- * @brief      A key has gone down or up. The Win key changes which picture is shown, Ctrl-Escape resets.
- */
-static void _KeyChanged(uint8_t code,uint8_t modifiers,bool isDown) {
-    if (!isDown) return;
-    #ifdef CPU_DEBUGGER
-    if (DBGIsStopped()) return;                                                     // They are the debugger's.
-    #endif
-    if (code == KEY_LEFTMETA || code == KEY_RIGHTMETA) switchWanted = true;
-    if (code == KEY_ESC && (modifiers & 0x11)) resetWanted = true;
 }
 
 static bool _SavePicture(void) {
@@ -120,7 +111,7 @@ static void _Information(int line,char *buffer) {
         case 5:     sprintf(buffer,"Page 1 %d:%02X",c128Memory.mmu[10] & 3,c128Memory.mmu[9]);break;
     }
 }
-static void _DebuggerReset(void) { C128Reset(start); }
+static void _DebuggerReset(void) { INPStart(SETGetStart()); }
 #endif
 
 static void _Type(void) {
@@ -138,15 +129,18 @@ int MAINPROGRAM(void) {
     STGInitialise();
     NETInitialise();
     if (!C128Initialise(c128_rom)) { LOG("Not enough memory");return 1; }
-    KBDSetKeyHandler(_KeyChanged);
+    INPInitialise();
+    DRVReset();
+    SETSetVolume(SETGetVolume());
+    SETLoad();
     #ifdef CPU_DEBUGGER
     DBGSetMachine(MEMPeek,_Information,_DebuggerReset);
     DBGSetPages(_ReadPage,C128_BANKS + 1,0);
     DBGSetIdle(CTLUpdate);                                                          // Commands work in it too.
     #endif
     _Options();
-    C128Reset(start);
     for (int i = 0;i < DRV_UNITS;i++) if (disks[i] != NULL) DRVInsert(i,disks[i]);
+    INPStart(SETGetStart());
     if (show >= 0) VIDShow(show);
     if (speed >= 0) C128SetSpeed(speed);
     #ifndef RUNTIME
@@ -158,6 +152,8 @@ int MAINPROGRAM(void) {
         const uint64_t from = COMClockMicroseconds();
         bool enough = false;
         CTLUpdate();
+        if (MENUpdate()) { COMUpdate();continue; }
+        INPUpdate();
         while (C128Update()) {
             enough = framesWanted != 0 && s->frames >= framesWanted;
             if (typeText != NULL && s->frames >= READY_FRAMES) _Type();
@@ -168,8 +164,6 @@ int MAINPROGRAM(void) {
             if (enough || C128GetSpeed() != 0 || COMClockMicroseconds() - from >= FLAT_OUT_US) break;
         }
         if (enough) break;
-        if (switchWanted) { switchWanted = false;VIDShow((VIDShowing() == SHOW_VIC) ? SHOW_VDC : SHOW_VIC); }
-        if (resetWanted) { resetWanted = false;C128Reset(start); }
         COMUpdate();
     }
     if (pictureFile != NULL && !_SavePicture()) return 1;

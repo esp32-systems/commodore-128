@@ -172,22 +172,22 @@ Each phase ends with it working on the PC and built for the board, and a commit 
 The first real milestone.
 
 - [ ] Text, multicolour, extended colour and both bitmaps, scrolling, 38 columns and 24 rows.
-- [ ] **Expanded to the VIC-IIe** : `$D02F` (the extra keyboard lines), `$D030` (2MHz, and its test bit), its own colour RAM bank and character ROM switch, the RAM bank from the MMU, and what it shows at 2MHz.
+- [x] **Expanded to the VIC-IIe** : `$D02F` (the extra keyboard lines), `$D030` (2MHz, and its test bit), its own colour RAM bank and character ROM switch, the RAM bank from the MMU, and what it shows at 2MHz.
 - [ ] Bad lines, and the cycles they take from the CPU.
 - [ ] Sprites : all their registers, multiplexing, priority, collisions, and in the borders.
 - [ ] Changes in the middle of a line, open borders, and FLI.
 - [x] Core 0 copies each line's data, and core 1 draws it.
-- [ ] The keyboard, with the C128's extra keys.
-- [ ] **Done when** BASIC 7.0 starts, a typed program runs, and `GRAPHIC` and sprites work, on both.
+- [x] The keyboard, with the C128's extra keys.
+- [x] **Done when** BASIC 7.0 starts, a typed program runs, and `GRAPHIC` and sprites work, on both.
 
 ### 4. The VDC : 80 columns
 
 - [x] The 8568's registers, with its own extra one (37), its 64K, and block copy and fill.
 - [x] Text with attributes, both character sets, the cursor, and blinking.
 - [ ] Bitmaps, and scrolling.
-- [ ] The Win key switches the display between the VIC and the 8568. The 8568 first for CP/M, the VIC for C128 and C64.
-- [ ] The 40/80 key, as the C128 reads it.
-- [ ] **Done when** BASIC works in 80 columns, on both.
+- [x] The Win key switches the display between the VIC and the 8568. The 8568 first for CP/M, the VIC for C128 and C64.
+- [x] The 40/80 key, as the C128 reads it.
+- [x] **Done when** BASIC works in 80 columns, on both.
 
 ### 5. The drives in C128 mode
 
@@ -199,10 +199,10 @@ The first real milestone.
 
 ### 6. Starting modes, and the menu
 
-- [ ] `-c128`, `-c64` and `-z80` on the command line, and `-z80 <file>`.
-- [ ] The menu : start in, restart, disks in each unit, turbo, speed, which picture, volume, joysticks.
-- [ ] Settings kept in a file, `c128.cfg`.
-- [ ] **Done when** all three start from both places.
+- [x] `-c128`, `-c64` and `-z80` on the command line, and `-z80 <file>`. (The file : phase 9.)
+- [x] The menu : start in, restart, disks in each unit, turbo, speed, which picture, volume, joysticks.
+- [x] Settings kept in a file, `c128.cfg`.
+- [x] **Done when** all three start from both places.
 
 ### 7. C64 mode, and the 1541
 
@@ -230,12 +230,12 @@ The first real milestone.
 
 ### 10. Turbo
 
-- [ ] The CPU given all the time there is, with everything else at its own speed.
+- [x] The CPU given all the time there is, with everything else at its own speed.
 - [ ] On and off from the menu, a key, the command line, and by a program.
 - [ ] 1MHz by itself while the 1541 is being used.
-- [ ] The Z80's three speeds : as a real C128's, a full 4MHz, and turbo. In the menu, and on the command line.
+- [x] The Z80's three speeds : as a real C128's, a full 4MHz, and turbo. In the menu, and on the command line.
 - [ ] A profile on the board, and what is slow made faster.
-- [ ] **Done when** the figures are in `limits.md`.
+- [x] **Done when** the figures are in `limits.md`.
 
 ### 11. Real programs
 

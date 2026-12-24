@@ -19,6 +19,7 @@
 #define C128_LINES      (312)
 #define C128_FRAME      (C128_LINE * C128_LINES)
 #define C128_MAX_SPEED  (16)
+#define TURBO_REGISTER  (0xD7F0)                                                    // "TU", then bit 0 is turbo, on or off
 #define C128_ROM_SIZE   (90112)                                                     // What getroms.py makes
 
 typedef enum { START_C128,START_C64,START_Z80 } C128START;
@@ -31,6 +32,13 @@ void C128Reset(C128START start);
 void C128RunFrame(bool draw);
 int64_t C128Clock(void);                                                            // Cycles of the 1MHz clock, since the start
 void C128PressNMI(void);
+void C128SetTurbo(bool on);                                                         // The 8502's
+bool C128GetTurbo(void);
+enum { Z80_REAL,Z80_4MHZ,Z80_TURBO };                                               // It has half a real C128's time
+void C128SetZ80Speed(int n);
+int C128GetZ80Speed(void);
+bool C128IsTurbo(void);                                                             // The CPU that is running is in turbo
+void C128AdjustTurbo(int taken,int most);
 uint8_t C128ReadIO(uint16_t a);                                                     // For the debugger and control.py
 void C128WriteIO(uint16_t a,uint8_t d);
 

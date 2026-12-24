@@ -46,3 +46,17 @@ What this can be expected to be like. **None of it is from this emulator.**
 - The board's results are the same as the PC's : sums of all 256K, after the same cycles.
 - The 8502 is 36K, in internal RAM. The Z80 is 95K, too big for that, so it runs from flash.
 - Code in a moved page 0 or 1 isn't found where it was moved to. Only data is.
+
+## The whole machine, on the board
+
+Measured by `control.py cores` on 24th December 2026, with every frame at the right speed (50.1 a second).
+
+| | The CPU | Core 0 | Core 1 |
+| --- | --- | --- | --- |
+| BASIC waiting, 40 columns | 1MHz | 15% | 4% |
+| CP/M, 80 columns | 2MHz (a real Z80's share) | 16% | 15% |
+| 8502 in turbo, BASIC, 80 columns | **17.7MHz** | 87% | 11% |
+| Z80 in turbo, CP/M starting | **32.5MHz** | 87% | |
+
+- Turbo leaves 12% of each frame for USB, the control link and so on.
+- In turbo the VIC doesn't stop the CPU at bad lines or for sprites. Programs that count cycles don't work in it.

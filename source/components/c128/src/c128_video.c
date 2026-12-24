@@ -232,7 +232,7 @@ void KEEPINRAM(VIDEndLine)(int line) {
 }
 
 void VIDEndFrame(void) {
-    if (drawing && showing == SHOW_VDC) {
+    if (drawing && showing == SHOW_VDC && VIDReady()) {
         static VICLINE l;
         l.line = VDC_JOB;l.changes = 0;
         memcpy(l.reg,vdc.reg,sizeof(vdc.reg));memcpy(l.matrix,&vdc.frames,4);

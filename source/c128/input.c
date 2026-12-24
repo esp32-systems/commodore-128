@@ -1,0 +1,73 @@
+// *******************************************************************************************
+// *******************************************************************************************
+//
+//      Name :      input.c
+//      Purpose :   Keys that aren't the C128's, and the joysticks.
+//      Date :      24th December 2026
+//      Author :    Paul Robson (paul@robsons.org.uk) and claude.ai
+//
+// *******************************************************************************************
+// *******************************************************************************************
+//
+//      Win             The VIC's picture, or the 8568's
+//      Print Screen    The menu (Ctrl-Alt-Print Screen is the C128's Alt with it, so isn't used)
+//      Ctrl-Escape     Restart
+//      Ctrl-F12        Turbo, on or off
+//
+
+#include <string.h>
+#include "c128.h"
+#include "c128_machine.h"
+#include "drives_module.h"
+#include "usb_keycodes.h"
+#include "input.h"
+#include "menu.h"
+#ifdef CPU_DEBUGGER
+#include "cpu_debugger.h"
+#endif
+
+static volatile bool switchWanted = false,resetWanted = false,turboWanted = false;
+static int firstPort = 1;
+
+int INPGetFirstPort(void) { return firstPort; }
+void INPSetFirstPort(int n) { firstPort = n & 1; }
+
+/**
+ * @brief      A key has gone down or up. (This is in the keyboard's task.)
+ */
+static void _KeyChanged(uint8_t code,uint8_t modifiers,bool isDown) {
+    if (!isDown || MENKey(code)) return;
+    #ifdef CPU_DEBUGGER
+    if (DBGIsStopped()) return;                                                     // They are the debugger's.
+    #endif
+    const bool ctrl = (modifiers & 0x11) != 0;
+    if (code == KEY_LEFTMETA || code == KEY_RIGHTMETA) switchWanted = true;
+    if (code == KEY_ESC && ctrl) resetWanted = true;
+    if (code == KEY_F12 && ctrl) turboWanted = true;
+}
+
+void INPInitialise(void) { KBDSetKeyHandler(_KeyChanged); }
+
+/**
+ * @brief      Restart. For CP/M, if drive 8 has no disk in it, it is given one from the storage.
+ */
+void INPStart(int mode) {
+    if (mode == START_Z80 && DRVWhere(0)[strlen(DRVWhere(0)) - 1] == '/') {
+        static const char *names[] = { "/c128/cpm.d64","/c128/cpm.system.622-3282252.d64","/c128/cpm.system.6228151676.d64" };
+        for (unsigned i = 0;i < sizeof(names) / sizeof(names[0]) && !DRVInsert(0,names[i]);i++) { }
+    }
+    C128Reset((C128START)mode);
+}
+
+static uint8_t _Pad(int n) {
+    const HIDGAMEPAD *p = HIDReadGamepad(n);
+    if (p == NULL || !p->connected) return 0xFF;
+    return ~((p->dy < 0 ? 1 : 0) | (p->dy > 0 ? 2 : 0) | (p->dx < 0 ? 4 : 0) | (p->dx > 0 ? 8 : 0) | ((p->a || p->b || p->x || p->y) ? 16 : 0));
+}
+
+void INPUpdate(void) {
+    KEYSetJoystick(firstPort,_Pad(0));KEYSetJoystick(!firstPort,_Pad(1));
+    if (switchWanted) { switchWanted = false;VIDShow((VIDShowing() == SHOW_VIC) ? SHOW_VDC : SHOW_VIC); }
+    if (turboWanted) { turboWanted = false;C128SetTurbo(!C128GetTurbo()); }
+    if (resetWanted) { resetWanted = false;INPStart(SETGetStart()); }
+}

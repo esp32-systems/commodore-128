@@ -40,6 +40,7 @@
 //      NMI                         Press RESTORE
 //      RESET <mode>                0 C128, 1 C64, 2 Z80
 //      SHOW [0|1]                  OK <n> : 0 the VIC's picture, 1 the 8568's
+//      TURBO [<8502>] [<Z80>]      OK <n> <n> : the 8502's 0 or 1, the Z80's 0 real, 1 4MHz, 2 turbo
 //      TYPE <text>                 Type it, as the C128 has its keys
 //      DISK <unit> [<name>]        OK <name> : what is in a drive (8 to B) : an image, or a directory
 //      PAUSE, RESUME               Stop and start the C128
@@ -386,6 +387,13 @@ static void _Show(void) {
     _Reply("OK");_AddText(" %X",VIDShowing());
 }
 
+static void _Turbo(void) {
+    uint32_t n;
+    if (_Number(1,&n)) C128SetTurbo(n != 0);
+    if (_Number(2,&n)) C128SetZ80Speed(n);
+    _Reply("OK");_AddText(" %X",C128GetTurbo());_AddText(" %X",C128GetZ80Speed());
+}
+
 static void _Type(void) {
     int count = _Bytes(1,data,MAX_DATA - 1);
     if (count < 0) { _Error("arguments",0);return; }
@@ -516,6 +524,7 @@ static void _Execute(void) {
     else if (strcmp(word,"BPOKE") == 0) _BankPoke();
     else if (strcmp(word,"IO") == 0) _IO();
     else if (strcmp(word,"SHOW") == 0) _Show();
+    else if (strcmp(word,"TURBO") == 0) _Turbo();
     else if (strcmp(word,"TYPE") == 0) _Type();
     else if (strcmp(word,"NMI") == 0) { C128PressNMI();_Reply("OK"); }
     else if (strcmp(word,"RESET") == 0) _Reset();

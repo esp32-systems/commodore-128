@@ -244,6 +244,8 @@ KEYS = { "return":0x28,"enter":0x28,"esc":0x29,"backspace":0x2A,"tab":0x2B,"spac
          "[":0x2F,"]":0x30,"\\":0x31,";":0x33,"'":0x34,"`":0x35,",":0x36,".":0x37,"/":0x38,"caps":0x39,
          "print":0x46,"scroll":0x47,"pause":0x48,"insert":0x49,"home":0x4A,"pageup":0x4B,"delete":0x4C,
          "end":0x4D,"pagedown":0x4E,"right":0x4F,"left":0x50,"down":0x51,"up":0x52,"0":0x27 }
+KEYS.update({ "kp{0}".format(i):0x59 + (i + 9) % 10 for i in range(10) })
+KEYS.update({ "win":0xE3 })
 KEYS.update({ chr(97 + i):4 + i for i in range(26) })
 KEYS.update({ chr(49 + i):0x1E + i for i in range(9) })
 KEYS.update({ "f{0}".format(i + 1):0x3A + i for i in range(12) })
@@ -466,6 +468,7 @@ def Main():
 
   reset [c128 | c64 | z80]      reset, and start in a mode (default c128)
   show [vic | vdc]              which picture is shown
+  turbo [n] [z]                 the 8502's (0 or 1) and the Z80's (0 real, 1 4MHz, 2 turbo)
   disk [unit] [name]            what is in the drives, or change it : an image, or a directory
   pause / resume                stop and start it
   run <frames>                  run that many frames, then pause
@@ -552,6 +555,10 @@ def Run(link,words,args):
     elif command == "show":
         Need(words,0,1,"show [vic | vdc]")
         print("vdc" if link.Command("SHOW",*[ "1" if w == "vdc" else "0" for w in words ]) == "1" else "vic")
+    elif command == "turbo":
+        Need(words,0,2,"turbo [0|1] [Z80's : 0|1|2]")
+        cpu,z = link.Command("TURBO",*words).split()
+        print("8502 : {0}, Z80 : {1}".format("turbo" if cpu == "1" else "real",("real","4MHz","turbo")[int(z)]))
     elif command == "disk":
         Need(words,0,2,"disk [unit] [image or directory]")
         for unit in [ int(words[0]) ] if words else range(8,12):

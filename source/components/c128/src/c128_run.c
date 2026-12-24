@@ -17,6 +17,7 @@
 #endif
 
 #define SEEN_US         (16000)                                                     // Faster than real : drawn this often,
+#define TURBO_PERCENT   (88)                                                        // Of a frame, for turbo. The rest is USB and so on
 #define LATE_US         (40000)                                                     // and when late, this often
 
 static int speed = 1;
@@ -56,7 +57,7 @@ bool C128Update(void) {
         draw = now - due < frameTime || now - lastDrawn >= LATE_US;
     }
     if (speed != 1) draw = now - lastDrawn >= SEEN_US;
-    if (!VIDReady()) draw = false;                                                  // The machine never waits for the picture.
+    if (VIDShowing() == SHOW_VIC && !VIDReady()) draw = false;                      // The machine never waits for the picture.
     if (drawNext) { drawNext = false;draw = true; }
     #ifdef CPU_DEBUGGER
     static bool wasShowing = false;                                                 // Don't draw over its screen.
@@ -67,7 +68,9 @@ bool C128Update(void) {
     if (draw) { lastDrawn = now;statistics.drawn++; }
     C128RunFrame(draw);
     framesSince++;statistics.frames++;
-    statistics.busy += COMClockMicroseconds() - now;
+    const int taken = COMClockMicroseconds() - now;
+    statistics.busy += taken;
+    if (speed != 0) C128AdjustTurbo(taken,C128_FRAME * 1000000ULL / C128_CLOCK / speed * TURBO_PERCENT / 100);
     if (framesLeft != 0) framesLeft--;
     return true;
 }

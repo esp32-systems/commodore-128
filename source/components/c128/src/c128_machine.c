@@ -30,8 +30,14 @@
 #define FETCHED_AT      (54)
 #define SPRITES_AT      (55)
 
+#define TURBO_LEAST     (4)                                                         // CPU cycles in each of the 1MHz clock
+#define TURBO_MOST      (64)
+
 static int64_t clock = 0,lineStart = 0;
 static int rate = 1,over = 0;                                                       // over : CPU cycles done past clock
+static int turboRate = TURBO_LEAST;                                                  // What there is time for
+static bool turbo = false;
+static int z80Speed = Z80_REAL;
 static int budget = 0;                                                              // Of this run of the 8502
 static bool running = false;
 static uint8_t sid[32];
@@ -41,6 +47,36 @@ static int irqs = 0;
 #define IRQ_CIA         (2)
 
 int64_t C128Clock(void) { return clock; }
+
+/**
+ * @return     The cycles the CPU that is running does, in each of the 1MHz clock.
+ */
+static inline __attribute__((always_inline)) int _Rate(void) {
+    if (c128Memory.isZ80) return (z80Speed == Z80_TURBO) ? turboRate : (z80Speed == Z80_4MHZ) ? 4 : 2;
+    return turbo ? turboRate : (vic.reg[0x30] & 1) ? 2 : 1;
+}
+
+/**
+ * @brief      Turbo : only the CPU is faster, and it has all the time there is. Everything else is as it was.
+ */
+void C128SetTurbo(bool on) { turbo = on; }
+bool C128GetTurbo(void) { return turbo; }
+void C128SetZ80Speed(int n) { z80Speed = (n < Z80_REAL || n > Z80_TURBO) ? Z80_REAL : n; }
+int C128GetZ80Speed(void) { return z80Speed; }
+bool C128IsTurbo(void) { return c128Memory.isZ80 ? z80Speed == Z80_TURBO : turbo; }
+
+/**
+ * @brief      After a frame : change turbo's speed for what is left of the time.
+ *
+ * @param[in]  taken  Microseconds the frame took, and
+ * @param[in]  most   what it can take
+ */
+void C128AdjustTurbo(int taken,int most) {
+    if (!C128IsTurbo() || taken <= 0) return;
+    int better = turboRate * most / taken;
+    if (better > turboRate + 1) better = turboRate + 1;                             // Slowly up, but straight down.
+    turboRate = (better < TURBO_LEAST) ? TURBO_LEAST : (better > TURBO_MOST) ? TURBO_MOST : better;
+}
 
 /**
  * @brief      Have the CPU stop after this instruction, as what it was going to run up to has changed.
@@ -88,7 +124,7 @@ static void _Changed(void) {
         vic.characters = (port & 4) ? NULL : c128Memory.characters + 0x1000;
         vic.colour = c128Memory.colour + ((port & 2) ? 0 : 0x400);
     }
-    const int now = (vic.reg[0x30] & 1) ? 2 : c128Memory.isZ80 ? 2 : 1;
+    const int now = _Rate();
     if (now != rate && !running) { rate = now;over = 0; }
     _Stop();
 }
@@ -133,6 +169,7 @@ static uint8_t KEEPINRAM(_ReadChip)(uint16_t a,int left) {
         case 12:    return CIARead(&cia1,a,_Now(left));
         case 13:    return CIARead(&cia2,a,_Now(left));
     }
+    if (a >= TURBO_REGISTER && a < TURBO_REGISTER + 3) return (a == TURBO_REGISTER + 2) ? turbo : "TU"[a - TURBO_REGISTER];
     return 0xFF;
 }
 
@@ -146,6 +183,8 @@ static void KEEPINRAM(_WriteChip)(uint16_t a,uint8_t d,int left) {
         case 5:     if (!c128Memory.is64) MEMWriteMMU(a & 0xFF,d);
                     break;
         case 6:     VDCWrite(a,d);break;
+        case 7:     if (a == TURBO_REGISTER + 2) { turbo = d & 1;_Stop(); }
+                    break;
         case 8: case 9: case 10: case 11:
             *_Colour(a) = d & 15;break;
         case 12:    CIAWrite(&cia1,a,d,_Now(left));_Stop();break;
@@ -183,7 +222,7 @@ static void KEEPINRAM(_RunTo)(int64_t to) {
         C128GetStatistics()->cycles += used;
         const int total = over + used;
         if (rate == 1) { clock += total; } else { clock += total / rate;over = total % rate; }
-        const int now = (c128Memory.isZ80 || (vic.reg[0x30] & 1)) ? 2 : 1;
+        const int now = _Rate();
         if (now != rate) { rate = now;over = 0; }
         CIARun(clock);
     }
@@ -204,9 +243,10 @@ void KEEPINRAM(C128RunFrame)(bool draw) {
         VICStartLine(line);
         vdc.vertical = line >= 251 || line < 51;
         _RunTo(lineStart + FETCH_AT);
-        if (VICFetch() && clock < lineStart + FETCHED_AT) { clock = lineStart + FETCHED_AT;over = 0; }
+        if (VICFetch() && !C128IsTurbo() && clock < lineStart + FETCHED_AT) { clock = lineStart + FETCHED_AT;over = 0; }
         _RunTo(lineStart + SPRITES_AT);
-        clock += VICEndLine();
+        const int stolen = VICEndLine();
+        if (!C128IsTurbo()) clock += stolen;
         _RunTo(lineStart + C128_LINE);
         VIDEndLine(line);
         lineStart += C128_LINE;
@@ -217,6 +257,7 @@ void KEEPINRAM(C128RunFrame)(bool draw) {
 }
 
 void C128Reset(C128START start) {
+    if (start == START_Z80) c128Memory.key4080 = true;                              // CP/M is for 80 columns.
     irqs = 0;over = 0;
     memset(sid,0,sizeof(sid));
     CIAReset(&cia1);CIAReset(&cia2);
@@ -228,7 +269,7 @@ void C128Reset(C128START start) {
     #ifdef CPU_DEBUGGER
     DBGAfterReset();
     #endif
-    VIDShow((start == START_Z80) ? SHOW_VDC : SHOW_VIC);
+    VIDShow((start != START_C64 && c128Memory.key4080) ? SHOW_VDC : SHOW_VIC);
 }
 
 /**
