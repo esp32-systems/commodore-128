@@ -1,0 +1,56 @@
+// *******************************************************************************************
+// *******************************************************************************************
+//
+//      Name :      c128_memory.h
+//      Purpose :   The C128's memory : RAM, ROMs, the 8722 MMU, and the two CPUs in it.
+//      Date :      24th December 2026
+//      Author :    Paul Robson (paul@robsons.org.uk) and claude.ai
+//
+// *******************************************************************************************
+// *******************************************************************************************
+
+#pragma once
+#include <stdint.h>
+#include <stdbool.h>
+#include "cpu6502.h"
+
+#define C128_BANKS      (4)                                                         // Of 64K. A real one has 2
+
+typedef struct {
+    uint8_t *ram[C128_BANKS];
+    uint8_t *basicLow,*basicHigh,*kernal;                                           // 16K each
+    uint8_t *characters;                                                            // 8K : the C64's, then the C128's
+    uint8_t *basic64,*kernal64;                                                     // 8K each
+    uint8_t *colour;                                                                // 2 banks of 1K
+    uint8_t mmu[12];                                                                // As written, $D500-$D50B
+    uint8_t p0High,p1High;                                                          // Kept until the low one is written
+    uint8_t portData,portDirection;                                                 // $0001, $0000
+    bool is64;                                                                      // C64 mode
+    bool isZ80;                                                                     // The Z80 is the one running
+    bool key4080,caps;                                                              // Those keys, down
+} C128MEMORY;
+
+extern C128MEMORY c128Memory;
+extern M65STATE cpu8502;
+
+//
+//      The chips, which the machine gives. left is the cycles left after this instruction (m65_execute.h).
+//
+typedef struct {
+    uint8_t (*read)(uint16_t a,int left);
+    void (*write)(uint16_t a,uint8_t d,int left);
+    void (*changed)(void);                                                          // The mode, the CPU, the VIC's bank or port
+} C128CHIPS;
+
+bool MEMInitialise(const C128CHIPS *chips);                                         // false if there isn't the memory
+void MEMReset(void);
+uint8_t MEMReadMMU(int reg);
+void MEMWriteMMU(int reg,uint8_t d);
+void MEMSet64(void);                                                                // Into C64 mode
+void MEMChanged(void);                                                              // Work out the map again
+uint8_t MEMPort(void);                                                              // What $0001 puts out
+uint8_t MEMPeek(uint16_t a);                                                        // As the 8502 sees it, but not the chips
+void MEMPoke(uint16_t a,uint8_t d);
+
+void CPUReset8502(void);
+int CPUExecute8502(int cycles);
