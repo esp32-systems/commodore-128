@@ -88,3 +88,12 @@ Measured by `control.py cores` on 24th December 2026, with every frame at the ri
 - Voice 3, read by a program, doesn't have its sync or ring modulation from voice 2.
 - The filter is a usual 6581's. They were all different.
 - Sound is about 36ms behind the picture.
+
+## The 8568
+
+`source/tests/timing/pictures80.py` compares its picture with VICE's `x128` : 29 of 30 are the same, pixel for pixel. The
+other has 4 pixels at the right edge of a scrolled bitmap that VICE fills and this leaves as background.
+
+- The picture is drawn once a frame, so changes in the middle of one aren't seen.
+- It is always in the middle of the display, wherever the timing registers would put it.
+- It is always ready. A real one makes the program wait.

@@ -30,7 +30,11 @@ void VDCReset(void);
 uint8_t VDCRead(int reg);                                                           // 0 status, 1 the register
 void VDCWrite(int reg,uint8_t d);
 
+#define VDC_MASK(r)     (((r)[28] & 0x10) ? 0xFFFF : 0x3FFF)                          // It can be told that it has 16K.
+
 typedef struct { uint8_t reg[38];uint32_t frames; } VDCVIEW;                        // What a picture is drawn from, and the RAM
 extern const uint32_t vdcColours[16];
 int VDCLines(const VDCVIEW *v);
-void VDCDrawLine(const VDCVIEW *v,int line,uint8_t *bits,uint8_t *colours);
+bool VDCIsPlain(const VDCVIEW *v);                                                  // Characters are 8 wide, and not scrolled across
+void VDCDrawLine(const VDCVIEW *v,int line,uint8_t *bits,uint8_t *colours);         // If so, 80 of each. If not, 320 bytes :
+void VDCDrawPixels(const VDCVIEW *v,int line,uint8_t *pairs);                       // two pixels in each, left in the high half

@@ -31,13 +31,14 @@
 #include "esp_heap_caps.h"
 #endif
 
+#define SEEN_VDC        (320)
 #define LEFT            ((DSP_WIDTH - VIC_WIDTH * 3) / 2 * DSP_BYTES_PER_PIXEL)
 
 static C128SHOW showing = SHOW_VIC;
 static bool drawing = false;
 static volatile bool redraw = true;                                                 // The next frame, all of it
 static VICLINE *seen;                                                               // The last frame's
-static uint8_t *seenVDC;                                                            // and the 8568's : 160 bytes a line
+static uint8_t *seenVDC;                                                            // and the 8568's : up to SEEN_VDC bytes a line
 static bool *sideOpen;                                                              // The side border is off after a line
 
 static void *_Allocate(int size,bool internal) {
@@ -83,12 +84,14 @@ static void KEEPINRAM(_Do)(const VICLINE *l) {
  */
 static void KEEPINRAM(_DoVDC)(const VDCVIEW *v) {
     static int lastLines = 0,lastBorder = -1;
-    static uint8_t line[160];
+    static uint8_t line[SEEN_VDC];
+    static bool wasPlain = true;
     int lines = VDCLines(v);
     if (lines > DSP_HEIGHT) lines = DSP_HEIGHT;
     const int high = (lines <= DSP_HEIGHT / 3) ? 3 : (lines <= DSP_HEIGHT / 2) ? 2 : 1;
     const int top = (DSP_HEIGHT - lines * high) / 2,border = v->reg[26] & 15;
-    const bool all = redraw || lines != lastLines;
+    const bool plain = VDCIsPlain(v),all = redraw || lines != lastLines || plain != wasPlain;
+    const int size = plain ? 160 : 320;
     if (all || border != lastBorder) {
         for (int y = 0;y < DSP_HEIGHT;y++) {
             if (y == top) y += lines * high;
@@ -99,15 +102,19 @@ static void KEEPINRAM(_DoVDC)(const VDCVIEW *v) {
             DSPRowOutput((uint8_t *)to,0,DSP_STRIDE,y,1);
         }
     }
-    redraw = false;lastLines = lines;lastBorder = border;
+    wasPlain = plain;redraw = false;lastLines = lines;lastBorder = border;
     for (int y = 0;y < lines;y++) {
-        VDCDrawLine(v,y,line,line + 80);
-        if (!all && memcmp(seenVDC + y * 160,line,160) == 0) continue;
-        memcpy(seenVDC + y * 160,line,160);
+        if (plain) VDCDrawLine(v,y,line,line + 80); else VDCDrawPixels(v,y,line);
+        if (!all && memcmp(seenVDC + y * SEEN_VDC,line,size) == 0) continue;
+        memcpy(seenVDC + y * SEEN_VDC,line,size);
         uint8_t *buffer = DSPRowBuffer();
         uint32_t *to = (uint32_t *)buffer,pairs[4][3];
         int made = -1;
-        for (int i = 0;i < 80;i++) {
+        if (!plain) for (int i = 0;i < 320;i++,to += 3) {
+            const uint32_t a = vdcColours[line[i] >> 4],b = vdcColours[line[i] & 15];
+            to[0] = a | (a << 24);to[1] = (a >> 8) | (b << 16);to[2] = (b >> 16) | (b << 8);
+        }
+        else for (int i = 0;i < 80;i++) {
             const int c = line[80 + i];
             if (c != made) {                                                        // Two pixels, as 4 : 3 words
                 made = c;
@@ -207,7 +214,7 @@ static bool _QueueInitialise(void) {
 
 bool VIDInitialise(void) {
     seen = _Allocate(VIC_HEIGHT * sizeof(VICLINE),false);sideOpen = _Allocate(VIC_HEIGHT * sizeof(bool),true);
-    seenVDC = _Allocate(DSP_HEIGHT * 160,false);
+    seenVDC = _Allocate(DSP_HEIGHT * SEEN_VDC,false);
     return seenVDC != NULL && seen != NULL && sideOpen != NULL && _QueueInitialise();
 }
 

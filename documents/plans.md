@@ -184,7 +184,7 @@ The first real milestone.
 
 - [x] The 8568's registers, with its own extra one (37), its 64K, and block copy and fill.
 - [x] Text with attributes, both character sets, the cursor, and blinking.
-- [ ] Bitmaps, and scrolling.
+- [x] Bitmaps, scrolling, characters of other widths, and double width. (`tests/timing/pictures80.py` : 29 of 30 pictures the same as VICE's.)
 - [x] The Win key switches the display between the VIC and the 8568. The 8568 first for CP/M, the VIC for C128 and C64.
 - [x] The 40/80 key, as the C128 reads it.
 - [x] **Done when** BASIC works in 80 columns, on both.
@@ -213,7 +213,7 @@ The first real milestone.
 - [x] The serial bus, and the two clocks kept in step.
 - [x] It runs on core 1, and sleeps when it isn't used.
 - [x] Changing disks, for games on more than one.
-- [ ] **Done when** `LOAD"$",8` and `LOAD"*",8,1` work with nothing caught, and Mayhem in Monsterland, whose fast loader stops `c65-emulator`, starts.
+- [x] **Done when** `LOAD"$",8` and `LOAD"*",8,1` work with nothing caught, and Mayhem in Monsterland, whose fast loader stops `c65-emulator`, starts.
 
 ### 8. Sound
 
@@ -225,7 +225,7 @@ The first real milestone.
 
 ### 9. The Z80, and CP/M
 
-- [ ] `-z80 <file>` runs a program, with ZEXDOC as one.
+- [x] `-z80 <file>` runs a program, with ZEXDOC as one.
 - [ ] CP/M starts from a D64 and a D71.
 - [ ] CP/M in 80 columns, with the keyboard, reading and writing.
 

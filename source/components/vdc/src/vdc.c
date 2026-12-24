@@ -23,6 +23,7 @@ VDC vdc;
 
 #define R               (vdc.reg)
 #define WORD(n)         ((R[n] << 8) | R[(n) + 1])
+#define MASK            VDC_MASK(R)
 
 static const uint8_t unused[38] = {                                                 // Bits that read as 1
     0,0,0,0,0,0xE0,0,0,0xFC,0xE0,0x80,0xE0,0,0,0,0,0,0,0,0,0,0,0,0xE0,0,0,0,0,0x0F,0xE0,0,0,0,0,0,0,0xF0,0x3F };
@@ -45,7 +46,7 @@ uint8_t VDCRead(int reg) {
     if ((reg & 1) == 0) return 0x80 | (vdc.vertical ? 0x20 : 0) | VERSION;
     const int n = vdc.selected;
     if (n > 37) return 0xFF;
-    if (n == 31) { const uint8_t d = vdc.ram[WORD(18)];_Step(18);return d; }
+    if (n == 31) { const uint8_t d = vdc.ram[WORD(18) & MASK];_Step(18);return d; }
     return R[n] | unused[n];
 }
 
@@ -57,9 +58,9 @@ static void _Block(void) {
     int to = WORD(18);
     if (R[24] & 0x80) {
         int from = WORD(32);
-        for (int i = 0;i < count;i++) vdc.ram[(to + i) & 0xFFFF] = R[31] = vdc.ram[(from + i) & 0xFFFF];
+        for (int i = 0;i < count;i++) vdc.ram[(to + i) & MASK] = R[31] = vdc.ram[(from + i) & MASK];
         from += count;R[32] = from >> 8;R[33] = from;
-    } else for (int i = 0;i < count;i++) vdc.ram[(to + i) & 0xFFFF] = R[31];
+    } else for (int i = 0;i < count;i++) vdc.ram[(to + i) & MASK] = R[31];
     to += count;R[18] = to >> 8;R[19] = to;
 }
 
@@ -68,6 +69,6 @@ void VDCWrite(int reg,uint8_t d) {
     const int n = vdc.selected;
     if (n > 37 || n == 16 || n == 17) return;
     R[n] = d;
-    if (n == 31) { vdc.ram[WORD(18)] = d;_Step(18); }
+    if (n == 31) { vdc.ram[WORD(18) & MASK] = d;_Step(18); }
     if (n == 30) _Block();
 }
