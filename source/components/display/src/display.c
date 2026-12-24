@@ -260,7 +260,7 @@ bool DSPGetSync(uint64_t *at,uint32_t *period) {
     if (when == 0) return false;
     const uint64_t now = esp_timer_get_time();
     *at = now - (uint32_t)((uint32_t)now - when);
-    *period = (refresh == 50) ? 2128 * 750 / 80 : LT8912B_1280X720_HTOTAL * 741 / 80;
+    *period = (refresh == 50) ? 2112 * 756 / 80 : LT8912B_1280X720_HTOTAL * 741 / 80;
     return true;
 }
 
