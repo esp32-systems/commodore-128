@@ -79,6 +79,8 @@ Measured by `control.py cores` on 24th December 2026, with every frame at the ri
 
 - C128 mode catches the KERNAL's serial routines. A program with its own fast loader doesn't work there. In C64 mode there
   is a real 1541 for a D64 or G64 in drive 8, and they do.
+- When the KERNAL's routines are caught, its ROM reads differently in 8 places, so a program that adds it up says that it is bad. The
+  C64 Diagnostic does, unless there is a D64 or G64 in drive 8.
 - C128 mode : no relative files. The 1571's burst commands work, but not for MFM disks. `M-R` only answers enough to look like a 1571. `B-A` and `B-F` do
   nothing.
 - A real 1541 is as slow as it was : about 400 bytes a second. The menu can turn it off.

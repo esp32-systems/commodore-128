@@ -309,7 +309,7 @@ In the order they will be done.
 - [x] Scrolling judders on the board (the owner, Mayhem) : its display can be 50Hz, in step with the C128. "Display" in the menu.
 - [x] Mayhem still juddered, on the PC too : the VIC's interrupt came 3 cycles early against its line number, so the picture jumped 8 pixels on some frames.
 - [ ] **The owner** : does the monitor show 50Hz, and is Mayhem smooth then ? (It goes back to 60Hz by itself if not.)
-- [ ] The C64 Diagnostic says BAD for the KERNAL ROM and interrupt.
+- [x] The C64 Diagnostic says BAD for the KERNAL ROM and interrupt. (Interrupt : VICE says so too, without the test's plugs. KERNAL : only when drive 8 isn't a 1541, as its serial routines are then caught. It is OK with a D64 there.)
 - [x] Elite : the 1541 and the C64 saw each other's changes a cycle too soon, so its loader got wrong bytes. All its bytes are right now.
 - [x] Games that stop : Skate or Die (a second copy), Test Drive, Katakis and Turrican all play.
 - [x] Games the test didn't start properly : The Last Ninja, Turrican II, California Games, Uridium, Wizball, Impossible Mission, Mayhem, Armalyte, Creatures 1 and 2 all play.
