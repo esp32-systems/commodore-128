@@ -46,7 +46,9 @@
 #define AHEAD           (400)                                                       // The most the drive is, in cycles
 #define LONGEST         (64)                                                        // It runs for, before it looks round
 #define SLEEP_AFTER     (2000000)                                                   // Cycles with nothing to do
-#define CHANGE_TIME     (400000)                                                    // A disk being changed covers the light
+#define CHANGE_TIME     (350000)                                                    // A disk being changed covers the light, twice : as
+                                                                                    // one comes out, and as the next goes in. Some
+                                                                                    // demos count both (Coma Light 13).
 
 #define DRIVE_CLOCK     (1)
 #define DRIVE_DATA      (2)
@@ -84,8 +86,12 @@ static int markCount,mark;                                                      
 static uint64_t byteTime;                                                           // When that is, in quarters of a cycle
 static uint64_t chipTime = 0;                                                       // When a 6522's timer may next interrupt
 static uint8_t writeByte;
-static uint64_t changeUntil;
+static uint64_t changeUntil;                                                        // The end of the second
 static volatile int wantTrack = 0;                                                  // The disk was changed : read it again
+
+static inline bool _IsCovered(uint64_t at) {
+    return at < changeUntil && (at >= changeUntil - CHANGE_TIME || at < changeUntil - CHANGE_TIME * 2);
+}
 
 static void _Put(QUEUE *q,uint32_t time,uint8_t lines) {
     while (q->in - GET(q->out) >= EVENTS) { }
@@ -285,7 +291,7 @@ static __attribute__((noinline)) uint8_t _ReadChip(uint16_t a,int left) {
     }
     if ((a & 0x1C00) == 0x1C00) {
         _Turn(at);
-        VIASetPortInputs(&via2,VIA_PORT_B,(sync ? 0 : 0x80) | ((at < changeUntil) ? 0 : 0x10) | 0x6F,at);
+        VIASetPortInputs(&via2,VIA_PORT_B,(sync ? 0 : 0x80) | (_IsCovered(at) ? 0 : 0x10) | 0x6F,at);
         chipTime = 0;
         const uint8_t d = VIARead(&via2,a,at);
         M65SetIRQ(&cpuDrive,VIAInterrupt(&via1,at) || VIAInterrupt(&via2,at));
@@ -340,7 +346,7 @@ static inline __attribute__((always_inline)) void _Write(uint16_t a,uint8_t d,in
 static void _RunTo(uint32_t until) {
     while ((int32_t)(until - (uint32_t)now) > 0) {
         if (GET(toDrive.in) != toDrive.out) _TakeEvents((uint32_t)now);
-        if (wantTrack) { wantTrack = 0;trackWritten = false;changeUntil = now + CHANGE_TIME;_FindTrack();lastUsed = now; }
+        if (wantTrack) { wantTrack = 0;trackWritten = false;changeUntil = now + CHANGE_TIME * 3;_FindTrack();lastUsed = now; }
         if (motor) lastUsed = now;
         busy = now - lastUsed < SLEEP_AFTER / 2;
         if (now - lastUsed >= SLEEP_AFTER) {                                        // Nothing to do : miss all this out.

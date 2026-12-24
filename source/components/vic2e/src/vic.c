@@ -37,11 +37,13 @@ static int skipped = 0;                                                         
 //      shows a row twice when it is expanded.
 //
 static struct { bool on,flip;uint8_t base,count; } sprites[8];
+static bool ended = false;                                                          // VICEndLine is done for this line
 static bool based = false;                                                          // MCBASE is done for this line
 
 #define ROW_CYCLE       (16)                                                        // A bad line by now starts a row
 #define FIRST_FETCH     (17)                                                        // The first character, and the last
 #define LAST_FETCH      (57)
+#define RASTER_CYCLE    (3)                                                         // The line's number changes
 #define CRUNCH_CYCLE    (17)                                                        // MCBASE is set just after this one
 #define DEN             (vic.reg[0x11] & 0x10)
 
@@ -121,8 +123,12 @@ void KEEPINRAM(VICWrite)(int reg,uint8_t d,int cycle) {
     reg &= 0x3F;
     if (reg == 0x19) { vic.flags &= ~d & 15;_Check();return; }
     if (reg > 0x30 || reg == 0x1E || reg == 0x1F) return;
+    if (cycle > vic.ends) VICEndLine();                                             // (Sprites can hold the CPU up until past it)
     if (reg == 0x17) _Expand(d,cycle);
+    const int past = cycle - vic.cycles;                                            // An instruction can go on into the next line
+    const bool begun = reg == 0x11 && past > RASTER_CYCLE && past < FIRST_FETCH && VICIsBad(vic.raster + 1);
     vic.reg[reg] = d;
+    if (begun && !VICIsBad(vic.raster + 1)) display = true;                         // (As in _Scrolled)
     switch (reg) {
         case 0x11:  _Compare((vic.compare & 0xFF) | ((d & 0x80) << 1));_Check();
                     if (vic.raster == 0x30 && DEN) denSeen = true;
@@ -143,7 +149,7 @@ void KEEPINRAM(VICWrite)(int reg,uint8_t d,int cycle) {
  * @brief      A line starts : its number, and the raster's interrupt.
  */
 void KEEPINRAM(VICStartLine)(int line) {
-    vic.raster = line;badAt = -1;fetched = false;based = false;
+    vic.raster = line;badAt = -1;fetched = false;based = ended = false;
     if (moved) {
         moved = false;
         memcpy(spare[0].matrix,codes,40);memcpy(spare[1].matrix,codes,40);
@@ -253,6 +259,8 @@ static void KEEPINRAM(_FetchGraphics)(void) {
  * @brief      The line is over : the counters move on, and the next line's sprites are fetched.
  */
 void KEEPINRAM(VICEndLine)(void) {
+    if (ended) return;
+    ended = true;
     if (vic.wantCollisions > 0 && vic.now->spritesOn != 0) {
         uint8_t s = 0,b = 0;
         VICCollide(vic.now,&s,&b);
@@ -292,5 +300,7 @@ static void _Scrolled(int cycle) {
         badAt = cycle;
         if (fetched) { _FetchCodes();_FetchGraphics(); }
     }
-    if (!isBad && cycle < FIRST_FETCH) badAt = -1;
+    if (!isBad && badAt >= 0 && cycle < FIRST_FETCH) {                              // It was one for a moment : nothing is
+        badAt = -1;display = true;                                                  // fetched, but the picture is on again.
+    }
 }

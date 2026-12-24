@@ -62,8 +62,6 @@ Everything ticked was on the **PC**. Only Mayhem in Monsterland and Elite have b
 
 | Test | Subsystem | Running | User tested | What it checks | What was seen |
 | :--- | :--- | :---: | :---: | :--- | :--- |
-| Dead Test Cartridge (781220) | RAM / Clock / CPU Boot |  |  | Bad RAM bank 0, dead clock, or unbootable 6510 without KERNAL/VIC init | Not tried : I do not have the cartridge's file |
-| CBM Diagnostic Cartridge (586220) | ROM / CIA I/O / Ports | ✓ |  | Corrupt ROM checksums, broken CIA 1/2 I/O pins, user/serial/cassette faults | Runs, over and over. OK : zero page, stack, screen and colour RAM, both RAM tests, PLA, BASIC and character ROM, all 4 timers. BAD : KERNAL ROM and interrupt, to be looked at ; cassette, control, serial and user ports, which it tests with plugs that aren't there |
 | DesTestMax | Core System Sanity | ✓ |  | Broad CPU, CIA, VIC-II, and SID register/memory regressions | Every test ticked, 7 times round. DesTestFull and DesTestKernal start, and pass their first tests, but their later screens are not understood yet |
 | VICE Testbench (Test/Demo Suite) | CPU / Bus Edge Cases |  |  | Instruction timing, interrupt edge behavior, and bus-read regressions | Only the parts in the next rows, so far |
 | Lorenz C64 Test Suite | 6510 CPU Instructions | ✓ |  | Undocumented opcodes, addressing-mode wraparound, and processor flags | Disks 1, 2 (the C128's), 3 (CIA, the version for the newer CIA that a C128D has) and 4 : all OK. Caps Lock has to be down, as on a real C128 |
@@ -91,6 +89,7 @@ Everything ticked was on the **PC**. Only Mayhem in Monsterland and Elite have b
 | Edge of Disgrace | Sustained Raster / DMA | ✓ |  | Cumulative IRQ/DMA timing drift across long multi-part demo routines | All three disks run, to the last picture, changing disks when it asks. It used to stick on side 1B : a bad line which the demo writes away in time still stopped the CPU |
 | Crest/Oxyron edge-case demos | VIC-II / Bus Conflicts |  |  | Extreme FLI/DLE variants, open-bus reads, and cycle-exact border/sprite hacks |  |
 | Comaland | Full-System Endurance | ✓ |  | Combined VIC-II, SID, CIA, and 1541 loader stress under sustained runtime | All four disks run, to the last picture (1 to 2 and 2 to 3 by changing disks, 4 started by itself). It used to crash : its loader signals the drive by turning pins into inputs, which now pull the line low |
+| Coma Light 13 | Demo : sprites, bad lines, 1541 | ✓ |  | Sprite rows stretched and held, lines that are bad for a moment, and the disk turned over | Both sides run on the PC, to the credits, and it goes on by itself when the disk is turned. The coloured rings, the sprite letters and the disk turn were wrong, and are put right : the first two now look as VICE's do |
 | Armalyte | Game | ✓ |  |  | Played with random joystick moves : waves of enemies, game over, the high scores, and a second game |
 | Bubble Bobble | Game | ✓ |  |  | Played with random joystick moves : the first round, with the dinosaurs and enemies moving, lives lost, game over. Past the introduction with SPACE and RUN/STOP |
 | Rainbow Islands | Game | ✓ |  |  | Played with random joystick moves : climbing on rainbows, and the score going up |

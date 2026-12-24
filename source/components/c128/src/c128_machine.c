@@ -548,6 +548,7 @@ void C128Reset(C128START start) {
     D41SetClock(C128_CLOCK);SIDSetClock(C128_CLOCK);
     SIDReset(clock);
     CIAReset(&cia1);CIAReset(&cia2);
+    vic.cycles = C128_LINE;vic.ends = SPRITES_AT + c128Timing.sprites;
     VICReset();VDCReset();
     CARReset();MEMReset();
     if (start == START_C64) MEMSet64();

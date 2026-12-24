@@ -38,6 +38,7 @@ typedef struct {
 typedef struct {
     uint8_t reg[0x40];
     int raster,compare;
+    int cycles,ends;                                                                // In a line, and when VICEndLine is due
     uint8_t flags;                                                                  // $D019
     bool interrupt;
     const uint8_t *memory;                                                          // The 16K it sees

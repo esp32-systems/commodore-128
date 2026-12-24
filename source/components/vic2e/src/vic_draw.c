@@ -28,7 +28,8 @@ const uint32_t vicColours[16] = {
     0x000000,0xFFFFFF,0x813338,0x75CEC8,0x8E3C97,0x56AC4D,0x2E2C9B,0xEDF171,
     0x8E5029,0x553800,0xC46C71,0x4A4A4A,0x7B7B7B,0xA9FF9F,0x706DEB,0xB2B2B2 };
 
-typedef struct { uint8_t codes[VIC_WIDTH + PAD * 2],front[VIC_WIDTH + PAD * 2]; } WORK;
+typedef struct { uint8_t codes[VIC_WIDTH + PAD * 2],front[VIC_WIDTH + PAD * 2];
+                 uint8_t last; } WORK;                                              // The last character of the line before
 
 static inline __attribute__((always_inline)) void _Hires(uint8_t *c,uint8_t *f,uint32_t bits,uint8_t on,uint8_t off) {
     for (int i = 0;i < 8;i++,bits <<= 1) { const uint8_t b = (bits >> 7) & 1;f[i] = b;c[i] = b ? on : off; }
@@ -44,6 +45,12 @@ static void KEEPINRAM(_Graphics)(const VICLINE *l,WORK *w) {
     uint8_t r11 = l->reg[0x11],r16 = l->reg[0x16];
     int next = 0;
     memset(w->codes + PAD,BACK,VIC_WIDTH);memset(w->front + PAD,0,VIC_WIDTH);
+    if (r16 & 7) {                                                                  // Before the first, when scrolled : nothing, in the
+        const uint8_t mode = ((r11 & 0x60) >> 4) | ((r16 & 0x10) >> 4);             // colours of the last there was
+        const uint8_t gap = (mode == 2) ? w->last & 15 : (mode == 4) ? BACK + (w->last >> 6) : (mode > 4) ? 0 : BACK;
+        memset(w->codes + PAD + 32,gap,r16 & 7);
+    }
+    if (!l->border) w->last = l->display ? l->matrix[39] : 0;
     for (int i = 0;i < 40;i++) {
         const int x = 32 + i * 8;
         while (next < l->changes && l->change[next].x <= x) {

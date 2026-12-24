@@ -4,6 +4,13 @@ What has changed, newest first.
 
 ## 24th December 2026
 
+- **Coma Light 13** runs, on both sides. For it :
+  - A sprite's rows are counted as the chip counts them, so writing `$D017` can hold, repeat or disturb a row.
+  - A line that is a bad one only until just before the fetch turns the display on, though nothing is fetched.
+  - Cancelling a bad line no longer cancels the sprites' stop beside it.
+  - A write that sprites have held up into the next line comes after the VIC has ended the line, not before.
+  - The gap at the left when scrolled has the colours of the last character of the line before.
+  - Changing the 1541's disk covers the light twice, for the old disk coming out and the new one going in.
 - **The board's 50Hz display should be steadier.** Its lines are now a whole number of the DSI link's clocks, and it is 50.10Hz. The owner saw the display glitch now and then on the Flare One, and says that the same change made it better. It hasn't been tried here on the board.
 - **The board's display can be 50Hz**, in step with the C128, so scrolling is smooth. In the menu. It goes back by itself if it can't be seen.
 - **Edge of Disgrace's second side goes on.** Writing $D011 in time to stop the next line being a bad one works with sprites on too.
