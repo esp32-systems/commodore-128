@@ -62,6 +62,9 @@ IRQGET = """
     lda save+1
     jsr put
 """
+def Pen(low):                                                               # Port B's bit 4 is joined to the light pen
+    return Set("$dc03","$ff") + Set("$dc01","$ff") + Set("$d019","$ff") + Line(0x40) + low
+PENOFF = Set("$dc01","$ff") + Set("$dc03",0)
 SCREEN,BLANK = "$1b","$0b"
 
 TESTS = [                                                                   # Name, cycles, $D011, started, read
@@ -98,6 +101,9 @@ TESTS = [                                                                   # Na
     ("Sprites and a bad line, jumping",70,SCREEN,FREE + Sprites(255,0x34) + Line(0x38),"    jsr put\n    jsr put\n" + Get("$dd04")),
     ("A sprite's first line",70,BLANK,FREE + Sprites(1,0x20) + Line(0x1F),Get("$dd04","$dd04","$dd04")),
     ("A sprite's last line",70,BLANK,FREE + Sprites(1,0x18) + Line(0x2C),Get("$dd04","$dd04","$dd04")),
+    ("Light pen : where, and its flag",70,BLANK,Pen(""),"    ldx #$ef\n    stx $dc01\n" + Get("$d013","$d014","$d019") + PENOFF),
+    ("Light pen : only once a frame",20,BLANK,Pen("    ldx #$ef\n    stx $dc01\n    ldy #$ff\n    sty $dc01\n    #delay 100\n    stx $dc01\n"),Get("$d013","$d014") + PENOFF),
+    ("Light pen : low as a frame starts",3,BLANK,Pen("    ldx #$ef\n    stx $dc01\n-   bit $d011\n    bpl -\n-   bit $d011\n    bmi -\n"),Get("$d013","$d014") + PENOFF),
     ("Sprites hit each other : when",70,SCREEN,Sprites(3,0x40) + "    lda $d01e\n" + Line(0x40),Get("$d01e")),
 ]
 
@@ -279,7 +285,7 @@ def Vice(program,stop,folder):
     dump,commands = os.path.join(folder,"vice.bin"),os.path.join(folder,"commands")
     open(commands,"w").write(f'break exec {stop:04x}\ncommand 1 "bsave \\"{dump}\\" 0 {RESULTS:04x} dfff"\n')
     vice = subprocess.Popen([VICE + "/src/x64sc","-config",os.path.join(folder,"rc"),"-directory",f"{VICE}/data/C64:{VICE}/data/DRIVES:{VICE}/data",
-                    "-console","-VICIImodel","6569","-sounddev","dummy","-warp","-limitcycles","200000000","-autostartprgmode","1","-moncommands",commands,"-autostart",program],
+                    "-console","-VICIImodel","8565","-sounddev","dummy","-warp","-limitcycles","200000000","-autostartprgmode","1","-moncommands",commands,"-autostart",program],
                    env = dict(os.environ,SDL_VIDEODRIVER = "dummy"),stdout = subprocess.DEVNULL,stderr = subprocess.DEVNULL,stdin = subprocess.DEVNULL)
     end = time.time() + 40
     while time.time() < end and vice.poll() is None and not (os.path.exists(dump) and os.path.getsize(dump) == 0xE000 - RESULTS): time.sleep(0.1)

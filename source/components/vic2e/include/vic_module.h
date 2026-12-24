@@ -39,6 +39,7 @@ typedef struct {
     uint8_t reg[0x40];
     int raster,compare;
     int cycles,ends;                                                                // In a line, and when VICEndLine is due
+    int lines;                                                                      // In a frame
     uint8_t flags;                                                                  // $D019
     bool interrupt;
     const uint8_t *memory;                                                          // The 16K it sees
@@ -56,6 +57,7 @@ void VICReset(void);
 uint8_t VICRead(int reg);
 void VICWrite(int reg,uint8_t d,int cycle);                                         // cycle is where in the line, 0-62
 void VICStartLine(int line);
+void VICLightPen(bool low,int cycle);                                               // Its pin, which is also port 1's fire button
 void VICFetch(void);                                                                // At cycle 17
 void VICEndLine(void);                                                              // At cycle 55 : the next line's sprites
 bool VICIsBad(int line);                                                            // Will this line be, or the next ?

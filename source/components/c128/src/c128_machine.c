@@ -177,6 +177,9 @@ static void _Changed(void) {
 static uint8_t _KeysA(void) { return KEYReadA(CIAOutA(&cia1),CIAOutB(&cia1)); }
 static uint8_t _KeysB(void) { return KEYReadB(CIAOutA(&cia1),CIAOutB(&cia1),vic.reg[0x2F]); }
 
+static int64_t keysTime = 0;                                                        // When CIA 1 is being used
+static void _KeysChanged(void) { VICLightPen(!(_KeysB() & 0x10),(int)(keysTime - lineStart)); }    // (The two are joined.)
+
 /**
  * @brief      The serial bus : bits 6 and 7 are the clock and data lines, which bits 4 and 5 pull low.
  */
@@ -191,7 +194,6 @@ static uint8_t KEEPINRAM(_SerialA)(void) {
     return (out & 0x3F) | (((out & 0x10) || DRVClockLow()) ? 0 : 0x40) | ((out & 0x20) ? 0 : 0x80);
 }
 static uint8_t _UserB(void) { return CIAOutB(&cia2); }
-static void _Nothing(void) { }
 static uint8_t clockWas = 0;
 
 static void KEEPINRAM(_PortChanged)(void) {
@@ -314,7 +316,7 @@ static void KEEPINRAM(_WriteChip)(uint16_t a,uint8_t d,int left) {
                     break;
         case 8: case 9: case 10: case 11:
             *_Colour(a) = d & 15;break;
-        case 12:    CIAWrite(&cia1,a,d,_Now(left));_Stop();break;
+        case 12:    keysTime = _Now(left);CIAWrite(&cia1,a,d,keysTime);_Stop();break;
         case 13:    accessTime = _Now(left);CIAWrite(&cia2,a,d,accessTime);_Stop();break;
     }
 }
@@ -502,6 +504,7 @@ int C128GetHertz(void) { return hertz; }
 void KEEPINRAM(C128RunFrame)(bool draw) {
     static bool wasRestore = false;
     KEYUpdate();
+    keysTime = clock;_KeysChanged();
     if (KEYRestore() && !wasRestore) C128PressNMI();
     wasRestore = KEYRestore();
     VIDStartFrame(draw);
@@ -548,7 +551,7 @@ void C128Reset(C128START start) {
     D41SetClock(C128_CLOCK);SIDSetClock(C128_CLOCK);
     SIDReset(clock);
     CIAReset(&cia1);CIAReset(&cia2);
-    vic.cycles = C128_LINE;vic.ends = SPRITES_AT + c128Timing.sprites;
+    vic.cycles = C128_LINE;vic.lines = C128_LINES;vic.ends = SPRITES_AT + c128Timing.sprites;
     VICReset();VDCReset();
     CARReset();MEMReset();
     if (start == START_C64) MEMSet64();
@@ -566,7 +569,7 @@ void C128Reset(C128START start) {
  * @param[in]  rom   All the ROMs, as getroms.py puts them together
  */
 bool C128Initialise(const uint8_t *rom) {
-    cia1.inA = _KeysA;cia1.inB = _KeysB;cia1.changed = _Nothing;cia1.setInterrupt = _Interrupt1;cia1.sent = DRVBurstByte;
+    cia1.inA = _KeysA;cia1.inB = _KeysB;cia1.changed = _KeysChanged;cia1.setInterrupt = _Interrupt1;cia1.sent = DRVBurstByte;
     cia2.inA = _SerialA;cia2.inB = _UserB;cia2.changed = _PortChanged;cia2.setInterrupt = _Interrupt2;
     if (!MEMInitialise(&chips) || !VDCInitialise() || !VIDInitialise()) return false;
     memcpy(c128Memory.basicLow,rom,0x4000);memcpy(c128Memory.basicHigh,rom + 0x4000,0x4000);

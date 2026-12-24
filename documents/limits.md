@@ -63,10 +63,11 @@ Measured by `control.py cores` on 24th December 2026, with every frame at the ri
 
 ## The VIC and CIAs, compared with VICE
 
-`source/tests/timing/timing.py` reads chips at every cycle after something starts, here and in VICE's `x64sc`. 32 of its
-34 tests are exactly the same. `pictures.py` compares the picture : 22 of 26 are the same, pixel for pixel.
+`source/tests/timing/timing.py` reads chips at every cycle after something starts, here and in VICE's `x64sc` with an 8565. 36 of its
+37 tests are exactly the same. In the other, `$D012` is 1 cycle out as the last line starts. `pictures.py` compares the picture : 22 of 26 are the same, pixel for pixel.
 
 - The CIAs are the later ones (8521), as a C128D with an 8568 has. Tests written for the 6526 fail.
+- The light pen's X is the newer VIC's, 1 less than a 6569's. A test written for the 6569 fails. At 60Hz it hasn't been compared.
 - Code can't run inside a CIA's registers, as two of Lorenz's tests do.
 - A timer stopped at the moment it goes past 0 can be 1 out.
 - The scroll register (`$D016`) changed in the middle of a character is wrong for that character.

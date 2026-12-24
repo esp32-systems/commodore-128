@@ -40,10 +40,15 @@ static struct { bool on,flip;uint8_t base,count; } sprites[8];
 static bool ended = false;                                                          // VICEndLine is done for this line
 static bool based = false;                                                          // MCBASE is done for this line
 
+static bool penLow = false,penSeen = false;                                         // The light pen's pin. It is seen once a frame
+static uint8_t penX = 0,penY = 0;
+
 #define ROW_CYCLE       (16)                                                        // A bad line by now starts a row
 #define FIRST_FETCH     (17)                                                        // The first character, and the last
 #define LAST_FETCH      (57)
 #define RASTER_CYCLE    (3)                                                         // The line's number changes
+#define PEN_LATE        (1)                                                         // The light pen is seen a cycle after its pin changes,
+#define PEN_X           (1)                                                         // and this much further across (2 in the older 6569)
 #define CRUNCH_CYCLE    (17)                                                        // MCBASE is set just after this one
 #define DEN             (vic.reg[0x11] & 0x10)
 
@@ -53,6 +58,7 @@ static void KEEPINRAM(_Check)(void) {
 }
 
 void VICReset(void) {
+    penLow = penSeen = false;penX = penY = 0;
     memset(vic.reg,0,sizeof(vic.reg));
     vic.compare = 0;vic.flags = 0;vic.interrupt = false;
     vic.spriteSprite = vic.spriteBackground = 0;vic.wantCollisions = 0;
@@ -67,8 +73,8 @@ uint8_t KEEPINRAM(VICRead)(int reg) {
     switch (reg) {
         case 0x11:  return (vic.reg[0x11] & 0x7F) | ((vic.raster & 0x100) >> 1);
         case 0x12:  return vic.raster;
-        case 0x13: case 0x14:
-                    return 0;                                                       // (No light pen)
+        case 0x13:  return penX;
+        case 0x14:  return penY;
         case 0x16:  return vic.reg[0x16] | 0xC0;
         case 0x18:  return vic.reg[0x18] | 1;
         case 0x19:  return vic.flags | 0x70 | (vic.interrupt ? 0x80 : 0);
@@ -146,6 +152,23 @@ void KEEPINRAM(VICWrite)(int reg,uint8_t d,int cycle) {
 }
 
 /**
+ * @brief      The light pen's pin. The first time it goes low in a frame, where the picture has got to is kept. If it
+ *             is still low when a frame starts, that is somewhere which means nothing.
+ */
+static void _PenSeen(int x,int y) { penSeen = true;penX = x;penY = y;vic.flags |= 8;_Check(); }
+
+void VICLightPen(bool low,int cycle) {
+    if (low == penLow) return;
+    penLow = low;
+    if (!low || penSeen) return;
+    int line = vic.raster,at = cycle + PEN_LATE - RASTER_CYCLE;                     // From where the line's number changes
+    if (at >= vic.cycles) { at -= vic.cycles;line = (line + 1 < vic.lines) ? line + 1 : 0; }
+    if (line == vic.lines - 1 && at > 0) { penSeen = true;return; }                 // (Not on the last line.)
+    const int across = (vic.cycles == 65) ? 0x198 + at * 8 : (0x190 + at * 8) % 504;
+    _PenSeen(((across & 0x1FF) >> 1) + PEN_X,line);
+}
+
+/**
  * @brief      A line starts : its number, and the raster's interrupt.
  */
 void KEEPINRAM(VICStartLine)(int line) {
@@ -155,7 +178,11 @@ void KEEPINRAM(VICStartLine)(int line) {
         memcpy(spare[0].matrix,codes,40);memcpy(spare[1].matrix,codes,40);
         memcpy(spare[0].colour,codeColours,40);memcpy(spare[1].colour,codeColours,40);
     }
-    if (line == 0) { base = 0;if (vic.wantCollisions > 0) vic.wantCollisions--; }
+    if (line == 0) {
+        base = 0;if (vic.wantCollisions > 0) vic.wantCollisions--;
+        penSeen = false;
+        if (penLow) _PenSeen((vic.cycles == 65) ? 0xD5 : 0xD1,0);
+    }
     if (line == 0x30) denSeen = false;
     if (line == 0x30 && DEN) denSeen = true;
     if (VICIsBad(line)) badAt = 0;

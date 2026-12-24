@@ -4,6 +4,9 @@ What has changed, newest first.
 
 ## 24th December 2026
 
+- **The light pen's latch works** : `$D013`, `$D014` and its interrupt. Its pin is port 1's fire button, so that sets it, as on a real one.
+- **The SID's pulse comes a cycle late**, as the chip's does. A voice with no waveform keeps what it last put out for a while, then fades. Both are seen by a program that reads voice 3.
+- `timing.py` compares with VICE's 8565, the newer VIC, which is closer to a C128's. It has 3 tests of the light pen.
 - **Coma Light 13** runs, on both sides. For it :
   - A sprite's rows are counted as the chip counts them, so writing `$D017` can hold, repeat or disturb a row.
   - A line that is a bad one only until just before the fetch turns the display on, though nothing is fetched.
