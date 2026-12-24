@@ -16,6 +16,7 @@ An emulator of the Commodore 128 : an 8502, a Z80, 256K, the VIC-IIe, the 8568 V
 
 - `plans.md` sections 14 (the owner's lists of tests), 15 (cartridges) and 16 (what the tests found), then the boxes still open in 13.
 - `../validation.md` has each result. **Keep it and `plans.md` up to date as each is known**, as the owner works from them. It is only for programs from outside, not this one's own features.
+- **The owner edits `validation.md` too, and deletes rows that aren't wanted. Don't put one back**, by any name. Look at `git diff` before changing or committing it. Results for those tests go in `plans.md`.
 - Nothing since phase 12 is committed yet.
 - A second SID, when the owner asks. The code is ready for it.
 

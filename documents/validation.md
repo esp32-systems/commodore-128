@@ -106,7 +106,6 @@ Everything ticked was on the **PC**. Only Mayhem in Monsterland and Elite have b
 | Toki | Cartridge | ✓ |  |  | Played with random joystick moves : stage 1, Labyrinth of Caves, lives lost |
 | Satan | Cartridge | ✓ |  |  | Played with random joystick moves : part 1, fighting in the cave |
 | Geo | Cartridge | ✓ |  |  | Played : a German geometry course. One exercise on mirror lines answered, and marked |
-| C64 Diagnostic (586220) | Cartridge | ✓ |  | RAM, ROMs, timers and ports | The same as VICE's on every line, with a D64 in drive 8. The ports, cassette and interrupt say BAD on both, as they need the test's plugs. Without a D64, KERNAL ROM says BAD too, as its serial routines are caught |
 | Simons' BASIC | Cartridge | ✓ |  |  | Starts, and HIRES and CIRCLE draw a circle |
 | Zaxxon | Cartridge | ✓ |  |  | Played with random joystick moves : flying over the fortress walls, ships lost. Its scenery was wrong, as the cartridge must see every read of its ROM, instructions too : put right |
 | Fun Play | Cartridge | ✓ |  |  | Played with random joystick moves : Pro Skateboard Simulator chosen from its menu, and skating. It used to drop to READY : writes to the SID at $D500 changed the cartridge's bank, put right |
