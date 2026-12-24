@@ -17,7 +17,7 @@
 #endif
 
 #define SEEN_US         (16000)                                                     // Faster than real : drawn this often,
-#define TURBO_PERCENT   (88)                                                        // Of a frame, for turbo. The rest is USB and so on
+#define TURBO_PERCENT   (95)                                                        // Of a frame, for turbo. The rest is USB and so on
 #define LATE_US         (40000)                                                     // and when late, this often
 
 static int speed = 1;

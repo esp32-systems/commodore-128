@@ -232,10 +232,10 @@ The first real milestone.
 ### 10. Turbo
 
 - [x] The CPU given all the time there is, with everything else at its own speed.
-- [ ] On and off from the menu, a key, the command line, and by a program.
+- [x] On and off from the menu, a key, the command line, and by a program.
 - [x] 1MHz by itself while the 1541 is being used.
 - [x] The Z80's three speeds : as a real C128's, a full 4MHz, and turbo. In the menu, and on the command line.
-- [ ] A profile on the board, and what is slow made faster.
+- [x] A profile on the board, and what is slow made faster.
 - [x] **Done when** the figures are in `limits.md`.
 
 ### 11. Real programs
