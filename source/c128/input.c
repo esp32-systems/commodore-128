@@ -27,7 +27,12 @@
 #endif
 
 static volatile bool switchWanted = false,resetWanted = false,turboWanted = false;
-static int firstPort = 1;
+static int firstPort = 1,mousePort = 1;
+
+#define MOUSE_SLOWER    (2)                                                         // Mice now send more for the same movement.
+
+int INPGetMousePort(void) { return mousePort; }
+void INPSetMousePort(int n) { mousePort = n; }
 
 int INPGetFirstPort(void) { return firstPort; }
 void INPSetFirstPort(int n) { firstPort = n & 1; }
@@ -67,6 +72,10 @@ static uint8_t _Pad(int n) {
 
 void INPUpdate(void) {
     KEYSetJoystick(firstPort,_Pad(0));KEYSetJoystick(!firstPort,_Pad(1));
+    int32_t x,y,buttons;
+    const bool isMouse = HIDGetMouseMovement(&x,&y);
+    HIDGetMouseStatus(NULL,NULL,&buttons);
+    KEYSetMouse(isMouse ? mousePort - 1 : -1,x / MOUSE_SLOWER,-y / MOUSE_SLOWER,(buttons & 1) != 0,(buttons & 2) != 0);
     if (switchWanted) { switchWanted = false;VIDShow((VIDShowing() == SHOW_VIC) ? SHOW_VDC : SHOW_VIC); }
     if (turboWanted) { turboWanted = false;C128SetTurbo(!C128GetTurbo()); }
     if (resetWanted) { resetWanted = false;INPStart(SETGetStart()); }

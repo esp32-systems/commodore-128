@@ -242,7 +242,7 @@ The first real milestone.
 
 - [x] Every disk in `c65-emulator/disks` : Armalyte, Bubble Bobble, Last Ninja 2, Mayhem in Monsterland, Rainbow Islands, Turrican.
 - [x] The same pictures compared with VICE's `x64sc` and `x128`. (Test pictures : `tests/timing/pictures.py` and `pictures80.py`.)
-- [ ] Joysticks and the mouse.
+- [x] Joysticks and the mouse. (A 1351, in port 1 unless the menu says otherwise. The keypad is a joystick in port 2 in C64 mode.)
 
 ### 12. Documents
 

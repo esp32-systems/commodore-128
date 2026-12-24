@@ -137,6 +137,28 @@ static void _PressTyped(void) {
 
 void KEYSetJoystick(int port,uint8_t bits) { pads[port & 1] = bits; }
 
+/**
+ * @brief      A 1351 mouse : port 0 or 1, or -1 for none. Its position is how far it has moved, up being more.
+ */
+static int mousePort = -1,mouseX,mouseY;
+void KEYSetMouse(int port,int x,int y,bool left,bool right) {
+    mousePort = port;mouseX = x;mouseY = y;
+    if (port >= 0) pads[port] &= ~((left ? 0x10 : 0) | (right ? 0x01 : 0));
+}
+
+/**
+ * @brief      Read the SID's paddle inputs.
+ *
+ * @param      axis    0 X, 1 Y
+ * @param      select  Bits 6 and 7 of CIA 1's port A : 1 for port 1, 2 for port 2
+ *
+ * @return     From a mouse, bits 1-6 are its position. 0xFF if nothing is there.
+ */
+uint8_t KEYReadPaddle(int axis,int select) {
+    if (mousePort < 0 || !(select & (1 << mousePort))) return 0xFF;
+    return (((axis ? mouseY : mouseX) & 63) << 1) + 64;
+}
+
 void KEYUpdate(void) {
     static bool was4080 = false,wasCaps = false;
     memset(matrix,0xFF,sizeof(matrix));

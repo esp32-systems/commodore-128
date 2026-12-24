@@ -63,6 +63,8 @@
 #include <stdlib.h>
 #include <ctype.h>
 #include "control_module.h"
+#include "hid_module.h"
+#include "hid_module_local.h"
 #include "c128_machine.h"
 #include "vdc_module.h"
 #include "drives_module.h"
@@ -396,6 +398,19 @@ static void _Turbo(void) {
     _Reply("OK");_AddText(" %X",C128GetTurbo());_AddText(" %X",C128GetZ80Speed());
 }
 
+/**
+ * @brief      MOUSE dx dy buttons : as if it had moved. dx and dy are 16 bits, signed.
+ */
+static void _Mouse(void) {
+    uint32_t x = 0,y = 0,b = 0;
+    if (!_Number(1,&x) || !_Number(2,&y)) { _Error("arguments",0);return; }
+    _Number(3,&b);
+    uint8_t report[9] = { x,x >> 8,y,y >> 8,0,0,b & 1,(b >> 1) & 1,(b >> 2) & 1 };
+    USBREPORT r = { .type = 'M',.data = report,.length = sizeof(report) };
+    HIDProcessMouseReport(&r);
+    _Reply("OK");
+}
+
 static void _Type(void) {
     int count = _Bytes(1,data,MAX_DATA - 1);
     if (count < 0) { _Error("arguments",0);return; }
@@ -530,6 +545,7 @@ static void _Execute(void) {
     else if (strcmp(word,"TURBO") == 0) _Turbo();
     else if (strcmp(word,"SOUND") == 0) _Sound();
     else if (strcmp(word,"TYPE") == 0) _Type();
+    else if (strcmp(word,"MOUSE") == 0) _Mouse();
     else if (strcmp(word,"NMI") == 0) { C128PressNMI();_Reply("OK"); }
     else if (strcmp(word,"RESET") == 0) _Reset();
     else if (strcmp(word,"DISK") == 0) _Disk();

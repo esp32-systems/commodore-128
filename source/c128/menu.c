@@ -153,6 +153,8 @@ static void _SID(char *buffer,int size) { snprintf(buffer,size,"%s",SETGet8580()
 static void _ChangeSID(int direction) { SETSet8580(!SETGet8580()); }
 
 static void _Pads(char *buffer,int size) { snprintf(buffer,size,"Port %d",INPGetFirstPort() + 1); }
+static void _Mouse(char *buffer,int size) { if (INPGetMousePort()) snprintf(buffer,size,"Port %d",INPGetMousePort()); else snprintf(buffer,size,"Off"); }
+static void _ChangeMouse(int direction) { INPSetMousePort((INPGetMousePort() + direction + 3) % 3); }
 static void _ChangePads(int direction) { INPSetFirstPort(!INPGetFirstPort()); }
 
 static void _Browse(int what);
@@ -179,6 +181,7 @@ static const ITEM items[] = {
     { "Speed of it all",_Speed,_ChangeSpeed,NULL },
     { NULL,NULL,NULL,NULL },
     { "First joystick",_Pads,_ChangePads,NULL },
+    { "Mouse (1351)",_Mouse,_ChangeMouse,NULL },
     { "SID",_SID,_ChangeSID,NULL },
     { "Volume",_Volume,_ChangeVolume,NULL },
     { NULL,NULL,NULL,NULL },

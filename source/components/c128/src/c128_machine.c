@@ -217,6 +217,7 @@ static uint8_t KEEPINRAM(_ReadChip)(uint16_t a,int left) {
         case 0: case 1: case 2: case 3:
             return VICRead(a);
         case 4:
+            if (a == 0xD419 || a == 0xD41A) return KEYReadPaddle(a - 0xD419,CIAOutA(&cia1) >> 6);
             return SIDReadAt(a,_Now(left));
         case 5:     return c128Memory.is64 ? SIDReadAt(a,_Now(left)) : MEMReadMMU(a & 0xFF);
         case 6:     return VDCRead(a);

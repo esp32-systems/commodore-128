@@ -65,7 +65,8 @@ static const struct {
     { "real1541",0,1,_GetReal,_SetReal },                                           // In C64 mode
     { "sid8580",0,1,SETGet8580,SETSet8580 },
     { "volume",0,100,SETGetVolume,SETSetVolume },
-    { "firstport",0,1,INPGetFirstPort,INPSetFirstPort }                             // The first joystick's port, less 1
+    { "firstport",0,1,INPGetFirstPort,INPSetFirstPort },                             // The first joystick's port, less 1
+    { "mouseport",0,2,INPGetMousePort,INPSetMousePort }
 };
 
 #define SETTINGS        ((int)(sizeof(settings) / sizeof(settings[0])))

@@ -485,6 +485,7 @@ def Main():
   bank <n> [address] [count]    show RAM : bank 0 to 3, or 4 for the 8568's
   screen                        the text on the screen
   nmi                           press RESTORE
+  mouse <across> <down> [n]     move it (decimal) ; buttons are 1 left, 2 right
   type <text>                   type it ; \\n is RETURN
   key <keys> ...                press keys, one after another. Those joined with + go
                                 together (ctrl+shift+a) ; scroll is the debugger's
@@ -564,6 +565,9 @@ def Run(link,words,args):
         ups = [i for i in range(1,len(left)) if left[i - 1] < middle <= left[i]]
         print("{0} from top to bottom (of 65535)".format(max(left) - min(left)) +
               (", about {0:.0f}Hz".format(48000 * (len(ups) - 1) / (ups[-1] - ups[0])) if len(ups) > 1 else ""))
+    elif command == "mouse":
+        Need(words,2,3,"mouse <across> <down> [buttons]")
+        link.Command("MOUSE",*[ "{0:X}".format(int(w) & 0xFFFF) for w in words ])
     elif command == "turbo":
         Need(words,0,2,"turbo [0|1] [Z80's : 0|1|2]")
         cpu,z = link.Command("TURBO",*words).split()

@@ -18,3 +18,5 @@ void INPUpdate(void);                                                           
 void INPStart(int mode);                                                            // Restart, in a C128START
 int INPGetFirstPort(void);                                                          // The first joystick's : 0 port 1, 1 port 2
 void INPSetFirstPort(int n);
+int INPGetMousePort(void);                                                           // 1, 2, or 0 for no mouse
+void INPSetMousePort(int n);

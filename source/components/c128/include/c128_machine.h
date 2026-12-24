@@ -67,6 +67,8 @@ bool KEYRestore(void);
 void KEYType(const char *text);
 bool KEYIsTyping(void);
 void KEYSetJoystick(int port,uint8_t bits);                                         // 0 port 1, 1 port 2. Clear is pressed
+void KEYSetMouse(int port,int x,int y,bool left,bool right);                         // After those. -1 for none
+uint8_t KEYReadPaddle(int axis,int select);
 
 //      c128_video.c
 typedef enum { SHOW_VIC,SHOW_VDC } C128SHOW;
