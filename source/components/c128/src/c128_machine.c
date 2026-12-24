@@ -195,7 +195,8 @@ static void _Nothing(void) { }
 static uint8_t clockWas = 0;
 
 static void KEEPINRAM(_PortChanged)(void) {
-    const uint8_t out = CIAOutA(&cia2) & cia2.directionA;
+    const uint8_t out = CIAOutA(&cia2);                                             // (An input floats high, which pulls its line low :
+                                                                                    // some loaders use only $DD02.)
     if ((out ^ clockWas) & 0x10) {                                                  // A drive's burst commands (drive.c)
         clockWas = out;
         const int d = DRVBurstClock();

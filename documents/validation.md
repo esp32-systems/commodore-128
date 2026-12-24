@@ -91,11 +91,11 @@ Everything ticked was on the **PC**. Only Mayhem in Monsterland and Elite have b
 | Creatures | VIC-II FLI / Raster Splits | ✓ |  | Mid-frame palette splits, FLI color-RAM DMA torture, and raster bar tearing | Played with random joystick moves : the first level scrolls, time counts down, points scored, "OUCH!" when hit |
 | Creatures 2 | VIC-II FLI / Raster Splits | ✓ |  | Mid-frame palette splits, FLI color-RAM DMA torture, and raster bar tearing | Played with random joystick moves : torture screen 1 ("pressed for time"), two lives lost. Change to disk side 2 at "Press fire to load" : it does not say so, and crashes with side 1 still in |
 | Mayhem in Monsterland | VIC-II Cycle-Exact Scroll | ✓ |  | 1-cycle raster drift causing background tearing, color glitches, or sprite shifts | Played with random joystick moves : stage 1 (Jellyland), running and jumping along the level, a life lost. On the PC and the board. The picture jumped 8 pixels sideways on some frames : put right, and the owner says that it works on the board |
-| Sam's Journey | Cartridge MMU / Multiplexing |  |  | EasyFlash bank-switching faults, 8-way tile scroll tears, or sprite drops |  |
+| Sam's Journey | Cartridge MMU / Multiplexing |  |  | EasyFlash bank-switching faults, 8-way tile scroll tears, or sprite drops | Not tested : it has to be bought |
 | VSP Lab | VIC-II VSP / DRAM Refresh |  |  | Variable Screen Position timing bugs and VSP-induced RAM corruption | Not tried yet |
-| Edge of Disgrace | Sustained Raster / DMA |  |  | Cumulative IRQ/DMA timing drift across long multi-part demo routines |  |
+| Edge of Disgrace | Sustained Raster / DMA | ✓ |  | Cumulative IRQ/DMA timing drift across long multi-part demo routines | Runs : the intro disk, then the first parts of side 1A. Not compared with VICE yet |
 | Crest/Oxyron edge-case demos | VIC-II / Bus Conflicts |  |  | Extreme FLI/DLE variants, open-bus reads, and cycle-exact border/sprite hacks |  |
-| Comaland | Full-System Endurance |  |  | Combined VIC-II, SID, CIA, and 1541 loader stress under sustained runtime |  |
+| Comaland | Full-System Endurance | ✓ |  | Combined VIC-II, SID, CIA, and 1541 loader stress under sustained runtime | Its first disk runs through, to where it asks for the second. It used to crash : its loader signals the drive by turning pins into inputs, which now pull the line low |
 | Armalyte | Game | ✓ |  |  | Played with random joystick moves : waves of enemies, game over, the high scores, and a second game |
 | Bubble Bobble | Game | ✓ |  |  | Played with random joystick moves : the first round, with the dinosaurs and enemies moving, lives lost, game over. Past the introduction with SPACE and RUN/STOP |
 | Rainbow Islands | Game | ✓ |  |  | Played with random joystick moves : climbing on rainbows, and the score going up |
