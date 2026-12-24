@@ -18,8 +18,6 @@
 #include <stdint.h>
 #include <stdbool.h>
 
-#define VIC_CYCLES      (63)                                                        // In a line
-#define VIC_LINES       (312)
 #define VIC_WIDTH       (384)                                                       // What is drawn : 32 of border, 320, 32
 #define VIC_HEIGHT      (240)
 #define VIC_TOP         (31)                                                        // The first line drawn
@@ -44,6 +42,7 @@ typedef struct {
     bool interrupt;
     const uint8_t *memory;                                                          // The 16K it sees
     const uint8_t *characters;                                                      // What is at $1000 instead, or NULL
+    const uint8_t *cartridge;                                                       // What is at $3000 instead, or NULL (an Ultimax's)
     const uint8_t *colour;                                                          // Colour RAM
     uint8_t spriteSprite,spriteBackground;                                          // Collisions
     int wantCollisions;                                                             // Frames left of looking for them

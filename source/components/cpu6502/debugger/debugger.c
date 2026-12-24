@@ -36,6 +36,7 @@
 #include "cpu_debugger.h"
 #include "debugger_local.h"
 
+#define REDRAW          (100)                                                       // Milliseconds, while stopped
 #define KEY_CALLS   (64)                                                            // Running, the keys are checked every so many
                                                                                     // calls : a few times a frame.
 
@@ -135,6 +136,8 @@ static void _Stop(void) {
     dbg.showing = true;
     for (int i = 0;i < 256;i++) wasDown[i] = KBDIsUSBKeyDown(i);                    // (Scroll Lock is.)
     _Redraw();
+    lastDraw = COMClock() - REDRAW;                                                 // (The machine's time isn't known until
+                                                                                    // this returns, so it is drawn again then.)
 }
 
 /**
@@ -274,14 +277,14 @@ static int __attribute__((noinline)) _Execute(int cycles) {
             stepRequest = false;
             done += _StepOne();
             dbg.codeAddress = DBGGetPC();
-            _Redraw();
+            lastDraw = COMClock() - REDRAW;                                         // Drawn next time, as in _Stop().
             return done;
         }
         if (!COMAppRunning()) return done;                                          // Closed : let the application end.
         COMUpdate();
         if (idle != NULL) idle();
         _Keys();
-        if (COMClock() - lastDraw >= 100) _Redraw();
+        if (COMClock() - lastDraw >= REDRAW) _Redraw();
     }
     done += _RunCPU(cycles);
     if (cpu8502.breakHit || z80.breakHit) {

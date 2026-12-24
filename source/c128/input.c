@@ -54,9 +54,10 @@ static void _KeyChanged(uint8_t code,uint8_t modifiers,bool isDown) {
 void INPInitialise(void) { KBDSetKeyHandler(_KeyChanged); }
 
 /**
- * @brief      Restart. For CP/M, if drive 8 has no disk in it, it is given one from the storage.
+ * @brief      Restart. START_AUTO is CP/M if its disk is in drive 8, and a C128 if not. For CP/M, if drive 8 has no disk in it, it is given one from the storage.
  */
 void INPStart(int mode) {
+    if (mode == START_AUTO) mode = (CARWhere()[0] == '\0' && DRVIsCPM(0)) ? START_Z80 : START_C128;
     if (mode == START_Z80 && DRVWhere(0)[strlen(DRVWhere(0)) - 1] == '/') {
         static const char *names[] = { "/c128/cpm.d64","/c128/cpm.system.622-3282252.d64","/c128/cpm.system.6228151676.d64" };
         for (unsigned i = 0;i < sizeof(names) / sizeof(names[0]) && !DRVInsert(0,names[i]);i++) { }

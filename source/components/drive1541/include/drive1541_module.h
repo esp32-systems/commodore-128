@@ -25,6 +25,7 @@
 bool D41Create(const uint8_t *rom,int64_t now);                                     // false if there isn't the memory
 void D41Destroy(void);
 bool D41Exists(void);
+void D41SetClock(int clock);                                                        // The computer's, before there is one
 void D41Reset(int64_t now);
 bool D41Insert(const char *path);                                                   // A D64 or G64, or NULL to take it out
 void D41SetBus(uint8_t lines,int64_t now);                                          // What the computer pulls low

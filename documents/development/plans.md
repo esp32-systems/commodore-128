@@ -145,7 +145,7 @@ Each phase ends with it working on the PC and built for the board, and a commit 
 - [x] The 8502 flat out in the C128's memory map : ordinary code, ROM code, changing banks, moved page 0. (23.3, 20.7, 15.1 and 9.4MHz.)
 - [x] The Z80 flat out in the same map. (65MHz.)
 - [x] Stopped at every line, as the real loop will. (22.0, 19.7, 14.3, 9.1MHz, and the Z80 53.6MHz.)
-- [x] The figures in `limits.md`, and what turbo can be. (**Green** : 2MHz takes 9 to 21% of core 0.)
+- [x] The figures in `../limits.md`, and what turbo can be. (**Green** : 2MHz takes 9 to 21% of core 0.)
 
 | Result | Then |
 | --- | --- |
@@ -236,7 +236,7 @@ The first real milestone.
 - [x] 1MHz by itself while the 1541 is being used.
 - [x] The Z80's three speeds : as a real C128's, a full 4MHz, and turbo. In the menu, and on the command line.
 - [x] A profile on the board, and what is slow made faster.
-- [x] **Done when** the figures are in `limits.md`.
+- [x] **Done when** the figures are in `../limits.md`.
 
 ### 11. Real programs
 
@@ -248,10 +248,74 @@ The first real milestone.
 
 - [x] A page for each component, and how to use it.
 
+### 13. Asked for on 24th December 2026
+
+- [x] The 1571's burst commands, so that CP/M sees one.
+- [x] CP/M formats a D71 with two sides.
+- [x] Changing disks in CP/M.
+- [x] Copying to and from two sides, and starting from one. BASIC's LOAD by burst.
+- [x] The start mode is chosen by itself : CP/M if its disk is in drive 8, otherwise C128. An option or the menu still decides.
+- [x] 50Hz or 60Hz (PAL or NTSC) in the menu, and on the command line.
+- [x] The debugger : names and values in two colours everywhere, as the registers are, and its columns in line.
+- [x] The debugger : cycles are those in this frame.
+- [x] The menu : "Speed", and its prompt centred.
+- [x] The board runs its program from PSRAM, as flash was too slow for the 1541 in some builds.
+- [x] 128K or 256K, in the menu and on the command line. 256K is usual.
+- [x] `enhancements.md` : what a stock C128 doesn't have.
+- [ ] All tried on the board.
+
+### 14. Real programs again (the owner's two lists)
+
+On the PC first : does a game's screen, or a demo, come up ? Then the same on the board, does it run ? The owner looks for errors by hand after that. They are done in the order of the lists, simplest first. The results are in `../validation.md`. Commercial programs are only tried if the owner has them.
+
+PC :
+
+- [ ] C128 : the games and demos from the TOSEC set, the C128 diagnostics, CP/M 3, and a 1571's burst commands.
+- [ ] C64 : the games in `disks/`, and those the owner gives.
+- [ ] Free test programs : VICE's own (CPU, CIA, VIC, SID, VDC), with Lorenz's CPU suite.
+
+Board, the same ones. **A program must work on the PC before it is tried on the board** (the owner) :
+
+- [x] The board starts with its program in PSRAM. (The video queue was too big for the memory left. It now fits what there is.)
+- [x] The test files are on its card, in `/c128/tests`. `vice.md` there says what the short names are.
+- [ ] C128 games and demos, 40 and 80 columns.
+- [ ] CP/M : starting, formatting two sides, copying, changing disks.
+- [ ] C64 games, with Mayhem in Monsterland and the other fast loaders at full speed.
+- [ ] The test programs.
+- [ ] 60Hz, the menu, and the debugger.
+
+Not here, so not tried until they are : the Dead Test (781220) and C128 Diagnostic (785260) cartridges, and Sam's Journey. The REU isn't emulated, so nor is GEOS's use of one. MFM disks (the 1571's WD1770) aren't either.
+
+### 15. Cartridges (asked for on 24th December 2026)
+
+- [x] A cartridge is put in from the menu, the command line (`-cart`) or `control.py`, and taken out. The machine restarts, as they are only changed with it off.
+- [x] C64 : `.crt` files, 8K, 16K and Ultimax (so the Dead Test and Diagnostic cartridges).
+- [ ] C64 : banked ones : Ocean, Magic Desk, EasyFlash and others which are common.
+- [ ] C128 : external function ROMs, `.bin` or `.crt`, at $8000 and $C000, started by the KERNAL.
+- [x] A cartridge in a C128 starts C64 mode by itself, if it pulls EXROM or GAME low.
+- [ ] Tried : the C64 diagnostic, VICE's test cartridges, and games.
+- [ ] The board.
+
+### 16. Found by testing, to be put right
+
+In the order they will be done.
+
+- [x] The board stopped when C64 mode started with a 1541 : its task could go to sleep before it was wanted. Now it starts every time (6 of 6), at 50 frames a second.
+- [x] CIA interrupts : those of the later CIA (8521). 14 of 24 tests pass, 5 are for the older one, 4 give no verdict.
+- [ ] CIA interrupts : Lorenz disk 3 (at `SEI`), and VICE's IRQ and NMI together.
+- [x] Lorenz disk 4 completes.
+- [ ] Lorenz disk 2 : CPUPORT, two unused bits which keep their value.
+- [x] Scrolling judders on the board (the owner, Mayhem) : its display can be 50Hz, in step with the C128. "Display" in the menu.
+- [ ] **The owner** : does the monitor show 50Hz, and is Mayhem smooth then ? (It goes back to 60Hz by itself if not.)
+- [ ] The C64 Diagnostic says BAD for the KERNAL ROM and interrupt.
+- [ ] Games that stop : Elite, Skate or Die, Test Drive (no road), Katakis and Turrican (black after the title).
+- [ ] Games the test didn't start properly, to be done again : The Last Ninja, Turrican II, California Games, Uridium, Wizball, Impossible Mission, Mayhem, Armalyte, Creatures 1 and 2.
+- [ ] Cartridges that don't start : Myth, Final Cartridge 1 and 3, Action Replay, Fun Play.
+- [ ] The light pen's latch, SID waveform 40, and voice 3 read back.
+- [ ] C128 : The Fighter, Thai Boxing.
+
 ## Put off till later
 
 Things that would have been a question. Each says what was done meanwhile.
 
 - **The CP/M disks** are in `disks/`, from https://www.zimmers.net/anonftp/pub/cbm/demodisks/c128/ (the owner's link). `cpm.system.622-3282252.d64`, of 28th May 1987, is the newest. They are in the repository (the owner, 24th December 2026).
-- **The 1571's fast serial (burst) protocol.** CP/M and BASIC take the drives as 1541s, so CP/M can't make or read a D71 with two sides. It starts from one with its files on the first side.
-- **50Hz on the display.** The board's HDMI is 60Hz, so one frame in five is shown twice. Not looked at yet.

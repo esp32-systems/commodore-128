@@ -13,7 +13,7 @@
 #include <stdint.h>
 #include <stdbool.h>
 
-#define SID_CLOCK       (985248)                                                    // Cycles a second (PAL)
+#define SID_CLOCK       (985248)                                                    // Cycles a second (PAL's), until SIDSetClock()
 #define SID_CHIPS       (4)                                                         // The most there can be
 #define SID_USUAL       (0xD400)                                                    // Where the first is
 
@@ -27,6 +27,7 @@ typedef struct {
 //      Core 0 : the times are in cycles of the 1MHz clock.
 //
 bool SIDInitialise(int sampleRate);                                                 // One 6581, at $D400. false if there is no memory
+void SIDSetClock(int clock);
 void SIDSetChip(int n,const SIDCHIP *chip);
 void SIDGetChip(int n,SIDCHIP *chip);
 void SIDReset(int64_t now);

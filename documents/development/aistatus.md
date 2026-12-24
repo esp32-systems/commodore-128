@@ -10,14 +10,14 @@ An emulator of the Commodore 128 : an 8502, a Z80, 256K, the VIC-IIe, the 8568 V
 
 ## Where it is now
 
-**It works, on the PC and the board** : C128 BASIC in 40 and 80 columns, C64 mode with a real 1541, and CP/M. All eight disks in `c65-emulator/disks` are for games that get into play on the PC. `usage.md` is how to use it, `tests.md` what checks it, and `components/` how each part works.
+**It works, on the PC and the board** : C128 BASIC in 40 and 80 columns, C64 mode with a real 1541, and CP/M. All eight disks in `c65-emulator/disks` are for games that get into play on the PC. `../usage.md` is how to use it, `tests.md` what checks it, and `components/` how each part works.
 
 ## What to do next
 
-- The one box left in `plans.md` is the owner's : listening to a tune.
-- "Put off till later" in `plans.md` : the 1571's burst protocol first, so CP/M can use both sides of a D71.
+- `plans.md` sections 14 (the owner's lists of tests), 15 (cartridges) and 16 (what the tests found), then the boxes still open in 13.
+- `../validation.md` has each result. **Keep it and `plans.md` up to date as each is known**, as the owner works from them. It is only for programs from outside, not this one's own features.
+- Nothing since phase 12 is committed yet.
 - A second SID, when the owner asks. The code is ready for it.
-- The small differences from VICE in `limits.md`.
 
 ## Working rules
 

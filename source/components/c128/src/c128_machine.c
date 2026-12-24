@@ -33,7 +33,7 @@
 #define FETCHED_AT      (57)
 #define BAD_AT          (14)                                                        // A bad line stops the CPU
 #define SPRITE_FOR      (5)
-#define SPRITE_AT(s)    (57 + (s) * 2)                                              // Each sprite does, for 5 cycles
+#define SPRITE_AT(s)    (57 + c128Timing.sprites + (s) * 2)                                              // Each sprite does, for 5 cycles
 #define LOOK_AT         (49)                                                        // More than an instruction before that
 #define INSTRUCTION     (8)                                                         // The most cycles in one
 #define SPRITES_AT      (58)
@@ -127,8 +127,13 @@ static void KEEPINRAM(_IRQ)(int which,bool on) {
 }
 static bool lineStarting = false;
 void KEEPINRAM(VICSetInterrupt)(bool on) { if (!(on && lineStarting)) _IRQ(IRQ_VIC,on); }
-static void KEEPINRAM(_Interrupt1)(bool on) { _IRQ(IRQ_CIA,on); }
-static void _Interrupt2(bool on) { if (on) M65NMI(&cpu8502); }
+static void KEEPINRAM(_Interrupt1)(bool on,bool early) {
+    const bool was = (cpu8502.lines & M65_LINE_IRQ) != 0;
+    _IRQ(IRQ_CIA,on);
+    if (on && !was) { if (early) cpu8502.lines &= ~M65_LINE_NEW; else cpu8502.lines |= M65_LINE_NEW; }
+    if (!on && early && was && running) cpu8502.lines |= M65_LINE_LATE;
+}
+static void _Interrupt2(bool on,bool early) { if (on) { M65NMI(&cpu8502);if (early) cpu8502.lines &= ~M65_LINE_NEW; } }
 void C128PressNMI(void) { M65NMI(&cpu8502); }
 
 /**
@@ -137,12 +142,14 @@ void C128PressNMI(void) { M65NMI(&cpu8502); }
 static void _Changed(void) {
     const int bank = ~CIAOutA(&cia2) & 3;
     const uint8_t port = MEMPort();
-    vic.memory = c128Memory.ram[c128Memory.is64 ? 0 : c128Memory.mmu[6] >> 6] + bank * 0x4000;
+    vic.memory = c128Memory.ram[c128Memory.is64 ? 0 : (c128Memory.mmu[6] >> 6) & (c128Memory.banks - 1)] + bank * 0x4000;
     if (c128Memory.is64) {
-        vic.characters = (bank & 1) ? NULL : c128Memory.characters;
+        const bool ultimax = c128Cartridge.game && !c128Cartridge.exrom;
+        vic.characters = ((bank & 1) || ultimax) ? NULL : c128Memory.characters;
+        vic.cartridge = ultimax ? c128Cartridge.high + 0x1000 : NULL;
         vic.colour = c128Memory.colour;
     } else {
-        vic.characters = (port & 4) ? NULL : c128Memory.characters + 0x1000;
+        vic.characters = (port & 4) ? NULL : c128Memory.characters + 0x1000;vic.cartridge = NULL;
         vic.colour = c128Memory.colour + ((port & 2) ? 0 : 0x400);
     }
     const int now = _Rate();
@@ -164,14 +171,30 @@ static uint8_t KEEPINRAM(_SerialA)(void) {
         const uint8_t low = D41GetBus(accessTime);
         return (out & 0x3F) | ((low & D41_CLOCK) ? 0 : 0x40) | ((low & D41_DATA) ? 0 : 0x80);
     }
-    return (out & 0x3F) | ((out & 0x10) ? 0 : 0x40) | ((out & 0x20) ? 0 : 0x80);
+    return (out & 0x3F) | (((out & 0x10) || DRVClockLow()) ? 0 : 0x40) | ((out & 0x20) ? 0 : 0x80);
 }
 static uint8_t _UserB(void) { return CIAOutB(&cia2); }
 static void _Nothing(void) { }
+static uint8_t clockWas = 0;
+
 static void KEEPINRAM(_PortChanged)(void) {
     const uint8_t out = CIAOutA(&cia2) & cia2.directionA;
+    if ((out ^ clockWas) & 0x10) {                                                  // A drive's burst commands (drive.c)
+        clockWas = out;
+        const int d = DRVBurstClock();
+        if (d >= 0) { cia1.serial = d;CIAFlag(&cia1,3); }
+    }
     D41SetBus(((out & 8) ? D41_ATN : 0) | ((out & 0x10) ? D41_CLOCK : 0) | ((out & 0x20) ? D41_DATA : 0),accessTime);
     _Changed();
+}
+
+//
+//      The KERNAL's serial routines, caught : they leave the lines let go, which CP/M's burst commands rely on.
+//
+static bool _Trapped(void) {
+    if (!DRVTrap()) return false;
+    cia2.portA &= ~0x38;clockWas = 0;
+    return true;
 }
 
 // *******************************************************************************************
@@ -227,6 +250,7 @@ static uint8_t KEEPINRAM(_ReadChip)(uint16_t a,int left) {
         case 13:    accessTime = _Now(left);return CIARead(&cia2,a,accessTime);
     }
     if (a >= TURBO_REGISTER && a < TURBO_REGISTER + 3) return (a == TURBO_REGISTER + 2) ? turbo : "TU"[a - TURBO_REGISTER];
+    if (a >= 0xDE00 && c128Cartridge.present) { const int d = CARRead(a);if (d >= 0) return d; }
     const int other = SIDReadAt(a,_Now(left));                                      // ($D700, $DE00 and $DF00)
     return (other < 0) ? 0xFF : other;
 }
@@ -236,14 +260,18 @@ static void _Scrolled(int64_t now);
 static void KEEPINRAM(_WriteChip)(uint16_t a,uint8_t d,int left) {
     switch ((a >> 8) & 15) {
         case 0: case 1: case 2: case 3:
-            VICWrite(a,d,_Now(left) - lineStart);
+            VICWrite(a,d,_Now(left) - lineStart);memVICCode[a & 0x3F] = d;
             if ((a & 0x3F) == 0x30) _Stop();
             if ((a & 0x3F) == 0x11) _Scrolled(_Now(left));
             break;
         case 5:     if (!c128Memory.is64) { MEMWriteMMU(a & 0xFF,d);break; }
                     // Fall through
                     __attribute__((fallthrough));
-        case 4: case 14: case 15:
+        case 14: case 15:
+                    if (c128Cartridge.present && CARWrite(a,d)) break;
+                    // Fall through
+                    __attribute__((fallthrough));
+        case 4:
                     SIDWriteAt(a,d,_Now(left));break;
         case 6:     VDCWrite(a,d);break;
         case 7:     if (a == TURBO_REGISTER + 2) { turbo = d & 1;_Stop(); } else SIDWriteAt(a,d,_Now(left));
@@ -338,14 +366,15 @@ static void KEEPINRAM(_RunTo)(int64_t to) {
         const int used = c128Memory.isZ80 ? Z80Execute(budget) : CPUExecute8502(budget);
         #endif
         running = false;
-        if (__builtin_expect(cpu8502.jammed,0)) DRVTrap();                           // (The KERNAL wants a drive.)
+        if (__builtin_expect(cpu8502.jammed,0)) _Trapped();                           // (The KERNAL wants a drive.)
         C128GetStatistics()->cycles += used;
         const int total = over + used;
         if (stepping) { stepping = false;if (used > 0) clock = cycleAt[(used - 1) & 15] + 1; }
         else if (rate == 1) { clock += total; } else { clock += total / rate;over = total % rate; }
         const int now = _Rate();
         if (now != rate) { rate = now;over = 0; }
-        CIARun(clock);
+        const bool branched = !c128Memory.isZ80 && cpu8502.lastBranched && used > 0;
+        CIARunAfter(clock,branched ? 1 : 0);
     }
 }
 
@@ -393,6 +422,23 @@ static void _Scrolled(int64_t now) {
 }
 
 /**
+ * @return     Cycles since this frame began, for the debugger.
+ */
+static int64_t frameStart = 0;
+int C128FrameCycle(void) { return (int)(clock - frameStart); }
+
+//
+//      A PAL machine's 8566 and an NTSC one's 8564. What the program does at the start tells it which it is in, so
+//      changing it waits for a reset.
+//
+static const C128TIMING timings[2] = { { 985248,63,312,0 },{ 1022727,65,263,1 } };
+C128TIMING c128Timing = { 985248,63,312,0 };
+static int hertz = 50;
+
+void C128SetHertz(int n) { hertz = (n == 60) ? 60 : 50; }
+int C128GetHertz(void) { return hertz; }
+
+/**
  * @brief      Run a frame.
  *
  * @param[in]  draw  Show it
@@ -403,6 +449,7 @@ void KEEPINRAM(C128RunFrame)(bool draw) {
     if (KEYRestore() && !wasRestore) C128PressNMI();
     wasRestore = KEYRestore();
     VIDStartFrame(draw);
+    frameStart = lineStart;
     for (int line = 0;line < C128_LINES;line++) {
         lineStarting = true;VICStartLine(line);lineStarting = false;
         if (vic.interrupt && !(irqs & IRQ_VIC)) {                                   // An instruction that ends sooner than 2 cycles
@@ -418,7 +465,7 @@ void KEEPINRAM(C128RunFrame)(bool draw) {
         VICFetch();
         _RunTo(lineStart + LOOK_AT);
         _AddSprites(line);
-        _RunTo(lineStart + SPRITES_AT);
+        _RunTo(lineStart + SPRITES_AT + c128Timing.sprites);
         VICEndLine();
         _RunTo(lineStart + C128_LINE);
         VIDEndLine(line);
@@ -436,12 +483,14 @@ void KEEPINRAM(C128RunFrame)(bool draw) {
 void C128Reset(C128START start) {
     if (start == START_Z80) c128Memory.key4080 = true;                              // CP/M is for 80 columns.
     irqs = 0;over = 0;
+    D41Destroy();                                                                   // (Before the clock it follows changes)
+    if (C128_LINES != timings[hertz == 60].lines) { c128Timing = timings[hertz == 60];VIDRedraw(); }
+    D41SetClock(C128_CLOCK);SIDSetClock(C128_CLOCK);
     SIDReset(clock);
     CIAReset(&cia1);CIAReset(&cia2);
     VICReset();VDCReset();
-    MEMReset();
+    CARReset();MEMReset();
     if (start == START_C64) MEMSet64();
-    D41Destroy();
     DRVReset();was64 = c128Memory.is64;accessTime = clock;_Look1541();
     Z80Reset();CPUReset8502();
     #ifdef CPU_DEBUGGER
@@ -456,7 +505,7 @@ void C128Reset(C128START start) {
  * @param[in]  rom   All the ROMs, as getroms.py puts them together
  */
 bool C128Initialise(const uint8_t *rom) {
-    cia1.inA = _KeysA;cia1.inB = _KeysB;cia1.changed = _Nothing;cia1.setInterrupt = _Interrupt1;
+    cia1.inA = _KeysA;cia1.inB = _KeysB;cia1.changed = _Nothing;cia1.setInterrupt = _Interrupt1;cia1.sent = DRVBurstByte;
     cia2.inA = _SerialA;cia2.inB = _UserB;cia2.changed = _PortChanged;cia2.setInterrupt = _Interrupt2;
     if (!MEMInitialise(&chips) || !VDCInitialise() || !VIDInitialise()) return false;
     memcpy(c128Memory.basicLow,rom,0x4000);memcpy(c128Memory.basicHigh,rom + 0x4000,0x4000);

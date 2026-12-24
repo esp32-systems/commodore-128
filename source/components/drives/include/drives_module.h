@@ -56,4 +56,8 @@ bool DRVTrap(void);                                                             
 void DRVReset(void);
 bool DRVInsert(int drive,const char *path);                                         // An image, or a directory (NULL : the top)
 bool DRVIs1541Disk(int drive);                                                      // A D64 or G64
+bool DRVIsCPM(int drive);                                                           // A disk that starts CP/M
+int DRVBurstClock(void);                                                            // The computer changed the clock line : a byte, or -1
+void DRVBurstByte(uint8_t d);                                                       // It sent one
+bool DRVClockLow(void);
 const char *DRVWhere(int drive);                                                    // An image, or a directory (ending in /)

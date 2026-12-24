@@ -15,7 +15,7 @@
 //      Anything else that changes (common RAM, moved pages, the port, the mode) empties them.
 //
 //      Code is always through a pointer, never looked at closely : so code in a moved page 0 or 1 isn't
-//      found, nor in the chips.
+//      found, nor in the chips. But in C64 mode it is in the VIC's registers, as DesTestMax runs a program there.
 //
 //      $0000 and $0001 are the 8502's port. What they read is kept in every bank's RAM, so reading isn't
 //      special.
@@ -45,6 +45,9 @@ static MAP *mapZ80;
 static int nextMap;
 static const C128CHIPS *chips;
 static bool pagesMoved;
+static bool notStarted;                                                             // The 8502 hasn't run since a reset
+static uint8_t *nowhere;                                                            // 1K, for what is written there
+uint8_t *memVICCode;                                                                // 1K : the VIC's registers, to run code in them
 static uint8_t *unmapped;                                                           // Where there is nothing
 
 #define MMU             (c128Memory.mmu)
@@ -58,6 +61,11 @@ static void *_Allocate(size_t size,bool internal) {
     void *p = malloc(size);
     #else
     void *p = heap_caps_malloc(size,MALLOC_CAP_8BIT | (internal ? MALLOC_CAP_INTERNAL : MALLOC_CAP_SPIRAM));
+    #endif
+    #ifndef RUNTIME
+    if (p == NULL) LOG("There isn't %d of %s memory : %d is free, %d together",(int)size,internal ? "internal" : "external",
+                       (int)heap_caps_get_free_size(MALLOC_CAP_8BIT | (internal ? MALLOC_CAP_INTERNAL : MALLOC_CAP_SPIRAM)),
+                       (int)heap_caps_get_largest_free_block(MALLOC_CAP_8BIT | (internal ? MALLOC_CAP_INTERNAL : MALLOC_CAP_SPIRAM)));
     #endif
     if (p != NULL) memset(p,0,size);
     return p;
@@ -76,9 +84,10 @@ bool MEMInitialise(const C128CHIPS *c) {
     ok &= (m->basic64 = _Allocate(0x2000,false)) != NULL;
     ok &= (m->kernal64 = _Allocate(0x2000,false)) != NULL;
     ok &= (m->colour = _Allocate(0x800,true)) != NULL;
-    ok &= (unmapped = _Allocate(0x4000,false)) != NULL;
+    ok &= (unmapped = _Allocate(0x4800,false)) != NULL;
     if (!ok) return false;
-    memset(unmapped,0xFF,0x4000);
+    memset(unmapped,0xFF,0x4800);
+    nowhere = unmapped + 0x4000;memVICCode = unmapped + 0x4400;
     MEMReset();
     return true;
 }
@@ -103,7 +112,7 @@ static void _ShowPort(void) {
         for (int i = 0;i < C128_BANKS;i++) { if (shown) memcpy(under[i],c128Memory.ram[i],2); else memcpy(c128Memory.ram[i],under[i],2); }
     }
     if (!shown) return;
-    const uint8_t in = c128Memory.is64 ? 0x57 : (c128Memory.caps ? 0x17 : 0x57);    // Bit 6 is Caps Lock, 4 no cassette
+    const uint8_t in = c128Memory.caps ? 0x17 : 0x57;                              // Bit 6 is Caps Lock (C64 mode too), 4 no cassette
     const uint8_t d = c128Memory.portDirection;
     const uint8_t v = (c128Memory.portData & d) | (in & ~d);
     for (int i = 0;i < C128_BANKS;i++) { c128Memory.ram[i][0] = d;c128Memory.ram[i][1] = v; }
@@ -129,7 +138,7 @@ static int _Bank(uint16_t a,uint8_t configuration) {
     const int size = sizes[MMU[6] & 3];
     if ((MMU[6] & 4) && a < size) return 0;
     if ((MMU[6] & 8) && a >= 0x10000 - size) return 0;
-    return configuration >> 6;
+    return (configuration >> 6) & (c128Memory.banks - 1);
 }
 
 static void _Make64(MAP *m) {
@@ -140,9 +149,20 @@ static void _Make64(MAP *m) {
         uintptr_t read = ram,write = ram;
         if (a >= 0xA000 && a < 0xC000 && (port & 3) == 3) read = (uintptr_t)c128Memory.basic64 - 0xA000;
         if (a >= 0xE000 && (port & 2)) read = (uintptr_t)c128Memory.kernal64 - 0xE000;
+        const C128CARTRIDGE *c = &c128Cartridge;
+        const bool ultimax = c->game && !c->exrom;
+        if (ultimax) {                                                              // Most of the RAM isn't there.
+            if (a >= 0x1000) { read = (uintptr_t)unmapped - (a & 0xC000);write = (uintptr_t)nowhere - a; }
+            if (a >= 0x8000 && a < 0xA000) { read = (uintptr_t)c->low - 0x8000;if (c->ram != NULL) write = read; }
+            if (a >= 0xE000) read = (uintptr_t)c->high - 0xE000;
+        } else if (c->exrom) {
+            if (a >= 0x8000 && a < 0xA000 && (port & 3) == 3) { read = (uintptr_t)c->low - 0x8000;if (c->ram != NULL) write = read; }
+            if (a >= 0xA000 && a < 0xC000 && c->game) read = (port & 2) ? (uintptr_t)c->high - 0xA000 : ram;
+        }
         uintptr_t code = read;
-        if (a >= 0xD000 && a < 0xE000 && (port & 3)) {
-            if (port & 4) read = write = 0;                                         // The chips
+        if (c->slow && a >= 0x8000 && a < 0xA000 && c->exrom && (port & 3) == 3) read = 0;
+        if (a >= 0xD000 && a < 0xE000 && ((port & 3) || ultimax)) {
+            if ((port & 4) || ultimax) { read = write = 0;if (a < 0xD400) code = (uintptr_t)memVICCode - 0xD000; }                                        // The chips
             else read = code = (uintptr_t)c128Memory.characters - 0xD000;
         }
         m->read[n] = read;m->write[n] = write;m->code[n] = code;
@@ -163,6 +183,7 @@ static void _Make128(MAP *m,uint8_t cr) {
             rom = (a >= 0xD000 && a < 0xE000) ? (uintptr_t)c128Memory.characters + 0x1000 - 0xD000 : (uintptr_t)c128Memory.kernal - 0xC000;
         }
         if (which == 0) read = rom;
+        else if (which == 2 && c128Cartridge.external[a >= 0xC000] != NULL) read = (uintptr_t)c128Cartridge.external[a >= 0xC000] - (a & 0xC000);
         else if (which != 3) read = (uintptr_t)unmapped - (a & 0xC000);
         code = read;
         if (a >= 0xD000 && a < 0xE000 && !(cr & 1)) { read = write = 0;code = ram; }
@@ -208,12 +229,19 @@ void MEMChanged(void) {
 //
 // *******************************************************************************************
 
+static int memorySize = 256;
+
+void MEMSetSize(int size) { memorySize = (size == 128) ? 128 : 256; }
+int MEMGetSize(void) { return memorySize; }
+
 void MEMReset(void) {
+    c128Memory.banks = memorySize / 64;                                             // With 2, banks 2 and 3 are 0 and 1 again.
     memset(MMU,0,sizeof(MMU));
-    P1L = 1;MMU[11] = C128_BANKS << 4;
+    P1L = 1;MMU[11] = c128Memory.banks << 4;
     c128Memory.p0High = c128Memory.p1High = 0;
     c128Memory.portDirection = 0;c128Memory.portData = 0;
     c128Memory.is64 = c128Memory.isZ80 = false;MEMChanged();                        // (So the 8502 has a map too)
+    notStarted = true;
     c128Memory.isZ80 = true;MEMChanged();                                           // The Z80 starts.
 }
 
@@ -225,7 +253,7 @@ void MEMSet64(void) {
 
 uint8_t MEMReadMMU(int reg) {
     if (reg > 11) return 0xFF;
-    if (reg == 5) return (MMU[5] & 0x79) | (c128Memory.key4080 ? 0 : 0x80) | 0x06;
+    if (reg == 5) return (MMU[5] & 0x49) | (c128Cartridge.game ? 0 : 0x10) | (c128Cartridge.exrom ? 0 : 0x20) | (c128Memory.key4080 ? 0 : 0x80) | 0x06;
     if (reg == 8 || reg == 10) return MMU[reg] | 0xF0;
     return MMU[reg];
 }
@@ -239,9 +267,10 @@ void KEEPINRAM(MEMWriteMMU)(int reg,uint8_t d) {
             MMU[reg] = d;break;
         case 5:
             MMU[5] = (d & 0x7F) | 0x30;
-            if (d & 0x40) { MEMSet64();break; }
-            if (c128Memory.isZ80 == ((d & 1) != 0)) { c128Memory.isZ80 = !c128Memory.isZ80;MEMChanged(); }
-            break;
+            if (d & 0x40) MEMSet64();
+            else if (c128Memory.isZ80 == ((d & 1) != 0)) { c128Memory.isZ80 = !c128Memory.isZ80;MEMChanged(); }
+            if (notStarted && !c128Memory.isZ80) { notStarted = false;CPUReset8502(); }     // Its vector is read now, from this map :
+            break;                                                                  // a cartridge's, or the C64's KERNAL's.
         case 6:
             MMU[6] = d;MEMChanged();break;
         case 8:
@@ -290,13 +319,14 @@ static uint8_t KEEPINRAM(_ReadMemory)(uint16_t a) {
         which = (cr >> 4) & 3;
         if (which == 0) return (a >= 0xD000 && a < 0xE000) ? c128Memory.characters[a - 0xC000] : c128Memory.kernal[a - 0xC000];
     }
+    if (which == 2 && c128Cartridge.external[a >= 0xC000] != NULL) return c128Cartridge.external[a >= 0xC000][a & 0x3FFF];
     if (which != 3) return 0xFF;
     const uint8_t *p = (a > 1) ? _Moved(a,cr) : NULL;
     return (p != NULL) ? *p : c128Memory.ram[_Bank(a,cr)][a];
 }
 
 static __attribute__((noinline)) uint8_t KEEPINRAM(_ReadSlow)(uint16_t a,int left) {
-    if (c128Memory.is64) return chips->read(a,left);
+    if (c128Memory.is64) return (a < 0xD000) ? CARReadLow(a) : chips->read(a,left);
     if (a >= 0xFF00 && a <= 0xFF04) return MMU[a & 7];
     if (a >= 0xD000 && a < 0xE000 && !(MMU[0] & 1)) return chips->read(a,left);
     return _ReadMemory(a);

@@ -1,0 +1,134 @@
+# Validation
+
+What has been tested, in order of complexity, simplest first. Games that weren't in the owner's test lists come last in each table.
+
+- **Running** : ticked when Claude has seen it work, as "What was seen" says. For a game, that is its own title or game screen coming up. Blank if it hasn't been tried, or hasn't got that far.
+- **User tested** : ticked by the owner, after trying it by hand.
+
+Everything ticked was on the **PC**. Nothing has been ticked for the board yet. The CPU, MMU and Z80 tests, and what says "earlier test", were before the changes of 24th December 2026 that aren't committed, and are to be run again.
+
+## C128 tests
+
+| Test | Subsystem | Running | User tested | What it checks | What was seen |
+| :--- | :--- | :---: | :---: | :--- | :--- |
+| Dead Test Cartridge (781220) | RAM Bank 0 / Clock |  |  | Bad bank-0 DRAM, dead system clock, or unbootable CPU before MMU/KERNAL init |  |
+| C128 Diagnostic Cartridge (785260) | 8502 / MMU / I/O Ports |  |  | Faulty MMU bank switching, broken CIA/keyboard matrix lines, or user/serial port faults |  |
+| 1571 burst commands from BASIC | CIA1 SRQ/SP + 1571 VIA | ✓ |  | Loading by the 1571's fast serial bus, with BLOAD | 12 awkward lengths from 1 to 5000 bytes : the data and end addresses were right |
+| VDC 16 KB / 64 KB Register & Demo Tests | MOS 8563 / 8568 VDC |  |  | Indirect `$D600`/`$D601` busy-flag stalls, block-copy/fill errors, or 16 KB vs. 64 KB VRAM wraparound |  |
+| GEOS 128 | 8502 2 MHz / MMU / REU |  |  | Shared-RAM page-0/1 pointer corruption, 2 MHz VIC/VDC switching glitches, or REU DMA faults |  |
+| SpeedScript 128 | VDC 80-Column / KERNAL |  |  | Hardware cursor/attribute scrolling bugs and native 128 bank-15 KERNAL vector issues |  |
+| C128 Native Demos (2 MHz / VDC) | 8502 2 MHz + VIC-IIe/VDC |  |  | Fast-mode bus-cycle drift, split-screen VIC/VDC sync jitter, and VDC 640×200 bitmap timing errors |  |
+| 8502 instruction tests | 8502 | ✓ | n/a | Results, flags and cycles of the 8502's instructions | 186,544 checks, none wrong |
+| Memory and MMU tests | MMU | ✓ | n/a | What is read and written at each address, for the MMU's settings | 1,229,013 tests, 0 wrong. Run again on 24th December, after cartridges and the 128K option were added |
+| 60Hz (NTSC) | Timing | ✓ | n/a | 60 frames a second | 60.0 frames a second in C128 and C64 modes |
+| The Last V8 (two copies) | Game, 40 columns | ✓ |  |  | Played with random joystick moves : the car drives about the map, above the dashboard |
+| Kickstart 128 (two copies) | Game, 40 columns | ✓ |  |  | One was played into a race, with its split screen. The other reaches the course menu and takes names |
+| Kickstart 2 | Game, 40 columns | ✓ |  |  | Course menu, and takes names. No race yet |
+| Burgerwhop | Game, 80 columns | ✓ |  |  | Played : levels, the chef, and lives being lost |
+| Mike's Maze 128 | Game, 40 columns | ✓ |  |  | The first level's maze is drawn. No movement seen yet |
+| Dice Poker | Game, 40 columns | ✓ |  |  | Played : dice thrown, and asks how to score them |
+| Mah-Jong | Game, 40 columns | ✓ |  |  | Played : the tiles, and the joystick moves the hand |
+| Invaders 128 | Game, 80 columns | ✓ |  |  | Played : the base moves and fires, the score goes up, bases are lost |
+| Millifoot 80 | Game, 80 columns | ✓ |  |  | Played : the millipede comes down, the player moves |
+| Backgammon | Game, 80 columns | ✓ |  |  | The board and dice, a move being entered, and its help |
+| Yahtzee | Game, 80 columns | ✓ |  |  | Played against the computer : dice rolled, and rolled again |
+| Games 128 (80 Column Games) | Game, 80 columns | ✓ |  |  | Its menu, and one of its games as far as its questions. The others not tried |
+| Hearts | Game, 80 columns | ✓ |  |  | Played : the hand of cards, and one played |
+| Das Ding | Game, 80 columns | ✓ |  |  | Title, then the adventure takes commands |
+| Phazer | Game, 80 columns | ✓ |  |  | Text adventure : takes a name, then choices in a bar |
+| Uniquest | Game, 80 columns | ✓ |  |  | Played : the city, the forest, status and saving |
+| Casino 128 | Game, 40 columns | ✓ |  |  | Played : roulette, with the ball going round |
+| Baseball Trivia Quiz | Game, 40 columns | ✓ |  |  | The whole quiz, to its score |
+| World at War | Game, 40 columns | ✓ |  |  | Players chosen, then the map with their countries |
+| The Fighter | Game, 40 columns |  |  |  | Its title and "Instructions" question. It then stops at its skill question, with ?TYPE MISMATCH ERROR IN 35. The same with 128K |
+| Rocky Horror Show | Game, 40 columns | ✓ |  |  | Title, then the game screen of the house. No movement seen yet |
+| Seeräuber (two copies) | Game, 40 columns | ✓ |  |  | Played : the harbour, and buying a ship |
+| Solitaire 128 | Game, 80 columns | ✓ |  |  | Title only : it hasn't gone past it yet |
+| Tetris 80 | Game, 80 columns | ✓ |  |  | Played : shapes fall and are moved with the joystick |
+| Wumpus 2.0 | Game, 80 columns | ✓ |  |  | The game screen, and the joystick moves the pointer |
+| Klondike Jones | Game, 80 columns | ✓ |  |  | The cards dealt, and the pointer moves |
+| Ultimate Risk | Game, 80 columns | ✓ |  |  | Played : the map, and the computer's attacks |
+| Dominoes | Game, 80 columns | ✓ |  |  | The game, waiting for a bone to be chosen |
+| Oh! Thello | Game, 80 columns | ✓ |  |  | Played : both sides move. (The PRG. The D64 stops with an error) |
+| G-Empire | Game, 80 columns |  |  |  | Asks how many worlds. No further yet |
+| Unicron II | Game, 40 columns |  |  |  | Asks for an occupation. No further yet |
+| Trinity | Text adventure, 80 columns | ✓ |  |  | Starts after changing to side 2, and takes commands |
+| A Mind Forever Voyaging | Text adventure, 80 columns | ✓ |  |  | Starts after changing to side 2, and takes commands |
+| Bureaucracy | Text adventure, 80 columns | ✓ |  |  | Starts after changing to side 2, and its form can be filled in |
+| Beyond Zork | Text adventure, 80 columns |  |  |  | Asks whether to begin a new game. No further yet |
+| Thai Boxing 128 | Game, 40 columns |  |  |  | Stops after its first message, with ?FILE NOT FOUND from there. The same with 128K. To be looked at |
+| Trader | Game | ✓ |  |  | Title, then asks how many players. No further yet |
+| Kiss 128 | Game |  |  |  | Stops in the monitor. The same with 128K. (Marked as a bad copy) |
+| Adventures 128, disk 2 (D81) | Games, 40 and 80 columns | ✓ |  |  | Its menu of 11 games. John Bend takes commands, and Kolumbus starts. The other 9 are not tried yet |
+| Brett-Games 128, disk 13 (D81) | Games, 40 and 80 columns | ✓ |  |  | Its menu of 10 games. Mensch ärgere dich nicht, Monopoly and Solitaire start. The other 7 are not tried yet |
+
+## C64 tests
+
+| Test | Subsystem | Running | User tested | What it checks | What was seen |
+| :--- | :--- | :---: | :---: | :--- | :--- |
+| Dead Test Cartridge (781220) | RAM / Clock / CPU Boot |  |  | Bad RAM bank 0, dead clock, or unbootable 6510 without KERNAL/VIC init |  |
+| CBM Diagnostic Cartridge (586220) | ROM / CIA I/O / Ports | ✓ |  | Corrupt ROM checksums, broken CIA 1/2 I/O pins, user/serial/cassette faults | Runs, over and over. OK : zero page, stack, screen and colour RAM, both RAM tests, PLA, BASIC and character ROM, all 4 timers. BAD : KERNAL ROM and interrupt, to be looked at ; cassette, control, serial and user ports, which it tests with plugs that aren't there |
+| DesTestMax | Core System Sanity | ✓ |  | Broad CPU, CIA, VIC-II, and SID register/memory regressions | Every test ticked, 7 times round. DesTestFull and DesTestKernal start, and pass their first tests, but their later screens are not understood yet |
+| VICE Testbench (Test/Demo Suite) | CPU / Bus Edge Cases |  |  | Instruction timing, interrupt edge behavior, and bus-read regressions | Only the parts in the next rows, so far |
+| Lorenz C64 Test Suite | 6510 CPU Instructions | ✓ |  | Undocumented opcodes, addressing-mode wraparound, and processor flags | Disk 1 : all OK. Disk 4 : all OK, to "Test suite completed". Disk 2 (the C128's) : OK as far as CPUPORT, which fails (two unused bits of the port). Disk 3 : fails at IRQ, on SEI. Caps Lock has to be down, as on a real C128 |
+| CIA/IRQ Delay tests | CIA 6526 Timers / IRQs |  |  | Timer underflow latency, NMI/IRQ jitter, and `CLI`/`SEI` pipeline skew | 24 run : 14 pass. 5 fail because they are for the older CIA, and 1 (IRQ and NMI together) is to be put right. 4 give no verdict |
+| VIC-II latch/LP trigger tests | VIC-II Timing / DMA |  |  | Light-pen latching, badline DMA stalls, and CPU/VIC bus synchronization | 3 run : 1 fails, 2 give no verdict |
+| SID Tester | SID 6581 / 8580 |  |  | ADSR envelope bugs, waveform tables, filter resonance, and digi volume | VICE's : the 3 envelope tests and waveforms 10 and 20 pass. Waveform 40 and voice 3's read-back fail |
+| Impossible Mission | SID Digi Playback | ✓ |  | Missing/quiet 4-bit `$D418` samples (especially on unboosted 8580 SIDs) | Title picture, then a cracker's question that the test didn't get past |
+| Skate or Die! | CIA NMI + SID Streaming |  |  | Timer-driven sample streaming desyncing or distorting during title graphics | The Electronic Arts picture once. The last time, only an empty blue screen |
+| The Last Ninja | SID Analog Filters |  |  | Incorrect low-pass/band-pass filter cutoff curves ruining lead instruments | A cracker's introduction and menu. The last test didn't start it properly, so is to be done again |
+| Last Ninja 2 | SID Analog Filters | ✓ |  | Incorrect low-pass/band-pass filter cutoff curves ruining lead instruments | Loads as far as Central Park, with its panel. No movement seen yet |
+| Elite | VIC-II Raster Splits / CPU |  |  | Mid-frame bitmap-to-text mode switch glitches and undocumented opcodes | Loads, then stays at a black screen with a green border. To be looked at |
+| International Karate + | PAL / NTSC Video Timing | ✓ |  | Raster split desync or crash when running PAL code on NTSC scanline counts | Played with random joystick moves : the fight, scores and bonus |
+| Uridium | VIC-II Scroll / Sprites |  |  | Hardware fine-scroll jitter, sprite multiplexing flicker, or collision errors | A cracker's introduction and the instructions. The test didn't get past them |
+| Wizball | VIC-II Border Tricks |  |  | Failure to open upper/lower borders via `$D011`/`$D016` cycle-exact writes | A cracker's introduction and the instructions. The test didn't get past them |
+| Summer Games | 1541 IEC / Fastloaders | ✓ |  | Epyx Vorpal drive-code upload failures or bit-banged IEC clock/data desync | Menu, choosing a country, then "Next event : pole vault". The event itself was not seen |
+| California Games | 1541 IEC / Fastloaders |  |  | Epyx Vorpal drive-code upload failures or bit-banged IEC clock/data desync | Asks for side 1. The test had put side 3 in, so is to be done again |
+| Test Drive | 1541 VIA / GCR Mechanics | ✓ |  | Half-track stepping errors or GCR sync-mark timing mismatches | Choosing a car, then side 2, then the dashboard. No road drawn, to be looked at |
+| Turrican | 1541 IRQ Streaming | ✓ |  | Custom IRQ disk loader crashing or stalling during active raster/SID IRQs | Title picture. The last time it stayed black after the questions, to be looked at |
+| Katakis | 1541 IRQ Streaming | ✓ |  | Custom IRQ disk loader crashing or stalling during active raster/SID IRQs | Title and hall of fame. It then stayed black, to be looked at |
+| Turrican II | SID Combined Waveforms |  |  | Broken PWM, hard-sync, ring modulation, or combined waveform output | A cracker's introduction and menu. The last test didn't start it properly, so is to be done again |
+| Creatures | VIC-II FLI / Raster Splits |  |  | Mid-frame palette splits, FLI color-RAM DMA torture, and raster bar tearing | Its map, with "Loading 1.1". The level was not seen |
+| Creatures 2 | VIC-II FLI / Raster Splits |  |  | Mid-frame palette splits, FLI color-RAM DMA torture, and raster bar tearing | As far as "Loading...". No further yet |
+| Mayhem in Monsterland | VIC-II Cycle-Exact Scroll | ✓ |  | 1-cycle raster drift causing background tearing, color glitches, or sprite shifts | PC : started in the earlier test. Board : loads through the emulated 1541 at full speed, and its title screen scrolls. The scrolling judders at 60Hz : try "Display" in the menu, 50Hz |
+| Sam's Journey | Cartridge MMU / Multiplexing |  |  | EasyFlash bank-switching faults, 8-way tile scroll tears, or sprite drops |  |
+| VSP Lab | VIC-II VSP / DRAM Refresh |  |  | Variable Screen Position timing bugs and VSP-induced RAM corruption | Not tried yet |
+| Edge of Disgrace | Sustained Raster / DMA |  |  | Cumulative IRQ/DMA timing drift across long multi-part demo routines |  |
+| Crest/Oxyron edge-case demos | VIC-II / Bus Conflicts |  |  | Extreme FLI/DLE variants, open-bus reads, and cycle-exact border/sprite hacks |  |
+| Comaland | Full-System Endurance |  |  | Combined VIC-II, SID, CIA, and 1541 loader stress under sustained runtime |  |
+| Armalyte | Game | ✓ |  |  | Ran in the earlier test. The last test didn't get past a cracker's questions |
+| Bubble Bobble | Game | ✓ |  |  | Ran in the earlier test |
+| Rainbow Islands | Game | ✓ |  |  | Played with random joystick moves : climbing on rainbows, and the score going up |
+| Impossible Mission 2 | Game | ✓ |  |  | Title picture |
+| Elite 128 v0.8, v0.9 | Game | ✓ |  |  | Title with the ship turning. They start from C64 mode |
+| Elite 128 (en-de) | Game | ✓ |  |  | Its menu, from C64 mode. The game has not been started yet |
+| Bubble Mania | Game | ✓ |  |  | Played with random joystick moves : the player, the water and the score |
+| Alf | Cartridge | ✓ |  |  | Starts |
+| Alphabet Zoo | Cartridge | ✓ |  |  | Starts |
+| Avenger | Cartridge | ✓ |  |  | Starts |
+| Radar Rat Race | Cartridge | ✓ |  |  | Starts |
+| Last Ninja Remix | Cartridge | ✓ |  |  | Starts |
+| Pang | Cartridge | ✓ |  |  | Starts |
+| Toki | Cartridge | ✓ |  |  | Starts |
+| Satan | Cartridge | ✓ |  |  | Starts |
+| Geo | Cartridge | ✓ |  |  | Starts |
+| Simons' BASIC | Cartridge | ✓ |  |  | Starts |
+| Zaxxon | Cartridge | ✓ |  |  | Asks "Joystick or keyboard". No further yet |
+| Fun Play | Cartridge |  |  |  | Its menu shows, then it drops to READY |
+| Action Replay 6 | Cartridge |  |  |  | Only shows READY |
+| Final Cartridge 1 | Cartridge |  |  |  | Does not start |
+| Final Cartridge 3 | Cartridge |  |  |  | An empty blue screen |
+| Myth | Cartridge |  |  |  | A black screen |
+
+## CP/M tests
+
+| Test | Subsystem | Running | User tested | What it checks | What was seen |
+| :--- | :--- | :---: | :---: | :--- | :--- |
+| CP/M 3.0 Boot Disk | Z80 CPU / Bus Arbitration | ✓ |  | Broken Z80 reset boot vector, 8502-to-Z80 bus handoff lockups, or GCR boot sector errors | Reaches the prompt, with the 1571's burst commands in use |
+| ADM-3A / PerfectWriter / PerfectCalc | Z80 + VDC 80-Column |  |  | Terminal escape-code glitches, CP/M TPA banking bugs, or sustained 80-column text corruption |  |
+| 1571 burst : formatting a two sided D71 | CIA1 SRQ/SP + 1571 VIA | ✓ | n/a | The 1571's burst format command, on both sides | FORMAT sees a 1571, and "C128 double sided" completes |
+| 1571 burst : copying to a two sided D71 | CIA1 SRQ/SP + 1571 VIA | ✓ | n/a | Burst sector writes, on both sides | PIP copied 14 files. All were identical when compared with the originals |
+| 1571 burst : starting from a two sided D71 | CIA1 SRQ/SP + 1571 VIA | ✓ | n/a | Burst sector reads, on both sides | It starts, and copies files off that disk (those copies weren't compared) |
+| Changing disks in CP/M | 1571 status | ✓ | n/a | The "disk changed" status | The change is noticed, and DIR shows the new disk |
+| MFM disks | 1571 WD1770 |  | n/a | WD1770 MFM sector read failures | Not emulated |
+| ZEXDOC | Z80 | ✓ | n/a | Every documented instruction and flag | 67 of 67 passed |

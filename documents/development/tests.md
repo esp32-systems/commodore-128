@@ -12,6 +12,6 @@ All need the PC version built first (`make emulator` in `source/c128`), and run 
 | `source/tests/timing/pictures.py` | VICE's `x64sc` | 6 seconds | The VIC's picture, each pixel |
 | `source/tests/timing/pictures80.py` | VICE's `x128` | 10 seconds | The 8568's picture, each pixel |
 
-The last three take part of a test's name, to run only those. `pictures` can keep what it drew, with `-k <directory>`. What is still different is in `limits.md`.
+The last three take part of a test's name, to run only those. `pictures` can keep what it drew, with `-k <directory>`. What is still different is in `../limits.md`.
 
 `source/tests/sanity` measures the CPUs alone on the board.

@@ -277,6 +277,29 @@ bool esp_lcd_panel_lt8912b_is_ready(esp_lcd_panel_t *panel);
     }
 
 /**
+ * @brief Video timing configuration structure (1280x720 50Hz) : 80MHz / (2128 x 750) = 50.125Hz, as a PAL C128.
+ *        The lines are those of HDMI's own 720p50, and as long in time.
+ */
+#define ESP_LCD_LT8912B_VIDEO_TIMING_1280x720_50Hz() \
+    {                               \
+        .hfp            = 588,      \
+        .hs             = 40,       \
+        .hbp            = 220,      \
+        .hact           = 1280,     \
+        .htotal         = 2128,     \
+        .vfp            = 5,        \
+        .vs             = 5,        \
+        .vbp            = 20,       \
+        .vact           = 720,      \
+        .vtotal         = 750,      \
+        .h_polarity     = 1,        \
+        .v_polarity     = 1,        \
+        .vic            = 0,        \
+        .aspect_ratio   = LT8912B_ASPECT_RATION_16_9, \
+        .pclk_mhz       = 80,       \
+    }
+
+/**
  * @brief Video timing configuration structure (1280x800 60Hz)
  *
  */

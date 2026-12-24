@@ -251,6 +251,8 @@ KEYS.update({ chr(49 + i):0x1E + i for i in range(9) })
 KEYS.update({ "f{0}".format(i + 1):0x3A + i for i in range(12) })
 MODIFIERS = { "ctrl":0x01,"shift":0x02,"alt":0x04,"win":0x08,"rctrl":0x10,"rshift":0x20,"altgr":0x40 }
 
+JOYSTICK = { "up":1,"down":2,"left":4,"right":8,"fire":16 }
+
 def PressKeys(link,text,seconds):                                               # Joined with +
     modifiers,codes = 0,[]
     for name in text.lower().split("+") if text != "+" else [ "shift","=" ]:
@@ -471,6 +473,7 @@ def Main():
   sound                         what was played in the last 10ms
   turbo [n] [z]                 the 8502's (0 or 1) and the Z80's (0 real, 1 4MHz, 2 turbo)
   disk [unit] [name]            what is in the drives, or change it : an image, or a directory
+  cart [file | -]               the cartridge, or put one in (- for none) and restart
   pause / resume                stop and start it
   run <frames>                  run that many frames, then pause
   profile [core] [lines]        where the board's time goes, by function or line, over 2 seconds
@@ -486,6 +489,8 @@ def Main():
   screen                        the text on the screen
   nmi                           press RESTORE
   mouse <across> <down> [n]     move it (decimal) ; buttons are 1 left, 2 right
+  joy <1 | 2> <moves> ...       move a joystick : up down left right fire, one after another. Those
+                                joined with + go together (left+fire)
   type <text>                   type it ; \\n is RETURN
   key <keys> ...                press keys, one after another. Those joined with + go
                                 together (ctrl+shift+a) ; scroll is the debugger's
@@ -565,6 +570,18 @@ def Run(link,words,args):
         ups = [i for i in range(1,len(left)) if left[i - 1] < middle <= left[i]]
         print("{0} from top to bottom (of 65535)".format(max(left) - min(left)) +
               (", about {0:.0f}Hz".format(48000 * (len(ups) - 1) / (ups[-1] - ups[0])) if len(ups) > 1 else ""))
+    elif command == "joy":
+        Need(words,2,99,"joy <1 | 2> <moves> ...")
+        for move in words[1:]:
+            bits = 0
+            for name in move.lower().split("+"):
+                if name not in JOYSTICK:
+                    raise ControlError("No move {0} : {1}".format(name," ".join(JOYSTICK)))
+                bits |= JOYSTICK[name]
+            link.Command("JOYSTICK",words[0],"{0:X}".format(bits))
+            time.sleep(0.15)
+            link.Command("JOYSTICK",words[0],"0")
+            time.sleep(0.03)
     elif command == "mouse":
         Need(words,2,3,"mouse <across> <down> [buttons]")
         link.Command("MOUSE",*[ "{0:X}".format(int(w) & 0xFFFF) for w in words ])
@@ -577,6 +594,12 @@ def Run(link,words,args):
         for unit in [ int(words[0]) ] if words else range(8,12):
             name = link.Command("DISK","{0:X}".format(unit),*[ Name(w) for w in words[1:] ],timeout = 60)
             print("{0} : {1}".format(unit,bytes.fromhex(name).decode("utf-8")))
+    elif command == "cart":
+        Need(words,0,1,"cart [file | -]")
+        name = link.Command("CARTRIDGE",*[ Name(w) for w in words ],timeout = 60)
+        print("Cartridge : {0}".format(bytes.fromhex(name or "").decode("utf-8") or "none"))
+        if words:
+            link.Command("RESET")
     elif command == "pause":
         link.Command("PAUSE")
     elif command == "resume":

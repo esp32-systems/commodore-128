@@ -29,11 +29,15 @@ typedef struct {
     uint8_t (*inA)(void);                                                           // What the pins are, read
     uint8_t (*inB)(void);
     void (*changed)(void);                                                          // Port A or B was written
-    void (*setInterrupt)(bool on);
+    void (*setInterrupt)(bool on,bool early);                                       // early : the CPU has seen that it is on, so it
+                                                                                    // is taken after this instruction
+    void (*sent)(uint8_t d);                                                        // The serial register sent one (or NULL)
     uint8_t portA,portB,directionA,directionB,serial;
     CIATIMER timer[2];
     int64_t countAt,countedAt;                                                      // B counting A : when it will, and did
     uint8_t control[2],mask,flags;
+    int64_t assertedAt;                                                             // When the last one came
+    int64_t interruptAt,readAt;                                                     // A timer's is to come ; $DxxD was read
     bool interrupt;
     uint8_t tod[4],alarm[4],latched[4];                                             // 10ths, seconds, minutes, hours (BCD)
     bool todStopped,todLatched;
@@ -47,6 +51,7 @@ uint8_t CIARead(CIA *c,int reg,int64_t now);
 void CIAWrite(CIA *c,int reg,uint8_t d,int64_t now);
 int64_t CIANext(void);                                                              // When a timer next goes past 0
 void CIARun(int64_t now);
+void CIARunAfter(int64_t now,int more);                                             // more : the last instruction looked sooner
 void CIAFrame(CIA *c);                                                              // Time of day, 50 a second
 void CIAFlag(CIA *c,int bit);                                                       // 3 serial, 4 the FLAG pin
 static inline uint8_t CIAOutA(const CIA *c) { return c->portA | ~c->directionA; }

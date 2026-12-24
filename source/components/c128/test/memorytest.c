@@ -18,6 +18,9 @@
 #include "c128_memory.h"
 #include "z80_module.h"
 
+C128CARTRIDGE c128Cartridge;                                                        // (None here)
+uint8_t CARReadLow(uint16_t a) { return 0xFF; }
+
 static int tests = 0,wrong = 0;
 static int chipRead,chipWritten;
 

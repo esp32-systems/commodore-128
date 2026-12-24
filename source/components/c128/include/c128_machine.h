@@ -14,17 +14,25 @@
 #include <stdbool.h>
 #include "c128_memory.h"
 
-#define C128_CLOCK      (985248)                                                    // PAL, cycles a second
-#define C128_LINE       (63)
-#define C128_LINES      (312)
+typedef struct {
+    int clock,line,lines;                                                           // Cycles a second, and in a line. Lines
+    int sprites;                                                                    // How much later sprites are fetched
+} C128TIMING;
+extern C128TIMING c128Timing;                                                       // PAL's (50Hz), or NTSC's (60Hz)
+
+#define C128_CLOCK      (c128Timing.clock)
+#define C128_LINE       (c128Timing.line)
+#define C128_LINES      (c128Timing.lines)
 #define C128_FRAME      (C128_LINE * C128_LINES)
+
 #define C128_MAX_SPEED  (16)
 #define TURBO_REGISTER  (0xD7F0)                                                    // "TU", then bit 0 is turbo, on or off
 #define C128_ROM_SIZE   (90112)                                                     // What getroms.py makes
 
 typedef enum { START_C128,START_C64,START_Z80 } C128START;
 
-typedef struct { uint64_t cycles,busy;uint32_t frames,drawn; } C128STATISTICS;      // CPU cycles, and microseconds
+typedef struct { uint64_t cycles,busy;uint32_t frames,drawn;     int outOfStep;                                                                  // With the display, microseconds. -1 : not kept
+} C128STATISTICS;      // CPU cycles, and microseconds
 
 //      c128_machine.c
 void C128SetReal1541(bool on);                                                      // Have one, in C64 mode, for a disk image
@@ -32,6 +40,8 @@ bool C128GetReal1541(void);
 void C128DiskChanged(void);                                                         // What is in drive 8 is something else
 bool C128Initialise(const uint8_t *rom);                                            // false if there isn't the memory
 void C128Reset(C128START start);
+void C128SetHertz(int hertz);                                                       // 50 or 60, from the next reset
+int C128GetHertz(void);
 void C128RunFrame(bool draw);
 int64_t C128Clock(void);                                                            // Cycles of the 1MHz clock, since the start
 void C128PressNMI(void);
@@ -58,6 +68,15 @@ void C128RunFrames(uint32_t frames);                                            
 uint32_t C128FramesLeft(void);
 void C128DrawNextFrame(void);
 C128STATISTICS *C128GetStatistics(void);
+int C128FrameCycle(void);                                                           // Cycles since the frame began
+
+//      c128_cartridge.c
+bool CARInsert(const char *path);                                                   // "" for none. Then restart the machine
+void CARRemove(void);
+const char *CARWhere(void);                                                         // "" if there is none
+void CARReset(void);
+int CARRead(uint16_t a);                                                            // $DE00-$DFFF, -1 for nothing
+bool CARWrite(uint16_t a,uint8_t d);
 
 //      c128_keyboard.c
 void KEYUpdate(void);                                                               // Once a frame
@@ -67,6 +86,7 @@ bool KEYRestore(void);
 void KEYType(const char *text);
 bool KEYIsTyping(void);
 void KEYSetJoystick(int port,uint8_t bits);                                         // 0 port 1, 1 port 2. Clear is pressed
+void KEYHoldJoystick(int port,uint8_t bits);                                        // As well as those. Set is pressed
 void KEYSetMouse(int port,int x,int y,bool left,bool right);                         // After those. -1 for none
 uint8_t KEYReadPaddle(int axis,int select);
 

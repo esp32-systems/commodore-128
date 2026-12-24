@@ -70,6 +70,7 @@ static VOICE third[SID_CHIPS];                                                  
 static int64_t thirdTime[SID_CHIPS];
 
 static float cutoffs[2][CUTOFFS];
+static float stepsASecond;
 static uint32_t cyclesPerStep;                                                      // x 65536
 static uint32_t playTime = 0,playPart = 0;                                          // Where the sound has got to
 static float steady = 0.0f;                                                         // The output's average, taken away
@@ -203,6 +204,11 @@ static void _ResetVoice(VOICE *v) {
 // *******************************************************************************************
 
 /**
+ * @brief      The clock it is given : it, and so its notes, are faster in an NTSC machine.
+ */
+void SIDSetClock(int clock) { cyclesPerStep = (uint32_t)(65536.0 * clock / stepsASecond + 0.5); }
+
+/**
  * @brief      The filter's cutoff. An 8580's is a straight line ; a 6581's hardly changes, then rises steeply.
  *             (They are all different, so this is one that is about usual.)
  */
@@ -224,7 +230,7 @@ bool SIDInitialise(int sampleRate) {
     #endif
     if (events == NULL || sids == NULL) return false;
     const float stepRate = (float)sampleRate * STEPS;
-    cyclesPerStep = (uint32_t)(65536.0 * SID_CLOCK / stepRate + 0.5);
+    stepsASecond = stepRate;SIDSetClock(SID_CLOCK);
     for (int m = 0;m < 2;m++) for (int i = 0;i < CUTOFFS;i++) {
         const float f = 2.0f * sinf(3.14159265f * _Cutoff(m != 0,i * 8 + 4) / stepRate);
         cutoffs[m][i] = (f > 0.95f) ? 0.95f : f;                                    // (Any more isn't stable.)

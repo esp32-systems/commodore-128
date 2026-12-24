@@ -25,7 +25,7 @@ extern DEBUGGERSTATE dbg;
 uint16_t DBGGetPC(void);                                                            // Of the CPU that is running
 extern uint8_t (*dbgPeek)(uint16_t address);                                        // Read memory, no side effects
 uint8_t DBGReadData(uint16_t address);                                              // For the dump : the page, or as the CPU
-extern DBGINFOFUNCTION dbgInfo;                                                     // The machine's lines
+extern DBGINFOFUNCTION dbgInfo;                                                     // The machine's own
 
 //
 //      The screen : a grid of characters, drawn by screen.c, shown by platform.c.

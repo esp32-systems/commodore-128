@@ -23,7 +23,8 @@
 #include <stdint.h>
 #include <stdbool.h>
 
-typedef void (*DBGINFOFUNCTION)(int line,char *buffer);                             // A line of the machine's own
+typedef void (*DBGINFOFUNCTION)(int item,const char **name,char *value);             // Some of the machine's own : 0-5 are in
+                                                                                    // the first column, 6-8 in the second
 
 void DBGSetMachine(uint8_t (*peek)(uint16_t address),DBGINFOFUNCTION info,void (*reset)(void));
 void DBGSetPages(uint8_t (*read)(int page,uint16_t offset),int pages,int first);     // Memory the CPU may not see (F3)

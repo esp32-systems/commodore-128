@@ -399,6 +399,7 @@ static void _WaitForHost(uint32_t time) {
     while (GET(wanted) && (int32_t)(GET(hostTime) - time) < 0) {
         if (esp_cpu_get_cycle_count() - since < SPIN_CYCLES) continue;
         SET(waiting,true);
+        __atomic_thread_fence(__ATOMIC_SEQ_CST);                                    // (So that one of the two sees the other's.)
         if (GET(wanted) && (int32_t)(GET(hostTime) - time) < 0) ulTaskNotifyTake(pdTRUE,portMAX_DELAY);
         SET(waiting,false);
         since = esp_cpu_get_cycle_count();
@@ -407,21 +408,24 @@ static void _WaitForHost(uint32_t time) {
 
 static void _Task(void *arg) {
     while (true) {
+        while (!GET(wanted)) ulTaskNotifyTake(pdTRUE,portMAX_DELAY);
+        SET(stopped,false);                                                         // (Only this task changes it.)
         while (GET(wanted)) {
             _RunTo(GET(hostTime) + AHEAD);
             _WaitForHost(asleep ? (uint32_t)now + 1 : (uint32_t)now - AHEAD / 2);
         }
         SET(stopped,true);
-        ulTaskNotifyTake(pdTRUE,portMAX_DELAY);
     }
 }
 
-static void KEEPINRAM(_Go)(void) { if (__atomic_exchange_n(&waiting,false,__ATOMIC_ACQ_REL)) xTaskNotifyGive(task); }
+static void KEEPINRAM(_Go)(void) { __atomic_thread_fence(__ATOMIC_SEQ_CST);if (__atomic_exchange_n(&waiting,false,__ATOMIC_ACQ_REL)) xTaskNotifyGive(task); }
 static void KEEPINRAM(_WaitFor)(uint32_t time) { while ((int32_t)(GET(driveTime) - time) < 0) { } }
 static bool _TaskStart(void) {
     if (task == NULL) xTaskCreatePinnedToCore(_Task,"1541",4096,NULL,DRIVE_PRIORITY,&task,DRIVE_CORE);
-    stopped = false;SET(wanted,true);
-    return task != NULL;
+    if (task == NULL) return false;
+    SET(wanted,true);
+    while (GET(stopped)) { xTaskNotifyGive(task);vTaskDelay(1); }                   // It may have gone to sleep before it was wanted.
+    return true;
 }
 static void _TaskStop(void) {
     SET(wanted,false);
@@ -437,9 +441,11 @@ static void _TaskStop(void) {
 // *******************************************************************************************
 
 /**
- * @brief      The computer's time as the drive's : 985,248 of its cycles are 1,000,000.
+ * @brief      The computer's time as the drive's : 985,248 of its cycles (or 1,022,727) are 1,000,000. Only while there is no drive.
  */
-static inline __attribute__((always_inline)) uint64_t _Time(int64_t t) { return t + ((t * 62801) >> 22); }
+static int64_t clockDifference = 62801;
+static inline __attribute__((always_inline)) uint64_t _Time(int64_t t) { return t + ((t * clockDifference) >> 22); }
+void D41SetClock(int clock) { clockDifference = ((1000000LL - clock) << 22) / clock + (clock < 1000000); }
 
 static void *_Allocate(int size) {
     #ifdef RUNTIME

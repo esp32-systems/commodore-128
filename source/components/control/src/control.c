@@ -42,6 +42,7 @@
 //      SHOW [0|1]                  OK <n> : 0 the VIC's picture, 1 the 8568's
 //      TURBO [<8502>] [<Z80>]      OK <n> <n> : the 8502's 0 or 1, the Z80's 0 real, 1 4MHz, 2 turbo
 //      TYPE <text>                 Type it, as the C128 has its keys
+//      CARTRIDGE [<name>]          OK <name> : what is in, or put one in, or - for none. Then RESET
 //      DISK <unit> [<name>]        OK <name> : what is in a drive (8 to B) : an image, or a directory
 //      1541                        OK <n> : its half track, 100 motor, 200 asleep, 400 there is one, and its PC
 //      PAUSE, RESUME               Stop and start the C128
@@ -411,6 +412,16 @@ static void _Mouse(void) {
     _Reply("OK");
 }
 
+/**
+ * @brief      JOYSTICK port bits : hold a joystick, 1 or 2. 1 up, 2 down, 4 left, 8 right, 10 fire ; 0 lets go.
+ */
+static void _Joystick(void) {
+    uint32_t port,bits;
+    if (!_Number(1,&port) || !_Number(2,&bits) || port < 1 || port > 2 || bits > 0x1F) { _Error("arguments",0);return; }
+    KEYHoldJoystick(port - 1,bits);
+    _Reply("OK");
+}
+
 static void _Type(void) {
     int count = _Bytes(1,data,MAX_DATA - 1);
     if (count < 0) { _Error("arguments",0);return; }
@@ -451,6 +462,16 @@ static void _Disk(void) {
     if (argumentCount > 2 && unit == 8) C128DiskChanged();
     _Reply("OK ");
     _AddHex((const uint8_t *)DRVWhere(unit - 8),strlen(DRVWhere(unit - 8)));
+}
+
+/**
+ * @brief      CARTRIDGE [name] : what is in, or put one in ("-" for none). It doesn't restart the machine.
+ */
+static void _Cartridge(void) {
+    char name[FS_MAXFILENAMESIZE+1];
+    if (argumentCount > 1 && (!_Name(1,name) || !CARInsert((strcmp(name,"-") == 0) ? "" : name))) { _Error("open",0);return; }
+    _Reply("OK ");
+    _AddHex((const uint8_t *)CARWhere(),strlen(CARWhere()));
 }
 
 static void _Statistics(void) {
@@ -546,9 +567,11 @@ static void _Execute(void) {
     else if (strcmp(word,"SOUND") == 0) _Sound();
     else if (strcmp(word,"TYPE") == 0) _Type();
     else if (strcmp(word,"MOUSE") == 0) _Mouse();
+    else if (strcmp(word,"JOYSTICK") == 0) _Joystick();
     else if (strcmp(word,"NMI") == 0) { C128PressNMI();_Reply("OK"); }
     else if (strcmp(word,"RESET") == 0) _Reset();
     else if (strcmp(word,"DISK") == 0) _Disk();
+    else if (strcmp(word,"CARTRIDGE") == 0) _Cartridge();
     else if (strcmp(word,"1541") == 0) { _Reply("OK");_AddText(" %X",D41Position()); }
     else if (strcmp(word,"PAUSE") == 0) { C128Pause(true);C128DrawNextFrame();_Reply("OK"); }
     else if (strcmp(word,"RESUME") == 0) { C128Pause(false);_Reply("OK"); }

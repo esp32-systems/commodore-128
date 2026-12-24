@@ -220,7 +220,7 @@ __attribute__((optimize("jump-tables","tree-switch-conversion"))) KEEPINRAM(int 
     uint32_t pc = M65_CPU.pc;
     uint32_t fN,fZ,fV,fD,fI,fC;
     SETP(M65_CPU.p);
-    uint32_t op,ea,b,m,o,opCycles = 0;
+    uint32_t op = 0,ea,b,m,o,opCycles = 0;
 
     if (M65_CPU.jammed) { M65_CPU.totalCycles += cycles;return cycles; }
     M65_CPU.lines &= ~M65_LINE_STOP;
@@ -231,6 +231,10 @@ __attribute__((optimize("jump-tables","tree-switch-conversion"))) KEEPINRAM(int 
             if (M65_CPU.lines & M65_LINE_STOP) { M65_CPU.lines &= ~M65_LINE_STOP;break; }
             if ((M65_CPU.lines & M65_LINE_BREAK) && ((int32_t)pc == M65_CPU.breakAddress[0] || (int32_t)pc == M65_CPU.breakAddress[1])) {
                 M65_CPU.breakHit = true;break;                                      // The debugger's : before running it.
+            }
+            if (M65_CPU.lines & M65_LINE_LATE) {
+                M65_CPU.lines &= ~M65_LINE_LATE;
+                if (!fI) { INTERRUPT(0xFFFE);continue; }
             }
             if (M65_CPU.lines & M65_LINE_NEW) M65_CPU.lines &= ~M65_LINE_NEW;       // One more instruction first
             else if (M65_CPU.lines & M65_LINE_NMI) {                                // NMI, whatever I is.
@@ -381,6 +385,7 @@ __attribute__((optimize("jump-tables","tree-switch-conversion"))) KEEPINRAM(int 
     } while (cycles > 0);
     M65_CPU.a = a;M65_CPU.x = x;M65_CPU.y = y;M65_CPU.s = s;
     M65_CPU.pc = pc;
+    M65_CPU.lastBranched = (op & 0x1F) == 0x10 && opCycles == 3;
     M65_CPU.p = GETP();
     M65_CPU.totalCycles += requested - cycles;
     return requested - cycles;

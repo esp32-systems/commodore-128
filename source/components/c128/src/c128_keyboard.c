@@ -135,7 +135,9 @@ static void _PressTyped(void) {
 //
 // *******************************************************************************************
 
-void KEYSetJoystick(int port,uint8_t bits) { pads[port & 1] = bits; }
+static uint8_t held[2];                                                            // By the control link, set is pressed
+void KEYSetJoystick(int port,uint8_t bits) { pads[port & 1] = bits & ~held[port & 1]; }
+void KEYHoldJoystick(int port,uint8_t bits) { held[port & 1] = bits; }
 
 /**
  * @brief      A 1351 mouse : port 0 or 1, or -1 for none. Its position is how far it has moved, up being more.

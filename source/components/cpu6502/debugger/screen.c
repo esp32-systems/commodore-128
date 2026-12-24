@@ -12,13 +12,14 @@
 //      A grid of GRID_WIDTH x GRID_HEIGHT characters (5 x 7 font in 6 x 8 cells), which
 //      platform.c shows. Columns are from 0, after a blank column on the left :
 //
-//          Rows 0-15, columns 0-21     Disassembly from the code address
-//          Rows 0-7, columns 24-32     Registers
-//          Rows 0-7, columns 35-37     Flags N V - B D I Z C or S Z Y H X P N C
-//          Rows 9-11, columns 34-39    Interrupt, halted, the breakpoint
-//          Rows 8-15, columns 24-      The machine's lines, then cycles
+//          Rows 0-15, columns 0-20     Disassembly from the code address
+//          Rows 0-7, columns 22-30     Registers
+//          Rows 0-7, columns 32-36     Flags N V - B D I Z C or S Z Y H X P N C
+//          Rows 9-14, columns 22-39    The machine's own, with the breakpoint, interrupt and halted
 //          Row 16                      The page the memory is, if it isn't what the CPU sees
 //          Rows 17-24                  Memory from the data address
+//
+//      Beside the disassembly there are two columns, each of names in one colour and values in another.
 //
 
 #include <ctype.h>
@@ -32,8 +33,11 @@
 
 #define CODE_LINES      (16)
 #define MEMORY_LINES    (8)
-#define MEMORY_WIDTH    (38)
 #define LEFT_MARGIN     (1)
+#define COLUMN1         (22)                                                        // Names, with their values
+#define COLUMN2         (32)                                                        // this far after them
+#define VALUE           (4)
+#define MACHINE_ROW     (9)
 
 DBGCELL dbgGrid[GRID_HEIGHT][GRID_WIDTH];
 uint8_t dbgRowShift[GRID_HEIGHT];
@@ -54,6 +58,14 @@ static void _Hex(int col,int row,uint32_t value,int digits,int colour,int backgr
     char buffer[12];
     snprintf(buffer,sizeof(buffer),"%0*X",digits,(unsigned)value);
     _Text(col,row,buffer,colour,background);
+}
+
+//
+//      A name, and its value.
+//
+static void _Named(int column,int row,const char *name,const char *value) {
+    _Text(column,row,name,DBG_ADDRESS,DBG_BACKGROUND);
+    _Text(column + VALUE,row,value,DBG_DATA,DBG_BACKGROUND);
 }
 
 /**
@@ -87,61 +99,57 @@ void DBGDrawScreen(void) {
         _Hex(0,row,a,4,isPC ? DBG_HIGHLIGHT : DBG_ADDRESS,(a == dbg.breakpoint) ? DBG_BREAKPOINT : DBG_BACKGROUND);
         int size = isZ80 ? Z80Disassemble(a,buffer,dbgPeek) : M65Disassemble(a,dbgPeek,buffer);
         _LowerCase(buffer);
-        buffer[17] = '\0';
+        buffer[16] = '\0';
         _Text(5,row,buffer,isPC ? DBG_HIGHLIGHT : DBG_DATA,DBG_BACKGROUND);
         a += size;
     }
 
     struct { const char *name;int value,digits; } regs8502[] = {                    // Registers
         { "A",cpu8502.a,2 },{ "X",cpu8502.x,2 },{ "Y",cpu8502.y,2 },{ "SP",0x100 + cpu8502.s,4 },{ "PC",cpu8502.pc,4 },
-        { "MMU",c128Memory.mmu[0],2 },{ "PRT",MEMPort(),2 },{ "IRQ",dbgPeek(0xFFFE) + dbgPeek(0xFFFF) * 256,4 }
+        { "MMU",c128Memory.mmu[0],2 },{ "PRT",MEMPort(),2 },{ "VEC",dbgPeek(0xFFFE) + dbgPeek(0xFFFF) * 256,4 }
     },regsZ80[] = {
         { "AF",z80.af.w,4 },{ "BC",z80.bc.w,4 },{ "DE",z80.de.w,4 },{ "HL",z80.hl.w,4 },
         { "IX",z80.ix.w,4 },{ "IY",z80.iy.w,4 },{ "SP",z80.sp.w,4 },{ "PC",z80.pc,4 }
     },*regs = isZ80 ? regsZ80 : regs8502;
     for (int i = 0;i < 8;i++) {
-        _Text(23,i,regs[i].name,DBG_ADDRESS,DBG_BACKGROUND);
-        _Hex(27,i,regs[i].value,regs[i].digits,DBG_DATA,DBG_BACKGROUND);
+        snprintf(buffer,sizeof(buffer),"%0*X",regs[i].digits,(unsigned)regs[i].value);
+        _Named(COLUMN1,i,regs[i].name,buffer);
     }
 
     const char *flags = isZ80 ? "SZYHXPNC" : "NV-BDIZC";                            // Flags, 0 or 1
     const uint8_t p = isZ80 ? z80.af.b.l : cpu8502.p;
     for (int i = 0;i < 8;i++) {
         const char name[2] = { flags[i],'\0' };
-        _Text(34,i,name,DBG_ADDRESS,DBG_BACKGROUND);
-        _Text(36,i,(p & (0x80 >> i)) ? "1" : "0",DBG_DATA,DBG_BACKGROUND);
+        _Named(COLUMN2,i,name,(p & (0x80 >> i)) ? "1" : "0");
     }
-    if (isZ80 ? z80.irq : ((cpu8502.lines & M65_LINE_IRQ) || cpu8502.held)) _Text(33,9,"IRQ",DBG_HIGHLIGHT,DBG_BACKGROUND);
-    if (isZ80 ? z80.halted : cpu8502.jammed) _Text(33,10,isZ80 ? "HLT" : "JAM",DBG_HIGHLIGHT,DBG_BACKGROUND);
-    _Text(33,11,"BP",DBG_ADDRESS,DBG_BACKGROUND);
-    if (dbg.breakpoint >= 0) _Hex(36,11,dbg.breakpoint,4,DBG_DATA,DBG_BACKGROUND);
-    else _Text(36,11,"----",DBG_DATA,DBG_BACKGROUND);
 
-    if (dbgInfo != NULL) {                                                          // The machine's own lines
-        for (int i = 0;i < 7;i++) {
+    if (dbgInfo != NULL) {                                                          // The machine's own
+        static const uint8_t rows[9] = { 0,1,2,3,4,5,0,4,5 };
+        for (int i = 0;i < 9;i++) {
+            const char *name = "";
             buffer[0] = '\0';
-            dbgInfo(i,buffer);
-            buffer[(i >= 1 && i <= 3) ? 9 : 17] = '\0';                             // (Not over the breakpoint)
-            _Text(23,8 + i,buffer,DBG_DATA,DBG_BACKGROUND);
+            dbgInfo(i,&name,buffer);
+            _Named(i < 6 ? COLUMN1 : COLUMN2,MACHINE_ROW + rows[i],name,buffer);
         }
     }
-    _Text(23,15,"CY",DBG_ADDRESS,DBG_BACKGROUND);
-    _Hex(27,15,(uint32_t)(isZ80 ? z80.totalCycles : cpu8502.totalCycles),8,DBG_DATA,DBG_BACKGROUND);
+    if (dbg.breakpoint >= 0) snprintf(buffer,sizeof(buffer),"%04X",dbg.breakpoint); else strcpy(buffer,"----");
+    _Named(COLUMN2,MACHINE_ROW + 1,"BP",buffer);
+    _Named(COLUMN2,MACHINE_ROW + 2,"IRQ",(isZ80 ? z80.irq : ((cpu8502.lines & M65_LINE_IRQ) || cpu8502.held)) ? "1" : "0");
+    _Named(COLUMN2,MACHINE_ROW + 3,isZ80 ? "HLT" : "JAM",(isZ80 ? z80.halted : cpu8502.jammed) ? "1" : "0");
 
     if (dbg.page >= 0) {                                                            // Which page the memory is
-        if (dbg.page < 4) snprintf(buffer,sizeof(buffer),"RAM bank %d",dbg.page);
-        else snprintf(buffer,sizeof(buffer),"The 8568's RAM");
-        _Text(0,CODE_LINES,buffer,DBG_HIGHLIGHT,DBG_BACKGROUND);
+        snprintf(buffer,sizeof(buffer),"%d",dbg.page);
+        _Text(0,CODE_LINES,dbg.page < 4 ? "BANK" : "8568",DBG_ADDRESS,DBG_BACKGROUND);
+        _Text(5,CODE_LINES,dbg.page < 4 ? buffer : "RAM",DBG_DATA,DBG_BACKGROUND);
     }
-    a = dbg.dataAddress;                                                            // Memory, centred.
+    a = dbg.dataAddress;                                                            // Memory, in line with what is above.
     for (int row = CODE_LINES+1;row < CODE_LINES+1+MEMORY_LINES;row++) {
-        workShift[row] = (GRID_WIDTH - 2 * LEFT_MARGIN - MEMORY_WIDTH) * CELL_WIDTH / 2;
         _Hex(0,row,a,4,DBG_ADDRESS,DBG_BACKGROUND);
         for (int col = 0;col < 8;col++) {
             uint8_t c = DBGReadData(a);
             _Hex(5+col*3,row,c,2,DBG_DATA,DBG_BACKGROUND);
             char ch[2] = { (char)((c >= 0x20 && c < 0x7F) ? c : '.'),'\0' };
-            _Text(30+col,row,ch,DBG_DATA,DBG_BACKGROUND);
+            _Text(COLUMN2+col,row,ch,DBG_DATA,DBG_BACKGROUND);
             a++;
         }
     }

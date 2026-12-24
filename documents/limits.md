@@ -4,18 +4,17 @@ What it doesn't do, what differs, and how fast it is. All as of 24th December 20
 
 ## What isn't planned
 
-- NTSC.
-- Cassette, user port, cartridges, expansion RAM, function ROMs, light pens.
-- A 1571 or 1581 with its own CPU, so their burst and MFM commands are only what the KERNAL drives do.
+- Cassette, user port, expansion RAM, internal function ROMs, light pens. Cartridges : no freeze buttons, and an EasyFlash can't be written.
+- A 1571 or 1581 with its own CPU, so MFM disks can't be read.
 
 ## Where it will differ from a real C128, on purpose
 
-- **256K of RAM, not 128K.** A program that counts on banks 2 and 3 being 0 and 1 again would go wrong.
+- **256K of RAM, not 128K.** A program that counts on banks 2 and 3 being 0 and 1 again would go wrong. The menu can make it 128K.
 - **Nearly cycle exact, not quite.** The differences found are listed below. Some demos won't look right.
 - **In C128 and Z80 modes nothing runs in the drive.** Units 8 to 11 are like an SD2IEC. Programs with their own fast loader, or protection that runs in the drive, don't work there.
 - **The 1541 is only in C64 mode**, as unit 8, with a D64 or G64. Before that it isn't emulated at all. D71s, D81s and directories work there too, but without a CPU, by the KERNAL.
 - **Turbo makes only the CPU faster.** A program that times itself by counting instructions goes wrong with it, as on any fast C64.
-- **50 frames a second on a 60Hz display** : on the board one frame in five is shown twice.
+- **50 frames a second on a 60Hz display** : on the board one frame in five is shown twice, so scrolling judders. "Display" in the menu makes it 50Hz, if the monitor can.
 - **One picture at a time**, 40 or 80 columns, where a real one has two monitors.
 
 ## Measured before, in the other projects
@@ -64,10 +63,11 @@ Measured by `control.py cores` on 24th December 2026, with every frame at the ri
 
 ## The VIC and CIAs, compared with VICE
 
-`source/tests/timing/timing.py` reads chips at every cycle after something starts, here and in VICE's `x64sc`. 31 of its
+`source/tests/timing/timing.py` reads chips at every cycle after something starts, here and in VICE's `x64sc`. 32 of its
 34 tests are exactly the same. `pictures.py` compares the picture : 22 of 26 are the same, pixel for pixel.
 
-- An interrupt from a CIA is taken 2 cycles late in 3 places of 50.
+- The CIAs are the later ones (8521), as a C128D with an 8568 has. Tests written for the 6526 fail.
+- Lorenz's test of interrupts fails at `SEI`, and VICE's of an IRQ and NMI together.
 - A timer stopped at the moment it goes past 0 can be 1 out.
 - The scroll register (`$D016`) changed in the middle of a character is wrong for that character.
 - A picture moved across by a late bad line (VSP) has the wrong first line, and up to 3 wrong characters in the first row.
@@ -78,7 +78,7 @@ Measured by `control.py cores` on 24th December 2026, with every frame at the ri
 
 - C128 mode catches the KERNAL's serial routines. A program with its own fast loader doesn't work there. In C64 mode there
   is a real 1541 for a D64 or G64 in drive 8, and they do.
-- C128 mode : no relative files, and no burst commands. `M-R` only answers enough to look like a 1571. `B-A` and `B-F` do
+- C128 mode : no relative files. The 1571's burst commands work, but not for MFM disks. `M-R` only answers enough to look like a 1571. `B-A` and `B-F` do
   nothing.
 - A real 1541 is as slow as it was : about 400 bytes a second. The menu can turn it off.
 - The 1541 is only unit 8. Its disk is saved a second after it was last written to.

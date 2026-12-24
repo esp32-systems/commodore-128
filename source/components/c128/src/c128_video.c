@@ -154,12 +154,15 @@ void VIDFlush(void) { }
 
 #else
 
-#define JOBS            (128)                                                       // A power of 2
+#define JOBS_MOST       (128)                                                       // Powers of 2
+#define JOBS_LEAST      (32)
+#define LEAVE_FREE      (24 * 1024)                                                 // Of the internal memory, for the SD card and so on
 #define WAKE_AT         (8)                                                         // Waking the task costs more than queueing.
 #define VIDEO_CORE      (1)
 #define VIDEO_PRIORITY  (3)                                                         // Below the sound's and USB's
 
 static VICLINE *jobs;
+static int jobCount = JOBS_MOST;
 static uint32_t added = 0,taken = 0;                                                // Ever
 static bool sleeping = false;
 static TaskHandle_t task = NULL;
@@ -169,7 +172,7 @@ static TaskHandle_t task = NULL;
 
 static void KEEPINRAM(_Task)(void *arg) {
     while (true) {
-        while (taken != GET(added)) { _DoJob(&jobs[taken % JOBS]);SET(taken,taken + 1); }
+        while (taken != GET(added)) { _DoJob(&jobs[taken % jobCount]);SET(taken,taken + 1); }
         SET(sleeping,true);                                                         // None : sleep, unless one came just now
         if (taken == GET(added)) ulTaskNotifyTake(pdTRUE,portMAX_DELAY);
         SET(sleeping,false);
@@ -179,10 +182,10 @@ static void KEEPINRAM(_Task)(void *arg) {
 static void KEEPINRAM(_Wake)(void) { if (GET(sleeping)) xTaskNotifyGive(task); }
 
 static void KEEPINRAM(_Queue)(const VICLINE *l) {
-    if (added - GET(taken) >= JOBS) { _Wake();while (added - GET(taken) >= JOBS) { } }
-    memcpy(&jobs[added % JOBS],l,_Size(l));
+    if (added - GET(taken) >= jobCount) { _Wake();while (added - GET(taken) >= jobCount) { } }
+    memcpy(&jobs[added % jobCount],l,_Size(l));
     SET(added,added + 1);
-    if (l->line == VDC_JOB || l->line == VIC_TOP + VIC_HEIGHT - 1 || added - GET(taken) >= WAKE_AT) _Wake();
+    if (l->line == VDC_JOB || l->line == VIC_TOP + VIC_HEIGHT - 1 || l->line == C128_LINES - 1 || added - GET(taken) >= WAKE_AT) _Wake();
 }
 
 bool KEEPINRAM(VIDReady)(void) { return GET(taken) == GET(added); }
@@ -197,7 +200,15 @@ void VIDFlush(void) {
 }
 
 static bool _QueueInitialise(void) {
-    jobs = _Allocate(JOBS * sizeof(VICLINE),true);
+    const int together = heap_caps_get_largest_free_block(MALLOC_CAP_8BIT | MALLOC_CAP_INTERNAL);
+    const int spare = heap_caps_get_free_size(MALLOC_CAP_8BIT | MALLOC_CAP_INTERNAL) - LEAVE_FREE;
+    const int space = (together < spare) ? together : spare;
+    while (jobCount > JOBS_LEAST && jobCount * (int)sizeof(VICLINE) > space) jobCount /= 2;
+    jobs = _Allocate(jobCount * sizeof(VICLINE),true);
+    const bool internal = jobs != NULL;
+    if (!internal) { jobCount = JOBS_MOST;jobs = _Allocate(jobCount * sizeof(VICLINE),false); }
+    LOG("The video queue is %d lines of %d bytes, in %s memory. %d is free",jobCount,(int)sizeof(VICLINE),internal ? "internal" : "external",
+        (int)heap_caps_get_free_size(MALLOC_CAP_8BIT | MALLOC_CAP_INTERNAL));
     if (jobs == NULL) return false;
     xTaskCreatePinnedToCore(_Task,"video",4096,NULL,VIDEO_PRIORITY,&task,VIDEO_CORE);
     DSPSetWait(VIDFlush);
@@ -235,7 +246,9 @@ C128SHOW VIDShowing(void) { return showing; }
 void VIDStartFrame(bool draw) { drawing = draw; }
 
 void KEEPINRAM(VIDEndLine)(int line) {
-    if (drawing && showing == SHOW_VIC && line >= VIC_TOP && line < VIC_TOP + VIC_HEIGHT) _Queue(vic.now);
+    if (!drawing || showing != SHOW_VIC) return;
+    if (line + C128_LINES < VIC_TOP + VIC_HEIGHT) { line += C128_LINES;vic.now->line = line; }  // At 60Hz, the bottom's last lines
+    if (line >= VIC_TOP && line < VIC_TOP + VIC_HEIGHT) _Queue(vic.now);            // are numbered from 0.
 }
 
 void VIDEndFrame(void) {

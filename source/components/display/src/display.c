@@ -39,6 +39,7 @@
 #include "esp_private/gdma.h"
 #include "esp_private/gdma_link.h"
 #include "hal/cache_ll.h"
+#include "esp_timer.h"
 
 static uint8_t *frameBuffer = NULL;
 
@@ -212,14 +213,16 @@ void DSPRowOutput(uint8_t *row,int x,int width,int y,int rows) {
  *             The panel's driver allocates it, on any multiple of 64. So find where it will be, and if that is
  *             no good, use up a little memory so that it goes somewhere else.
  */
+#define FILLER              (64 * 1024 + 48)                                        // Too big for the pieces (up to 64K) at the
+                                                                                    // ends of the program, or it moves nothing.
 static void _LineUpFrameBuffer(void) {
-    for (int i = 0;i < 8;i++) {
-        void *p = heap_caps_aligned_alloc(64,DSP_STRIDE * DSP_HEIGHT,MALLOC_CAP_SPIRAM);
+    for (int i = 0;i < 16;i++) {                                                    // (Asked for just as the driver does.)
+        void *p = heap_caps_malloc(DSP_STRIDE * DSP_HEIGHT,MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT | MALLOC_CAP_DMA);
         if (p == NULL) return;
         const bool good = ((uintptr_t)p & (ROW_ALIGN - 1)) == 0;
         heap_caps_free(p);
         if (good) return;
-        if (heap_caps_malloc(48,MALLOC_CAP_SPIRAM) == NULL) return;                 // (Never freed)
+        if (heap_caps_malloc(FILLER + i * 16,MALLOC_CAP_SPIRAM) == NULL) return;    // (Never freed)
     }
 }
 
@@ -241,6 +244,26 @@ static esp_lcd_panel_io_handle_t CreateIO(int address) {
  * @brief      Start the display : power the DSI PHY, set up the bus and the bridge, and
  *             clear the frame buffer.
  */
+static int refresh = 60;
+static uint32_t syncAt = 0;                                                         // The low half of the time
+
+void DSPSetRefresh(int hertz) { refresh = (hertz == 50) ? 50 : 60; }
+int DSPGetRefresh(void) { return refresh; }
+
+static bool IRAM_ATTR _Sync(esp_lcd_panel_handle_t panel,esp_lcd_dpi_panel_event_data_t *data,void *context) {
+    __atomic_store_n(&syncAt,(uint32_t)esp_timer_get_time(),__ATOMIC_RELEASE);
+    return false;
+}
+
+bool DSPGetSync(uint64_t *at,uint32_t *period) {
+    const uint32_t when = __atomic_load_n(&syncAt,__ATOMIC_ACQUIRE);
+    if (when == 0) return false;
+    const uint64_t now = esp_timer_get_time();
+    *at = now - (uint32_t)((uint32_t)now - when);
+    *period = (refresh == 50) ? 2128 * 750 / 80 : LT8912B_1280X720_HTOTAL * 741 / 80;
+    return true;
+}
+
 void DSPInitialise(void) {                                                          // (Its interrupts are on the core
     static bool isInitialised = false;                                              // it is called on.) Only once.
     if (isInitialised) return;
@@ -266,9 +289,16 @@ void DSPInitialise(void) {                                                      
     };
 
     esp_lcd_dpi_panel_config_t dpiConfig = LT8912B_1280x720_PANEL_60HZ_DPI_CONFIG_WITH_FBS(1);
+    esp_lcd_panel_lt8912b_video_timing_t timing = ESP_LCD_LT8912B_VIDEO_TIMING_1280x720_60Hz();
+    if (refresh == 50) {
+        timing = (esp_lcd_panel_lt8912b_video_timing_t)ESP_LCD_LT8912B_VIDEO_TIMING_1280x720_50Hz();
+        dpiConfig.video_timing.hsync_front_porch = timing.hfp;dpiConfig.video_timing.hsync_pulse_width = timing.hs;
+        dpiConfig.video_timing.hsync_back_porch = timing.hbp;dpiConfig.video_timing.vsync_front_porch = timing.vfp;
+        dpiConfig.video_timing.vsync_pulse_width = timing.vs;dpiConfig.video_timing.vsync_back_porch = timing.vbp;
+    }
     lt8912b_vendor_config_t vendorConfig = {
         .mipi_config = { .dsi_bus = dsiBus,.dpi_config = &dpiConfig,.lane_num = DSI_LANES },
-        .video_timing = ESP_LCD_LT8912B_VIDEO_TIMING_1280x720_60Hz(),
+        .video_timing = timing,
     };
     esp_lcd_panel_dev_config_t panelConfig = {
         .bits_per_pixel = 24,
@@ -285,6 +315,8 @@ void DSPInitialise(void) {                                                      
     void *fb = NULL;
     if (esp_lcd_dpi_panel_get_frame_buffer(panel,1,&fb) != ESP_OK) ERROR("Frame buffer");
     frameBuffer = (uint8_t *)fb;
+    const esp_lcd_dpi_panel_event_callbacks_t events = { .on_vsync = _Sync };
+    if (esp_lcd_dpi_panel_register_event_callbacks(panel,&events,NULL) != ESP_OK) LOG("The display's frames can't be followed");
     memset(frameBuffer,0,DSP_STRIDE * DSP_HEIGHT);
     DSPFlush(0,DSP_HEIGHT);
     _StartRowCopier();

@@ -22,6 +22,9 @@ The ROMs come from VICE's data directory (`ROMSOURCE` in the Makefile). They are
 | `-c128` `-c64` `-z80` | Start in this mode |
 | `-z80 <file>` | Run a Z80 program, put at `$0100`, without CP/M. It has CP/M's calls 0, 2 and 9 only |
 | `-40` `-80` | The 40/80 key : which screen BASIC starts on |
+| `-128k` `-256k` | How much RAM. 256K is usual |
+| `-pal` `-ntsc` | 50Hz or 60Hz |
+| `-cart <file>` | A cartridge : a `.crt`, `.bin` or `.rom` |
 | `-turbo` | The 8502 as fast as it will go |
 | `-z80speed <n>` | 0 as a real C128's, 1 all of 4MHz, 2 turbo |
 | `-fastdrive` | C64 mode's drive 8 isn't a 1541, so is faster |
@@ -65,8 +68,10 @@ The numeric keypad is the C128's own. In C64 mode, which has none, it is a joyst
 
 ## The menu
 
-It changes the mode to start in, the 40/80 key, the disk in each drive, the picture, turbo, the Z80's speed, the first joystick's port, the mouse's port, the SID and the volume. They are kept when it closes, in `c128.cfg`. Arrow keys move and change, and RETURN chooses.
+It changes the mode to start in, the 40/80 key, 50Hz or 60Hz, 128K or 256K, the disk in each drive, the cartridge, the picture, turbo, the Z80's speed, the first joystick's port, the mouse's port, the SID and the volume. They are kept when it closes, in `c128.cfg`. Arrow keys move and change, and RETURN chooses.
 
+- **Display** (the board) is 50Hz or 60Hz. A PAL C128 scrolls smoothly only at 50Hz, but not every monitor shows it. RETURN twice restarts the board with the other. If it is 50Hz, press RETURN when you see it. If you don't, it goes back to 60Hz after 15 seconds.
+- **Cartridge** puts one in, or takes it out, and restarts.
 - **Drives** can hold an image or a directory.
 - **C64 mode's drive 8** is a real 1541, as slow as one, for a D64 or G64. "Fast, not a 1541" loads quicker, but games with their own loaders won't work.
 - **The mouse** is a 1351, in port 1. Holding its button there upsets typing, as on a real one.
@@ -77,7 +82,7 @@ It changes the mode to start in, the 40/80 key, the disk in each drive, the pict
 
 ## CP/M
 
-It needs a system disk in drive 8. The newest is `cpm.system.622-3282252.d64`. Drives 8 to 11 are A to D. `FORMAT`, `PIP` and `COPYSYS` work on D64s. It takes every drive as a 1541, so doesn't use the second side of a D71.
+It needs a system disk in drive 8. The newest is `cpm.system.622-3282252.d64`. Drives 8 to 11 are A to D. `FORMAT`, `PIP` and `COPYSYS` work on D64s. A D71's drive is a 1571, so both its sides are used, by burst commands. Copying and starting from one work.
 
 ## Controlling it from the PC
 

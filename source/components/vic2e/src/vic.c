@@ -129,6 +129,7 @@ void KEEPINRAM(VICStartLine)(int line) {
 
 static inline __attribute__((always_inline)) uint8_t _Byte(int a) {
     if (vic.characters != NULL && (a & 0x3000) == 0x1000) return vic.characters[a & 0xFFF];
+    if (__builtin_expect(vic.cartridge != NULL,0) && (a & 0x3000) == 0x3000) return vic.cartridge[a & 0xFFF];
     return vic.memory[a];
 }
 
@@ -206,6 +207,7 @@ static void KEEPINRAM(_FetchGraphics)(void) {
         const int shapes = ((vic.reg[0x18] & 0x0E) << 10) + row;
         const uint8_t only = (vic.reg[0x11] & 0x40) ? 0x3F : 0xFF;
         const uint8_t *from = (vic.characters != NULL && (shapes & 0x3000) == 0x1000) ? vic.characters + (shapes & 0xFFF) : vic.memory + shapes;
+        if (vic.cartridge != NULL && (shapes & 0x3000) == 0x3000) from = vic.cartridge + (shapes & 0xFFF);
         for (int i = first;i < 40;i++) l->graphics[i] = from[(l->matrix[i] & only) << 3];
     }
 }

@@ -11,8 +11,11 @@
 //
 //      In the runtime, these options can be given :
 //
-//          -c128 -c64 -z80     Start in this mode
+//          -c128 -c64 -z80     Start in this mode (otherwise the menu's, or CP/M if its disk is in drive 8)
 //          -z80 <file>         Or a program for the Z80 (from the PC, not the storage), without CP/M
+//          -pal -ntsc          50Hz, or 60Hz
+//          -128k -256k         How much RAM. 256K is usual
+//          -cart <path>        A cartridge
 //          -40 -80             The 40/80 key : which screen BASIC starts on
 //          -turbo              The 8502 as fast as it will go
 //          -z80speed <n>       0 as a real C128's, 1 all of 4MHz, 2 turbo
@@ -57,6 +60,7 @@ static const char *disks[DRV_UNITS];
 static uint32_t framesWanted = 0;
 static const char *pictureFile = NULL,*dumpFile = NULL,*typeText = NULL,*loadFile = NULL;
 static bool isZ80File = false;
+static const char *cartridge = NULL;
 
 static void _Options(void) {
     for (int i = 0;i < COMArgumentCount();i++) {
@@ -64,6 +68,10 @@ static void _Options(void) {
         if (strcmp(option,"-c128") == 0) SETSetStart(START_C128);
         if (strcmp(option,"-c64") == 0) SETSetStart(START_C64);
         if (strcmp(option,"-z80") == 0) SETSetStart(START_Z80);
+        if (strcmp(option,"-pal") == 0) C128SetHertz(50);
+        if (strcmp(option,"-ntsc") == 0) C128SetHertz(60);
+        if (strcmp(option,"-128k") == 0) MEMSetSize(128);
+        if (strcmp(option,"-256k") == 0) MEMSetSize(256);
         #ifdef CPU_DEBUGGER
         if (strcmp(option,"-debug") == 0) DBGStartStopped();
         #endif
@@ -76,13 +84,14 @@ static void _Options(void) {
         if (strcmp(option,"-vdc") == 0) show = SHOW_VDC;
         if (value == NULL) continue;
         if (option[0] == '-' && atoi(option + 1) >= 8 && atoi(option + 1) < 8 + DRV_UNITS) disks[atoi(option + 1) - 8] = value;
+        if (strcmp(option,"-cart") == 0) cartridge = value;
         if (strcmp(option,"-z80speed") == 0) C128SetZ80Speed(atoi(value));
         if (strcmp(option,"-speed") == 0) speed = atoi(value);
         if (strcmp(option,"-frames") == 0) framesWanted = atoi(value);
         if (strcmp(option,"-screenshot") == 0) pictureFile = value;
         if (strcmp(option,"-dump") == 0) dumpFile = value;
         if (strcmp(option,"-type") == 0) typeText = value;
-        if (strcmp(option,"-load") == 0) loadFile = value;
+        if (strcmp(option,"-load") == 0) { loadFile = value;if (SETGetStart() == START_AUTO) SETSetStart(START_C128); }  // (It is for BASIC.)
         if (strcmp(option,"-z80") == 0 && value[0] != '-') {                        // A program : it starts as a C128.
             loadFile = value;isZ80File = true;SETSetStart(START_C128);
         }
@@ -111,16 +120,21 @@ static bool _SaveMemory(void) {
 static uint8_t _ReadPage(int page,uint16_t a) { return (page < C128_BANKS) ? c128Memory.ram[page][a] : vdc.ram[a]; }
 
 /**
- * @brief      The machine's own lines on the debugger's screen.
+ * @brief      The machine's own part of the debugger's screen. Cycles are 1MHz ones, since the frame began.
  */
-static void _Information(int line,char *buffer) {
-    switch (line) {
-        case 0:     sprintf(buffer,"%s at %dMHz",c128Memory.is64 ? "C64" : "C128",(vic.reg[0x30] & 1) ? 2 : 1);break;
-        case 1:     sprintf(buffer,"Line %3d",vic.raster);break;
-        case 2:     sprintf(buffer,"VIC %02X %02X",vic.reg[0x11],vic.reg[0x16]);break;
-        case 3:     sprintf(buffer,"RCR %02X",c128Memory.mmu[6]);break;
-        case 4:     sprintf(buffer,"Page 0 %d:%02X",c128Memory.mmu[8] & 3,c128Memory.mmu[7]);break;
-        case 5:     sprintf(buffer,"Page 1 %d:%02X",c128Memory.mmu[10] & 3,c128Memory.mmu[9]);break;
+static void _Information(int item,const char **name,char *value) {
+    static const char *names[] = { "CPU","LIN","CYC","D11","D16","RCR","MHZ","P0","P1" };
+    *name = names[item];
+    switch (item) {
+        case 0:     strcpy(value,c128Memory.isZ80 ? "Z80" : c128Memory.is64 ? "C64" : "8502");break;
+        case 1:     sprintf(value,"%d",vic.raster);break;
+        case 2:     sprintf(value,"%d",C128FrameCycle());break;
+        case 3:     sprintf(value,"%02X",vic.reg[0x11]);break;
+        case 4:     sprintf(value,"%02X",vic.reg[0x16]);break;
+        case 5:     sprintf(value,"%02X",c128Memory.mmu[6]);break;
+        case 6:     sprintf(value,"%d",(vic.reg[0x30] & 1) ? 2 : 1);break;
+        case 7:     sprintf(value,"%d:%02X",c128Memory.mmu[8] & 3,c128Memory.mmu[7]);break;
+        case 8:     sprintf(value,"%d:%02X",c128Memory.mmu[10] & 3,c128Memory.mmu[9]);break;
     }
 }
 static void _DebuggerReset(void) { INPStart(SETGetStart()); }
@@ -153,10 +167,10 @@ static void _Load(void) {
 }
 
 int MAINPROGRAM(void) {
+    STGInitialise();SETReadDisplay();                                               // (It says what the display is.)
     DSPInitialise();
     HIDInitialise();
     SNDInitialise();
-    STGInitialise();
     NETInitialise();
     if (!C128Initialise(c128_rom)) { LOG("Not enough memory");return 1; }
     if (SIDInitialise(SNDGetSampleFrequency())) SNDSetSource(SIDFill);
@@ -170,6 +184,7 @@ int MAINPROGRAM(void) {
     DBGSetIdle(CTLUpdate);                                                          // Commands work in it too.
     #endif
     _Options();
+    if (cartridge != NULL && !CARInsert(cartridge)) LOG("%s can't be used as a cartridge",cartridge);
     for (int i = 0;i < DRV_UNITS;i++) if (disks[i] != NULL) DRVInsert(i,disks[i]);
     INPStart(SETGetStart());
     if (show >= 0) VIDShow(show);
@@ -190,7 +205,7 @@ int MAINPROGRAM(void) {
             if (loadFile != NULL && s->frames >= READY_FRAMES) _Load();
             if (typeText != NULL && s->frames >= READY_FRAMES) _Type();
             if (s->frames % 500 == 0 && framesWanted == 0) {
-                LOG("%d%% busy, %d of 500 drawn",(int)((s->busy - last.busy) / (500 * 200)),(int)(s->drawn - last.drawn));
+                LOG("%d%% busy, %d of 500 drawn, %dus out of step",(int)((s->busy - last.busy) / (500 * 200)),(int)(s->drawn - last.drawn),s->outOfStep);
                 last = *s;
             }
             if (enough || C128GetSpeed() != 0 || COMClockMicroseconds() - from >= FLAT_OUT_US) break;

@@ -24,6 +24,8 @@
 //      Channels 0 (LOAD) and 1 (SAVE) and 2-14 are files ; 15 is the command channel :
 //      written, a command (CD MD RD S R I V UI) ; read, the status ("00, OK,00,00").
 //
+//      A D64 or D71 is in a 1571, with its burst commands (U0, below), for CP/M and LOAD.
+//
 //      Names are PETSCII. On the storage, unshifted letters are lower case and shifted
 //      ones upper case (as SD2IEC), and matching ignores case.
 //
@@ -77,6 +79,7 @@ typedef struct {
     uint8_t command[NAME_SIZE];int commandLength;                                   // Written to channel 15
     char status[48];int statusPos;
     uint8_t answer[64];int answerLength,answerAt;                                   // To M-R, instead of the status
+    int interleave;bool diskChanged;                                                // For burst commands
 } UNIT;
 
 typedef struct {                                                                    // A directory entry, either kind
@@ -160,6 +163,10 @@ static void _Status(UNIT *u,int code,const char *text,int track,int sector) {
 
 static void _OK(UNIT *u) {
     _Status(u,0," OK",0,0);
+}
+
+static bool _IsFast(const UNIT *u) {                                                // Is it a 1571 with a disk, which has burst
+    return u->inImage && (u->image.type == IMG_D64 || u->image.type == IMG_D71);    // commands ? (A 1581's differ.)
 }
 
 //
@@ -586,6 +593,7 @@ static void _OpenWrite(UNIT *u,CHANNEL *c,const uint8_t *name,int length,int typ
 }
 
 static void _Command(UNIT *u,uint8_t *text,int length);
+static void _BurstEnd(void);
 
 /**
  * @brief      OPEN : the name has all been sent.
@@ -655,13 +663,13 @@ static bool _SetLocation(UNIT *u,const char *dir,const char *image) {
     if (image != NULL) {
         IMAGE img;
         if (!IMGOpen(&img,image)) return false;
-        _CloseAll(u);
-        u->image = img;u->inImage = true;
+        _CloseAll(u);_BurstEnd();
+        u->image = img;u->inImage = true;u->diskChanged = true;
     } else {
         int32_t h = FSOpenDirectory((char *)dir);
         if (h < 0) return false;
         FSCloseDirectory(h);
-        _CloseAll(u);
+        _CloseAll(u);_BurstEnd();
         u->inImage = false;
     }
     snprintf(u->dir,PATH_SIZE,"%s",dir);
@@ -764,6 +772,7 @@ static void _DirectSector(UNIT *u,bool write,const uint8_t *text,int length) {
     if (c->mode != CH_DIRECT) { _Status(u,70," NO CHANNEL",0,0);return; }
     if (!u->inImage) { _Status(u,74," DRIVE NOT READY",0,0);return; }
     if (n[3] >= IMGSectors(&u->image,n[2])) { _Status(u,66," ILLEGAL TRACK OR SECTOR",n[2],n[3]);return; }
+    u->diskChanged = false;
     const bool ok = write ? IMGWrite(&u->image,n[2],n[3],c->block) : IMGRead(&u->image,n[2],n[3],c->block);
     if (!write) c->pos = 0;
     if (ok) _OK(u); else _Status(u,write ? 26 : 20,write ? " WRITE PROTECT ON" : " READ ERROR",n[2],n[3]);
@@ -822,7 +831,200 @@ static void _Copy(UNIT *u,const uint8_t *arg,int length) {
     _OK(u);
 }
 
+// *******************************************************************************************
+//
+//                                      Burst commands
+//
+// *******************************************************************************************
+
+//
+//      A 1571 with a disk (D64 or D71) has the commands that start with U0, which CP/M uses for everything and
+//      the C128's KERNAL for LOAD. The bytes don't go through the KERNAL's routines, but the CIA's serial
+//      register, so the machine (c128_machine.c) calls these when the computer uses it :
+//
+//          from the drive      The computer changes the clock line, and the drive sends a byte.
+//          to the drive        The drive changes the clock line, and the computer sends a byte.
+//
+//      The first byte about each sector (or block of a file, or after each written) is a status : 0 and 1 are good.
+//      Only the disk's own format (GCR) is there, not the MFM of other CP/M computers.
+//
+#define BURST_INTERLEAVE    (5)                                                     // CP/M relies on it.
+#define FAST_FLAG           (0x0A1C)                                                // The KERNAL's : bit 6, the drive is fast
+
+#define BS_OK               (0)                                                     // Status
+#define BS_NOTFOUND         (2)
+#define BS_PROTECTED        (8)
+#define BS_CHANGED          (11)
+#define BS_NODRIVE          (15)
+#define BS_LAST             (0x1F)                                                  // LOAD's last block
+
+#define BC_NOERRORS         (0x40)                                                  // Command bits : go on after errors,
+#define BC_NODATA           (0x80)                                                  // don't send the data,
+#define BC_SIDE             (0x10)                                                  // the second side.
+
+enum { BURST_OFF,BURST_SEND,BURST_READ,BURST_LOAD,BURST_WRITE,BURST_WRITTEN };
+
+static struct {
+    int mode;                                                                       // BURST_xxx
+    UNIT *unit;
+    uint8_t data[260];int length,at;                                                // Being sent, or received
+    uint8_t command;int track,sector,count;                                         // Sectors still to do
+    bool clockLow;                                                                  // The drive's end of the line
+    bool begun;CHANNEL file;                                                        // LOAD's
+} burst;
+
+static void _BurstEnd(void) {
+    if (burst.mode == BURST_LOAD) _CloseChannel(burst.unit,&burst.file);
+    burst.mode = BURST_OFF;burst.clockLow = false;
+}
+
+static void _BurstSend(int mode,uint8_t status) {
+    burst.mode = mode;burst.data[0] = status;burst.length = 1;burst.at = 0;
+}
+
+static void _BurstNextSector(void) {
+    const int sectors = IMGSectors(&burst.unit->image,burst.track);
+    burst.count--;
+    if (sectors > 0) burst.sector = (burst.sector + burst.unit->interleave) % sectors;
+}
+
+//
+//      The next of what is read : a sector, with its status in front.
+//
+static void _BurstReadSector(void) {
+    UNIT *u = burst.unit;
+    if (burst.count <= 0) { _BurstEnd();return; }
+    const bool ok = burst.sector < IMGSectors(&u->image,burst.track) && IMGRead(&u->image,burst.track,burst.sector,burst.data + 1);
+    const uint8_t status = u->diskChanged ? BS_CHANGED : ok ? BS_OK : BS_NOTFOUND;
+    if (status != BS_OK && !(burst.command & BC_NOERRORS)) { _BurstSend(BURST_SEND,status);return; }
+    _BurstSend(BURST_READ,status);
+    if (!(burst.command & BC_NODATA)) burst.length = 257;
+    _BurstNextSector();
+}
+
+//
+//      The next of LOAD's file : a block of 254 bytes, with its status in front, and its length if it is the last. The first
+//      has the address. If it is the last as well, its length leaves that out.
+//
+static void _BurstLoadBlock(void) {
+    uint8_t *p = burst.data + 2;
+    int n = 0;
+    bool last = false;
+    while (n < 254 && !last) {
+        const int b = _ReadChannel(burst.unit,&burst.file,&last);
+        if (b < 0) { last = true;break; }
+        p[n++] = b;
+    }
+    burst.at = 0;burst.length = n + 2;
+    if (last) {
+        _CloseChannel(burst.unit,&burst.file);
+        burst.mode = BURST_SEND;
+        burst.data[0] = BS_LAST;burst.data[1] = n - (burst.begun ? 0 : 2);
+    } else {
+        burst.at = 1;burst.data[1] = BS_OK;
+    }
+    burst.begun = true;
+}
+
+static void _BurstWriteSector(void) {
+    UNIT *u = burst.unit;
+    const bool there = burst.sector < IMGSectors(&u->image,burst.track);
+    const uint8_t status = u->diskChanged ? BS_CHANGED : !there ? BS_NOTFOUND :
+                                                IMGWrite(&u->image,burst.track,burst.sector,burst.data) ? BS_OK : BS_PROTECTED;
+    _BurstNextSector();
+    if (status != BS_OK && !(burst.command & BC_NOERRORS)) burst.count = 0;
+    _BurstSend(BURST_WRITTEN,status);
+}
+
+//
+//      Do one : what is after the U0.
+//
+static void _BurstCommand(UNIT *u,const uint8_t *text,int length) {
+    const uint8_t c = text[0];
+    _BurstEnd();
+    _OK(u);
+    burst.unit = u;burst.command = c;
+    if ((c & 0x1F) == 0x1E) return;                                                 // U0> : how the drive is. It is as it is.
+    if ((c & 0x1F) == 0x1F) {                                                       // LOAD
+        int end = 1;
+        while (end < length && text[end] != ',') end++;
+        const int start = _SkipDrive(text,1,end);
+        burst.begun = false;burst.file.mode = CH_CLOSED;
+        _OpenRead(u,&burst.file,text + start,end - start,-1);
+        u->diskChanged = false;
+        if (burst.file.mode == CH_CLOSED) { _BurstSend(BURST_SEND,BS_NOTFOUND);return; }
+        burst.mode = BURST_LOAD;
+        _BurstLoadBlock();
+        return;
+    }
+    if (c & 1) { _BurstSend(BURST_SEND,BS_NODRIVE);return; }                        // (Drive 1)
+    switch ((c >> 1) & 7) {
+        case 0:                                                                     // Read, and write : track, sector, count
+        case 1:
+            if (length < 4) { _Status(u,31," SYNTAX ERROR",0,0);_BurstSend(BURST_SEND,BS_NOTFOUND);return; }
+            burst.track = text[1] + (((c & BC_SIDE) && text[1] <= 35) ? 35 : 0);
+            burst.sector = text[2];burst.count = text[3];
+            if ((c & 2) == 0) { _BurstReadSector();return; }
+            burst.mode = BURST_WRITE;burst.at = 0;burst.clockLow = true;            // It is ready for the first byte.
+            break;
+        case 2:                                                                     // Look at the disk, and what it is : GCR,
+        case 5:                                                                     // which is all there is to say.
+            u->diskChanged = false;
+            _BurstSend(BURST_SEND,BS_OK);
+            break;
+        case 3:                                                                     // Format : 0, the ID's two characters
+            if (length < 4 || (text[1] & 0x80)) { _Status(u,31," SYNTAX ERROR",0,0);return; }  // (MFM)
+            _CloseAll(u);
+            u->diskChanged = false;
+            if (!IMGFormat(&u->image,NULL,0,text + 2)) _Status(u,26," WRITE PROTECT ON",0,0);
+            break;
+        case 4:                                                                     // How far apart the sectors are
+            if (c & 0x80) _BurstSend(BURST_SEND,u->interleave); else if (length > 1) u->interleave = text[1];
+            break;
+        case 6:                                                                     // The status, read, or set : and with
+            if (c & 0x80) _BurstSend(BURST_SEND,u->diskChanged ? BS_CHANGED : BS_OK);   // that, the disk isn't a new one.
+            else if (c & 0x40) u->diskChanged = false;
+            break;
+        default:
+            _Status(u,31," SYNTAX ERROR",0,0);
+            break;
+    }
+}
+
+/**
+ * @brief      The computer has changed the clock line : if the drive was waiting for that, it sends a byte.
+ *
+ * @return     It, or -1.
+ */
+int DRVBurstClock(void) {
+    if (burst.mode == BURST_OFF || burst.mode == BURST_WRITE) return -1;
+    if (burst.at == burst.length) {
+        if (burst.mode == BURST_READ) _BurstReadSector(); else if (burst.mode == BURST_LOAD) _BurstLoadBlock(); else _BurstEnd();
+        if (burst.mode == BURST_OFF) { IMGRelease();return -1; }
+    }
+    const uint8_t d = burst.data[burst.at++];
+    if (burst.mode == BURST_WRITTEN) {                                              // That was a sector's : is there another ?
+        if (burst.count > 0) { burst.mode = BURST_WRITE;burst.at = 0;burst.clockLow = true; } else { _BurstEnd();IMGRelease(); }
+    }
+    return d;
+}
+
+/**
+ * @brief      The computer has sent a byte.
+ */
+void DRVBurstByte(uint8_t d) {
+    if (burst.mode != BURST_WRITE) return;
+    burst.data[burst.at++] = d;burst.clockLow = !burst.clockLow;
+    if (burst.at == 256) { burst.clockLow = false;_BurstWriteSector(); }
+}
+
+bool DRVClockLow(void) { return burst.clockLow; }                                   // Does the drive pull it low ?
+
 static void _Command(UNIT *u,uint8_t *text,int length) {
+    if (length >= 3 && _Fold(text[0]) == 'U' && text[1] == '0' && _IsFast(u)) {     // (Binary)
+        _BurstCommand(u,text + 2,length - 2);
+        return;
+    }
     if (length >= 3 && text[0] == 'M' && text[1] == '-') {                          // (Binary : nothing is taken off its end.)
         if (text[2] == 'R') _MemoryRead(u,text,length);
         _OK(u);
@@ -899,7 +1101,7 @@ static void _Command(UNIT *u,uint8_t *text,int length) {
         else _Status(u,26," WRITE PROTECT ON",0,0);
     } else if (c0 == 'U' && (c1 == '1' || c1 == 'A' || c1 == '2' || c1 == 'B')) {
         _DirectSector(u,c1 == '2' || c1 == 'B',text + 2,length - 2);
-    } else if (c0 == 'U' && c1 == '0') {                                            // A fast drive's commands : not one, so nothing.
+    } else if (c0 == 'U' && c1 == '0') {                                            // A fast drive's commands, and it isn't one.
         _Status(u,31," SYNTAX ERROR",0,0);
     } else if (c0 == 'B' && c1 == '-' && length > 2) {
         int n[2];
@@ -931,6 +1133,11 @@ static void _Command(UNIT *u,uint8_t *text,int length) {
 //
 static void _Log(UNIT *u,const char *what,int channel,const uint8_t *text,int length) {
     char shown[NAME_SIZE+1];
+    if (length >= 3 && text[0] == 'U' && text[1] == '0') {                          // Burst : what it is, is in bits.
+        const int track = length > 3 ? text[3] : 0,sector = length > 4 ? text[4] : 0,count = length > 5 ? text[5] : 0;
+        LOG("Unit %d : burst %02X %d %d %d : %d",(int)(u - units) + FIRST_UNIT,text[2],track,sector,count,(burst.length > 0) ? burst.data[0] : 0);
+        return;
+    }
     for (int i = 0;i < length;i++) {
         uint8_t c = _Fold(text[i]);
         shown[i] = (c >= 0x20 && c < 0x7F) ? c : '.';
@@ -979,8 +1186,11 @@ static void _Trap(int function,bool c64) {
     switch (function) {
         case 0:                                                                     // TALK
         case 1: {                                                                   // LISTEN
+            _BurstEnd();
             if (function == 0) talker = _Unit(a); else { listener = _Unit(a);listenChannel = -1; }
-            if ((function == 0 ? talker : listener) < 0) st |= ST_NODEVICE;
+            const int n = (function == 0) ? talker : listener;
+            if (n < 0) st |= ST_NODEVICE;
+            else if (!c64 && _IsFast(&units[n])) MEMPoke(FAST_FLAG,MEMPeek(FAST_FLAG) | 0x40);   // What the KERNAL sees of a fast one.
             break;
         }
         case 2:                                                                     // TKSA
@@ -1108,6 +1318,25 @@ bool DRVInsert(int drive,const char *path) {
     return ok;
 }
 
+/**
+ * @return     true if a drive has a disk that starts CP/M : its directory, which starts on track 1, has CPM+.SYS in it.
+ */
+bool DRVIsCPM(int drive) {
+    UNIT *u = &units[drive];
+    uint8_t data[256];
+    bool found = false;
+    if (!_IsFast(u)) return false;
+    for (int s = 1;s < IMGSectors(&u->image,1) && !found;s++) {
+        if (!IMGRead(&u->image,1,s,data)) break;
+        for (int i = 0;i < 256 && !found;i += 32) {
+            found = data[i] < 16;
+            for (int n = 0;n < 11 && found;n++) found = (data[i + 1 + n] & 0x7F) == "CPM+    SYS"[n];
+        }
+    }
+    IMGRelease();
+    return found;
+}
+
 bool DRVIs1541Disk(int drive) { return units[drive].inImage && (units[drive].image.type == IMG_D64 || units[drive].image.type == IMG_G64); }
 
 /**
@@ -1130,11 +1359,13 @@ void DRVReset(void) {
     static bool first = true;
     for (int i = 0;i < DRV_UNITS;i++) {
         UNIT *u = &units[i];
+        u->interleave = BURST_INTERLEAVE;u->diskChanged = false;
         if (first) { strcpy(u->dir,_IsDirectory("/c128") ? "/c128" : "/");u->inImage = false; }
         _CloseAll(u);
         u->naming = -1;u->commandLength = u->answerLength = 0;
         _Status(u,73,"CBM DOS V3.0 1571",0,0);
     }
     first = false;
+    _BurstEnd();
     listener = talker = -1;
 }

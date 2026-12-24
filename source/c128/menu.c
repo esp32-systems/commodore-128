@@ -33,9 +33,12 @@
 #include "sound_module.h"
 #include "storage_module.h"
 #include "usb_keycodes.h"
+#ifndef RUNTIME
+#include "esp_system.h"
+#endif
 
 #define COLUMNS         (40)                                                        // Characters across
-#define ROWS            (26)                                                        // and down
+#define ROWS            (29)                                                        // and down
 #define FIRST_ROW       (2)                                                         // Of the items
 #define VALUE_COLUMN    (24)                                                        // Where their values are
 #define LIST_ROWS       (ROWS - FIRST_ROW - 2)                                      // Of the list of files
@@ -105,10 +108,10 @@ static void _Reset(void) { _Close();INPStart(SETGetStart()); }
 static void _NMI(void) { _Close();C128PressNMI(); }
 
 static void _Start(char *buffer,int size) {
-    static const char *names[] = { "C128 mode","C64 mode","CP/M (Z80)" };
+    static const char *names[] = { "C128 mode","C64 mode","CP/M (Z80)","Automatic" };
     snprintf(buffer,size,"%s",names[SETGetStart()]);
 }
-static void _ChangeStart(int direction) { SETSetStart((SETGetStart() + direction + 3) % 3);_Say("Restart it now"); }
+static void _ChangeStart(int direction) { SETSetStart((SETGetStart() + direction + 4) % 4);_Say("Restart it now"); }
 
 static const char *_Last(const char *name) {                                        // Without its directory
     const char *slash = strrchr(name,'/');
@@ -129,6 +132,35 @@ static void _ChangePicture(int direction) { VIDShow((VIDShowing() == SHOW_VIC) ?
 
 static void _Turbo(char *buffer,int size) { snprintf(buffer,size,"%s",C128GetTurbo() ? "Turbo" : "1 or 2MHz"); }
 static void _ChangeTurbo(int direction) { C128SetTurbo(!C128GetTurbo()); }
+
+#ifndef RUNTIME
+#define TRY_US          (15000000)                                                  // How long 50Hz has to be kept
+
+static bool sure = false;
+static void _Display(char *buffer,int size) { snprintf(buffer,size,"%dHz",DSPGetRefresh()); }
+static void _SwitchDisplay(void) {
+    if (!sure) { sure = true;_Say("RETURN again : the board restarts, %dHz",110 - DSPGetRefresh());return; }
+    if (!SETTryDisplay()) { _Say("It can't be saved");return; }
+    esp_restart();
+}
+
+/**
+ * @brief      50Hz is being tried : go back to 60Hz, if nobody says that they can see it.
+ */
+static void _Trying(void) {
+    static uint64_t start = 0;
+    static int said = -1;
+    if (start == 0) { start = COMClockMicroseconds();_Open(); }
+    const int left = (int)((int64_t)(start + TRY_US - COMClockMicroseconds()) / 1000000);
+    if (left < 0) esp_restart();
+    if (left != said) { said = left;changed = true;_Say("50Hz. RETURN keeps it : %d",left); }
+}
+#endif
+
+static void _Memory(char *buffer,int size) { snprintf(buffer,size,"%dK",MEMGetSize()); }
+static void _ChangeMemory(int direction) { MEMSetSize(384 - MEMGetSize());_Say("Restart it now"); }
+static void _Hertz(char *buffer,int size) { snprintf(buffer,size,"%s",(C128GetHertz() == 60) ? "60Hz (NTSC)" : "50Hz (PAL)"); }
+static void _ChangeHertz(int direction) { C128SetHertz(110 - C128GetHertz());_Say("Restart it now"); }
 
 static void _Z80(char *buffer,int size) {
     static const char *names[] = { "As a C128's","All of 4MHz","Turbo" };
@@ -157,7 +189,10 @@ static void _Mouse(char *buffer,int size) { if (INPGetMousePort()) snprintf(buff
 static void _ChangeMouse(int direction) { INPSetMousePort((INPGetMousePort() + direction + 3) % 3); }
 static void _ChangePads(int direction) { INPSetFirstPort(!INPGetFirstPort()); }
 
+#define CARTRIDGE       (-1)                                                        // Not a drive
 static void _Browse(int what);
+static void _BrowseCartridge(void) { _Browse(CARTRIDGE); }
+static void _Cartridge(char *buffer,int size) { snprintf(buffer,size,"%s",CARWhere()[0] ? _Last(CARWhere()) : "None"); }
 static void _Browse8(void) { _Browse(0); }
 static void _Browse9(void) { _Browse(1); }
 static void _Browse10(void) { _Browse(2); }
@@ -167,24 +202,29 @@ static const ITEM items[] = {
     { "Restart",NULL,NULL,_Reset },
     { "Start in",_Start,_ChangeStart,NULL },
     { "40/80 key",_Columns,_ChangeColumns,NULL },
+    { "50Hz or 60Hz",_Hertz,_ChangeHertz,NULL },
+    { "Memory",_Memory,_ChangeMemory,NULL },
     { "RESTORE key",NULL,NULL,_NMI },
     { NULL,NULL,NULL,NULL },
     { "Drive 8",_Disk8,NULL,_Browse8 },
     { "Drive 9",_Disk9,NULL,_Browse9 },
     { "Drive 10",_Disk10,NULL,_Browse10 },
     { "Drive 11",_Disk11,NULL,_Browse11 },
+    { "Cartridge",_Cartridge,NULL,_BrowseCartridge },
     { "C64 mode's drive 8",_Real,_ChangeReal,NULL },
     { NULL,NULL,NULL,NULL },
     { "Picture (Win key)",_Picture,_ChangePicture,NULL },
+    #ifndef RUNTIME
+    { "Display",_Display,NULL,_SwitchDisplay },
+    #endif
     { "8502",_Turbo,_ChangeTurbo,NULL },
     { "Z80",_Z80,_ChangeZ80,NULL },
-    { "Speed of it all",_Speed,_ChangeSpeed,NULL },
+    { "Speed",_Speed,_ChangeSpeed,NULL },
     { NULL,NULL,NULL,NULL },
     { "First joystick",_Pads,_ChangePads,NULL },
     { "Mouse (1351)",_Mouse,_ChangeMouse,NULL },
     { "SID",_SID,_ChangeSID,NULL },
     { "Volume",_Volume,_ChangeVolume,NULL },
-    { NULL,NULL,NULL,NULL },
     { "Close",NULL,NULL,_Close }
 };
 
@@ -200,6 +240,8 @@ static const ITEM items[] = {
 //      It lists the directories and the disk images, and "(this directory)" : a drive can be either. The
 //      C128 isn't reset.
 //
+#define NO_CARTRIDGE    "(no cartridge)"
+
 static int _Compare(const void *a,const void *b) {
     const ENTRY *ea = a,*eb = b;
     if (ea->isDirectory != eb->isDirectory) return ea->isDirectory ? -1 : 1;
@@ -207,7 +249,8 @@ static int _Compare(const void *a,const void *b) {
 }
 
 static bool _IsWanted(const char *name) {
-    static const char *types[] = { ".d64",".d71",".d81",".g64",NULL };
+    static const char *disks[] = { ".d64",".d71",".d81",".g64",NULL },*cartridges[] = { ".crt",".bin",".rom",NULL };
+    const char **types = (browsingFor == CARTRIDGE) ? cartridges : disks;
     const char *type = strrchr(name,'.');
     if (type == NULL) return false;
     for (const char **t = types;*t != NULL;t++) if (strcasecmp(type,*t) == 0) return true;
@@ -221,7 +264,7 @@ static void _AddEntry(const char *name,bool isDirectory) {
 
 static void _ReadDirectory(void) {
     entryCount = entry = top = 0;
-    _AddEntry("(this directory)",false);
+    _AddEntry((browsingFor == CARTRIDGE) ? NO_CARTRIDGE : "(this directory)",false);
     if (strcmp(directory,"/") != 0) _AddEntry("..",true);
     int first = entryCount;
     int32_t h = FSOpenDirectory(directory);
@@ -240,7 +283,7 @@ static void _Browse(int what) {
     if (!STGIsAvailable()) { _Say("There is no storage");return; }
     if (entries == NULL) entries = malloc(sizeof(ENTRY) * MAX_ENTRIES);
     if (entries == NULL) { _Say("There is no memory for it");return; }
-    snprintf(directory,sizeof(directory),"%s",DRVWhere(what));                       // It starts where the drive is.
+    snprintf(directory,sizeof(directory),"%s",(what != CARTRIDGE) ? DRVWhere(what) : CARWhere()[0] ? CARWhere() : DRVWhere(0));                       // It starts where the drive is.
     char *slash = strrchr(directory,'/');
     slash[(slash == directory) ? 1 : 0] = '\0';
     browsing = true;browsingFor = what;
@@ -266,6 +309,12 @@ static void _ChooseEntry(void) {
     strcat(name,e->name);
     if (e->isDirectory) { strcpy(directory,name);_ReadDirectory();return; }         // Into one
     if (strcmp(e->name,"(this directory)") == 0) strcpy(name,directory);
+    if (browsingFor == CARTRIDGE) {
+        const bool ok = CARInsert((strcmp(e->name,NO_CARTRIDGE) == 0) ? "" : name);
+        settingsChanged = true;browsing = false;
+        if (ok) _Reset(); else _Say("It can't be used");
+        return;
+    }
     if (!DRVInsert(browsingFor,name)) { _Say("It can't be used");return; }
     if (browsingFor == 0) C128DiskChanged();
     settingsChanged = true;browsing = false;
@@ -302,7 +351,7 @@ static void _DrawCharacter(uint8_t *fb,int column,int row,uint8_t c,uint32_t ink
  */
 static void _Draw(void) {
     static const char *titles[] = { "Drive 8","Drive 9","Drive 10","Drive 11" };
-    const char *title = browsing ? titles[browsingFor] : "Commodore 128";
+    const char *title = !browsing ? "Commodore 128" : (browsingFor == CARTRIDGE) ? "Cartridge" : titles[browsingFor];
     memset(text,' ',sizeof(text));
     for (int row = 0;row < ROWS;row++) text[row][COLUMNS] = '\0';
     _Print(0,(COLUMNS - (int)strlen(title)) / 2,title);
@@ -329,7 +378,8 @@ static void _Draw(void) {
         }
     }
     _Print(ROWS - 2,(COLUMNS - (int)strlen(message)) / 2,message);
-    _Print(ROWS - 1,0,browsing ? "RETURN chooses, ESC goes back" : "RETURN or arrows change, ESC closes");
+    const char *prompt = browsing ? "RETURN chooses, ESC goes back" : "RETURN or arrows change, ESC closes";
+    _Print(ROWS - 1,(COLUMNS - (int)strlen(prompt)) / 2,prompt);
 
     uint8_t *fb = DSPGetFrameBuffer();
     if (fb == NULL) return;
@@ -394,6 +444,9 @@ static void _BrowseKey(uint8_t code) {
 static void _MenuKey(uint8_t code) {
     const ITEM *item = &items[selected];
     int direction = (code == KEY_LEFT) ? -1 : 1;
+    #ifndef RUNTIME
+    if (code != KEY_ENTER && code != KEY_KPENTER) sure = false;
+    #endif
     switch (code) {
         case KEY_UP: case KEY_DOWN:                                                 // Past any gap, and round
             direction = (code == KEY_UP) ? ITEMS - 1 : 1;
@@ -417,8 +470,17 @@ static void _MenuKey(uint8_t code) {
  * @return     true if it is open, so the C128 is stopped.
  */
 bool MENUpdate(void) {
+    #ifndef RUNTIME
+    if (SETIsTrying()) _Trying();
+    #endif
     while (keysOut != __atomic_load_n(&keysIn,__ATOMIC_ACQUIRE)) {
         const uint8_t code = keyQueue[keysOut++ % KEYS];
+        #ifndef RUNTIME
+        if (SETIsTrying()) {
+            if (code == KEY_ENTER || code == KEY_KPENTER) { SETKeepDisplay();settingsChanged = true;_Close(); }
+            continue;
+        }
+        #endif
         if (code == KEY_SYSRQ) { if (open) _Close(); else _Open(); }
         else if (open) {
             changed = true;message[0] = '\0';
