@@ -34,6 +34,8 @@ git push origin v1.0
 
 That builds them again, and makes a release with all three, the documents and the licence.
 
+**Then test the release's own files**, as they were built again : download all three from it, run the Linux and Windows programs, and put its `.bin` on the board. Write in the release what was checked.
+
 ## The board
 
 | | |
