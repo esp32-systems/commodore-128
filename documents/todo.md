@@ -37,6 +37,7 @@ Outstanding work only. **When something is done, take it out of here**, and tick
 
 **Only when the owner says that it can be used.**
 
+- The ROMs, which are now read from `/roms/c128/` on the SD card : starting with them, the list when one is missing, and `control.py roms`. Then the speed again, as the 1541's ROM is now in PSRAM.
 - Upload the latest version. The latest VIC, SID, CIA and light pen changes have only been compiled for it.
 - See if the steadier 50Hz display helps.
 - C128 games and demos, in 40 and 80 columns.

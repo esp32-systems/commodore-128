@@ -53,7 +53,11 @@
 #define FLAT_OUT_US     (14000)
 #define READY_FRAMES    (180)                                                       // BASIC is, by then
 
-extern const uint8_t c128_rom[];
+static ROMFILE roms[C128_ROMS + 1] = {                                              // In C128ROM's order
+    { "basiclo-318018-04.bin",0x4000 },{ "basichi-318019-04.bin",0x4000 },{ "kernal-318020-05.bin",0x4000 },
+    { "chargen-390059-01.bin",0x2000 },{ "basic64-901226-01.bin",0x2000 },{ "kernal64-901227-03.bin",0x2000 },
+    { "dos1541-325302-01+901229-05.bin",0x4000 },{ NULL }
+};
 
 static int speed = -1,show = -1;
 static const char *disks[DRV_UNITS];
@@ -172,7 +176,11 @@ int MAINPROGRAM(void) {
     HIDInitialise();
     SNDInitialise();
     NETInitialise();
-    if (!C128Initialise(c128_rom)) { LOG("Not enough memory");return 1; }
+    CTLSetWaiting(true);
+    if (!ROMLoad("c128",roms,CTLUpdate)) return 1;
+    if (!C128Initialise(roms)) { LOG("Not enough memory");return 1; }
+    for (int i = 0;i < C128_ROMS;i++) if (i != ROM_1541) ROMFree(&roms[i]);
+    CTLSetWaiting(false);
     if (SIDInitialise(SNDGetSampleFrequency())) SNDSetSource(SIDFill);
     INPInitialise();
     DRVReset();

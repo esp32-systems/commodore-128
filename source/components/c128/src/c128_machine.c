@@ -566,16 +566,16 @@ void C128Reset(C128START start) {
 /**
  * @brief      Make the machine.
  *
- * @param[in]  rom   All the ROMs, as getroms.py puts them together
+ * @param[in]  roms  The ROMs, in C128ROM's order. All are copied but the 1541's, which has to stay
  */
-bool C128Initialise(const uint8_t *rom) {
+bool C128Initialise(const ROMFILE *roms) {
     cia1.inA = _KeysA;cia1.inB = _KeysB;cia1.changed = _KeysChanged;cia1.setInterrupt = _Interrupt1;cia1.sent = DRVBurstByte;
     cia2.inA = _SerialA;cia2.inB = _UserB;cia2.changed = _PortChanged;cia2.setInterrupt = _Interrupt2;
     if (!MEMInitialise(&chips) || !VDCInitialise() || !VIDInitialise()) return false;
-    memcpy(c128Memory.basicLow,rom,0x4000);memcpy(c128Memory.basicHigh,rom + 0x4000,0x4000);
-    memcpy(c128Memory.kernal,rom + 0x8000,0x4000);memcpy(c128Memory.characters,rom + 0xC000,0x2000);
-    rom1541 = rom + 0x12000;
-    memcpy(c128Memory.basic64,rom + 0xE000,0x2000);memcpy(c128Memory.kernal64,rom + 0x10000,0x2000);
+    memcpy(c128Memory.basicLow,roms[ROM_BASICLOW].data,0x4000);memcpy(c128Memory.basicHigh,roms[ROM_BASICHIGH].data,0x4000);
+    memcpy(c128Memory.kernal,roms[ROM_KERNAL].data,0x4000);memcpy(c128Memory.characters,roms[ROM_CHARACTERS].data,0x2000);
+    memcpy(c128Memory.basic64,roms[ROM_BASIC64].data,0x2000);memcpy(c128Memory.kernal64,roms[ROM_KERNAL64].data,0x2000);
+    rom1541 = roms[ROM_1541].data;
     for (int b = 0;b < C128_BANKS;b++) {                                            // As RAM is when it is turned on
         for (int a = 0;a < 0x10000;a++) c128Memory.ram[b][a] = (a & 64) ? 0xFF : 0;
     }

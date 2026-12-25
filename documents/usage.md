@@ -11,7 +11,7 @@ In `source/c128` :
 | `make emulator` | The PC version, `build/c128` |
 | `make upload` | Build it for the board, and send it (about a minute) |
 
-The ROMs come from VICE's data directory (`ROMSOURCE` in the Makefile). They aren't in the repository. `roms.md` says what they are, and where to get them.
+**It needs the C128's ROMs**, which aren't included : they go in `/roms/c128/` on the SD card, or `build/roms/c128/` for the PC. `roms.md` says what they are, and where to get them.
 
 ## The PC version
 

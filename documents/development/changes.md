@@ -2,6 +2,13 @@
 
 What has changed, newest first.
 
+## 25th December 2026
+
+### ROMs are files on the SD card
+
+- They aren't built in. Each is a file in `/roms/c128/`, read when it starts (`components/roms`). It lists any that are missing, and waits. `../roms.md`.
+- `getroms.py` fetches them, and `control.py roms` sends them to the board.
+
 ## 24th December 2026
 
 - **The light pen's latch works** : `$D013`, `$D014` and its interrupt. Its pin is port 1's fire button, so that sets it, as on a real one.

@@ -51,7 +51,7 @@ add_compile_options(-Wall -Wno-unused-variable -Wno-unused-function -Werror -Wno
 include_directories(include)
 set(LIBDIR ${ROOTDIR}/components)
 include_directories(${LIBDIR}/include)
-foreach(part common display usb keyboard hid sound storage network via cpu6502 z80 cia vic2e vdc c128 drives drive1541 sid control)
+foreach(part common display usb keyboard hid sound storage roms network via cpu6502 z80 cia vic2e vdc c128 drives drive1541 sid control)
     include_directories(${LIBDIR}/${part}/include)
 endforeach()
 
@@ -93,6 +93,7 @@ file(GLOB_RECURSE SHARED_LIB
     "${LIBDIR}/common/src/font.c"
     "${LIBDIR}/keyboard/src/*.c"
     "${LIBDIR}/hid/src/*.c"
+    "${LIBDIR}/roms/src/*.c"
     "${LIBDIR}/via/src/*.c"
     "${LIBDIR}/cpu6502/src/*.c"
     "${LIBDIR}/z80/src/*.c"

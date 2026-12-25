@@ -44,10 +44,6 @@ __pycache__/
 .DS_Store
 Thumbs.db
 #
-#       Made from the files in documents/reference by the Makefile.
-#
-rom*.c
-#
 #       The PC version's SD card.
 #
 source/runtime/storage/
@@ -57,6 +53,6 @@ source/runtime/storage/
 disks/*
 !disks/cpm*
 !disks/README.cpm.disks.txt
-roms/
+/roms/
 source/tests/sanity/loops.c
 source/tests/sanity/dormann.c
