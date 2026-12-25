@@ -4,6 +4,11 @@ What has changed, newest first.
 
 ## 25th December 2026
 
+### The ROMs, on the board
+
+- Tried on the board : it lists what is missing, waits, and starts when they are sent. BASIC, C64 mode at full speed (24% of core 0), and CP/M all start.
+- The C128 takes its memory before the ROMs are waited for (`C128Initialise()`, then `C128SetROMs()`). By afterwards the network and USB had broken up the internal memory, and there was nowhere for 64K. ROMs are loaded into PSRAM for the same reason.
+
 ### The leftovers
 
 - `--help` lists the options (`help.txt`), and `sources.md` says where things came from.

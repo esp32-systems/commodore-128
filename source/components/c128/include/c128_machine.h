@@ -28,19 +28,23 @@ extern C128TIMING c128Timing;                                                   
 
 #define C128_MAX_SPEED  (16)
 #define TURBO_REGISTER  (0xD7F0)                                                    // "TU", then bit 0 is turbo, on or off
-//      The ROMs, in the order that C128Initialise() has them
+//      The ROMs, in the order that C128SetROMs() has them
 typedef enum { ROM_BASICLOW,ROM_BASICHIGH,ROM_KERNAL,ROM_CHARACTERS,ROM_BASIC64,ROM_KERNAL64,ROM_1541,C128_ROMS } C128ROM;
 
 typedef enum { START_C128,START_C64,START_Z80 } C128START;
 
-typedef struct { uint64_t cycles,busy;uint32_t frames,drawn;     int outOfStep;     // With the display, microseconds. -1 : not kept
-} C128STATISTICS;                                                                   // CPU cycles, and microseconds
+typedef struct {
+    uint64_t cycles,busy;                                                           // CPU cycles, and microseconds
+    uint32_t frames,drawn;
+    int outOfStep;                                                                  // With the display, microseconds. -1 : not kept
+} C128STATISTICS;
 
 //      c128_machine.c
 void C128SetReal1541(bool on);                                                      // Have one, in C64 mode, for a disk image
 bool C128GetReal1541(void);
 void C128DiskChanged(void);                                                         // What is in drive 8 is something else
-bool C128Initialise(const ROMFILE *roms);                                           // false if there isn't the memory
+bool C128Initialise(void);                                                          // Early, for its memory. false if there isn't enough
+void C128SetROMs(const ROMFILE *roms);                                              // Then these, in C128ROM's order, before C128Reset()
 void C128Reset(C128START start);
 void C128SetHertz(int hertz);                                                       // 50 or 60, from the next reset
 int C128GetHertz(void);

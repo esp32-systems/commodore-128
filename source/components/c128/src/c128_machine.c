@@ -564,22 +564,29 @@ void C128Reset(C128START start) {
 }
 
 /**
- * @brief      Make the machine.
- *
- * @param[in]  roms  The ROMs, in C128ROM's order. All are copied but the 1541's, which has to stay
+ * @brief      Make the machine. Its RAM has to be in two pieces of 64K of internal memory, so this is done before
+ *             the network and USB have had time to break that up.
  */
-bool C128Initialise(const ROMFILE *roms) {
+bool C128Initialise(void) {
     cia1.inA = _KeysA;cia1.inB = _KeysB;cia1.changed = _KeysChanged;cia1.setInterrupt = _Interrupt1;cia1.sent = DRVBurstByte;
     cia2.inA = _SerialA;cia2.inB = _UserB;cia2.changed = _PortChanged;cia2.setInterrupt = _Interrupt2;
     if (!MEMInitialise(&chips) || !VDCInitialise() || !VIDInitialise()) return false;
-    memcpy(c128Memory.basicLow,roms[ROM_BASICLOW].data,0x4000);memcpy(c128Memory.basicHigh,roms[ROM_BASICHIGH].data,0x4000);
-    memcpy(c128Memory.kernal,roms[ROM_KERNAL].data,0x4000);memcpy(c128Memory.characters,roms[ROM_CHARACTERS].data,0x2000);
-    memcpy(c128Memory.basic64,roms[ROM_BASIC64].data,0x2000);memcpy(c128Memory.kernal64,roms[ROM_KERNAL64].data,0x2000);
-    rom1541 = roms[ROM_1541].data;
     for (int b = 0;b < C128_BANKS;b++) {                                            // As RAM is when it is turned on
         for (int a = 0;a < 0x10000;a++) c128Memory.ram[b][a] = (a & 64) ? 0xFF : 0;
     }
     return true;
+}
+
+/**
+ * @brief      Give it its ROMs.
+ *
+ * @param[in]  roms  They are in C128ROM's order. All are copied but the 1541's, which has to stay
+ */
+void C128SetROMs(const ROMFILE *roms) {
+    memcpy(c128Memory.basicLow,roms[ROM_BASICLOW].data,0x4000);memcpy(c128Memory.basicHigh,roms[ROM_BASICHIGH].data,0x4000);
+    memcpy(c128Memory.kernal,roms[ROM_KERNAL].data,0x4000);memcpy(c128Memory.characters,roms[ROM_CHARACTERS].data,0x2000);
+    memcpy(c128Memory.basic64,roms[ROM_BASIC64].data,0x2000);memcpy(c128Memory.kernal64,roms[ROM_KERNAL64].data,0x2000);
+    rom1541 = roms[ROM_1541].data;
 }
 
 /**
