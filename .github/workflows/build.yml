@@ -17,7 +17,7 @@ on:
   push:
     branches: [main]
     tags: ["v*"]
-    paths-ignore: ["documents/**"]
+    paths-ignore: ["documents/development/**","documents/components/**"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -61,7 +61,7 @@ jobs:
         run: for part in c128 sid cpu6502; do make -C source/components/$part/test test; done
       - name: Put it together
         run: |
-          mkdir -p out && cp build/c128 documents/usage.md documents/roms.md out/
+          mkdir -p out && cp build/c128 LICENSE NOTICE documents/*.md out/
           cp -L ~/sdl/lib/libSDL3.so.0 out/
           patchelf --set-rpath '$ORIGIN' out/c128
           out/c128 --help
@@ -79,7 +79,7 @@ jobs:
       - name: Build
         run: |
           make -C source/c128 windows
-          cp documents/usage.md documents/roms.md build/windows/
+          cp LICENSE NOTICE documents/*.md build/windows/
       - uses: actions/upload-artifact@v7
         with: { name: c128-windows, path: build/windows, if-no-files-found: error }
 
@@ -112,9 +112,10 @@ jobs:
         run: |
           pip install -q platformio==6.2.0
           make -C source/c128 compile
-          cp source/c128/build/board/p4/firmware.factory.bin c128-board.bin
+          mkdir -p out && cp LICENSE NOTICE documents/*.md out/
+          cp source/c128/build/board/p4/firmware.factory.bin out/c128-board.bin
       - uses: actions/upload-artifact@v7
-        with: { name: c128-board, path: c128-board.bin, if-no-files-found: error }
+        with: { name: c128-board, path: out, if-no-files-found: error }
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')
@@ -129,6 +130,7 @@ jobs:
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           mv c128-windows c128 && zip -qr c128-windows.zip c128
+          (cd c128-board && zip -q ../c128-board.zip *)
           gh release create "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" \
             --notes "The ROMs aren't included : see roms.md. The board : esptool --chip esp32p4 write-flash 0 c128-board.bin" \
-            c128-linux/c128-linux.tar.gz c128-windows.zip c128-board/c128-board.bin
+            c128-linux/c128-linux.tar.gz c128-windows.zip c128-board.zip c128-board/*

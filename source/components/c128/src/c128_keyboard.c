@@ -9,6 +9,8 @@
 // *******************************************************************************************
 // *******************************************************************************************
 //
+//      The keys' table is partly from xemu, by LGB (Gabor Lenart), https://github.com/lgblgblgb/xemu, GPL v2 or later.
+//
 //      A position is $RC : row R, column C. Rows 0 to 7 are the C64's, which CIA 1's port A selects. 8 to
 //      10 are the C128's own, by $D02F. With SHIFTED, SHIFT is pressed too.
 //

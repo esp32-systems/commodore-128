@@ -15,13 +15,19 @@ What the ROMs are, and where they are from, is in `../roms.md`. They are not fre
 
 | | |
 | --- | --- |
-| `components/vic2e` | From xemu, by way of `c65-emulator`. **GPL v2 or later**, so the whole program is |
+| `components/c128/src/c128_keyboard.c`, `components/cpu6502` (`m65_execute.h`, `m65_state.c`) | Partly from xemu, by LGB, by way of `c65-emulator`. **GPL v2 or later**, so the whole program is GPL |
+| `components/vic2e` | What it does started from xemu's, the same way, but almost none of the code is left |
 | `components/display/src/lt8912b.c`, `esp_lcd_lt8912b.h` | Espressif's HDMI bridge driver, Apache 2.0 |
 | `components/common/src/font.c` | The debugger's and menu's font, from the Neo6502 firmware, MIT |
 | `components/storage/src/usbkey.c` | By Veselin Sladkov and the owner. It has no licence notice |
 | TinyUSB, ESP-IDF, esp_codec_dev | Downloaded when building |
 
+## The licence
+
+**GPL version 3** (`LICENSE`), with the parts by others in `NOTICE`. The owner would have liked MIT, but it can't be while there is code from xemu (25th December 2026). Version 3, as Apache 2.0 doesn't go with version 2.
+
+The code was compared with each file in `c65-emulator` that says it is from xemu, by its words, and by its shape with the names taken out. The CIA, SID, VIC-II, 8568 and Z80 have none that matters. The two parts in the table do : about a quarter of the keyboard's, and nearly half of the 6502's table of cycles.
+
 ## Before it is made public
 
-- There is no licence file. It has to be GPL v2 or later, because of `vic2e`. Apache 2.0 goes with version 3 of the GPL, but not with version 2.
 - **The CP/M disks**, `disks/cpm*`, are in the repository because the owner asked. It hasn't been checked that they can be published.

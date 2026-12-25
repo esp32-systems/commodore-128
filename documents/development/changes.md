@@ -4,6 +4,12 @@ What has changed, newest first.
 
 ## 25th December 2026
 
+### GitHub builds it
+
+- A Linux version, a Windows one, and a file for the board, on each push, and a release for each tag. `github.md`.
+- The Windows version draws the same picture as the Linux one.
+- It has a licence, GPL version 3, and says which parts are from xemu.
+
 ### The ROMs, on the board
 
 - Tried on the board : it lists what is missing, waits, and starts when they are sent. BASIC, C64 mode at full speed (24% of core 0), and CP/M all start.

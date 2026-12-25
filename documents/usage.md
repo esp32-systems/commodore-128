@@ -10,6 +10,9 @@ In `source/c128` :
 | --- | --- |
 | `make emulator` | The PC version, `build/c128` |
 | `make upload` | Build it for the board, and send it (about a minute) |
+| `make windows` | The Windows version, on Linux, `build/windows/c128.exe` |
+
+**Or without building it** : GitHub makes all three (`development/github.md`). For the board, `esptool --chip esp32p4 write-flash 0 c128-board.bin`.
 
 **It needs the C128's ROMs**, which aren't included : they go in `/roms/c128/` on the SD card, or `build/roms/c128/` for the PC. `roms.md` says what they are, and where to get them.
 

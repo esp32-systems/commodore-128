@@ -9,6 +9,8 @@
 // *******************************************************************************************
 // *******************************************************************************************
 //
+//      It is partly from xemu, by LGB (Gabor Lenart), https://github.com/lgblgblgb/xemu, GPL v2 or later.
+//
 //      Made from commander-x16's c02_execute.h, for speed, with the instructions of c65-emulator's
 //      cpu6510_execute.h. A machine's file includes it, after defining :
 //
