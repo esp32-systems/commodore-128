@@ -66,7 +66,7 @@ Made here, and easy to change unless it says otherwise :
 | --- | --- | --- |
 | Build system, SDL3 runtime, layout, `common`, `display`, `usb`, `hid`, `keyboard`, `sound`, `storage`, `network`, `control`, menu, settings, debugger's screen | `commander-x16` | Names, and the machine's commands and menus. It has no commits : the copy is of 24th December 2026 |
 | 6502 | `commander-x16` : `cpu65c02` | NMOS cycles, decimal mode and undocumented instructions, and a state for each. Facts from `c65-emulator`'s `cpu6510_execute.h`, which has them all but was written to be small, not quick |
-| Z80 | `spec-next` : `z80`, at `32ff9ed` | None to the core. It is the quickest of the four, and passes ZEXALL |
+| Z80 | `spec-next` : `z80`, at `b77d58e` | None to the core. It is the quickest of the four, and passes ZEXALL |
 | VIC-II | `c65-emulator` : `vic3`, at `c247baf` | The C65's own modes go, and drawing moves to core 1 |
 | CIA, SID | `c65-emulator` | CIA : the alarm, and timers by the cycle. SID : writes with their times, so digis work |
 | 6522 | `commander-x16` : `via` | None planned |
