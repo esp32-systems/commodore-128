@@ -40,7 +40,7 @@ That builds them again, and makes a release with all three, the documents and th
 | --- | --- |
 | `python3 source/scripts/flash.py` | Fetch GitHub's latest, and put it on the board. It needs `gh`, signed in |
 | `python3 source/scripts/flash.py c128-board.bin` | A file |
-| `esptool --chip esp32p4 write-flash 0 c128-board.bin` | The same, with nothing from here. `pip install esptool` first |
+| `esptool write-flash 0 c128-board.bin` | The same, with nothing from here : `../usage.md` has it for users |
 | `make upload`, in `source/c128` | Build it here, and send it. Quickest when changing the code |
 
 The SD card isn't touched. Anything in the flash's `nvs` part is cleared, but nothing is kept there.

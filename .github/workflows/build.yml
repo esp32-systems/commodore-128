@@ -132,5 +132,5 @@ jobs:
           mv c128-windows c128 && zip -qr c128-windows.zip c128
           (cd c128-board && zip -q ../c128-board.zip *)
           gh release create "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" \
-            --notes "The ROMs aren't included : see roms.md. The board : esptool --chip esp32p4 write-flash 0 c128-board.bin" \
+            --notes "The ROMs aren't included : see roms.md. The board : esptool write-flash 0 c128-board.bin, as usage.md says" \
             c128-linux/c128-linux.tar.gz c128-windows.zip c128-board.zip c128-board/*
