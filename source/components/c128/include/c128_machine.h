@@ -40,8 +40,8 @@ typedef struct {
 } C128STATISTICS;
 
 //      c128_machine.c
-void C128SetReal1541(bool on);                                                      // Have one, in C64 mode, for a disk image
-bool C128GetReal1541(void);
+void C128SetReal1541(bool is64,bool on);                                            // Have one, in C64 mode or C128 mode, for a disk image
+bool C128GetReal1541(bool is64);
 void C128DiskChanged(void);                                                         // What is in drive 8 is something else
 bool C128Initialise(void);                                                          // Early, for its memory. false if there isn't enough
 void C128SetROMs(const ROMFILE *roms);                                              // Then these, in C128ROM's order, before C128Reset()

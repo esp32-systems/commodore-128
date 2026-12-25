@@ -11,8 +11,8 @@ What it doesn't do, what differs, and how fast it is. All as of 24th December 20
 
 - **256K of RAM, not 128K.** A program that counts on banks 2 and 3 being 0 and 1 again would go wrong. The menu can make it 128K.
 - **Nearly cycle exact, not quite.** The differences found are listed below. Some demos won't look right.
-- **In C128 and Z80 modes nothing runs in the drive.** Units 8 to 11 are like an SD2IEC. Programs with their own fast loader, or protection that runs in the drive, don't work there.
-- **The 1541 is only in C64 mode**, as unit 8, with a D64 or G64. Before that it isn't emulated at all. D71s, D81s and directories work there too, but without a CPU, by the KERNAL.
+- **In C128 and Z80 modes nothing runs in the drive**, unless the menu's "C128 mode's drive 8" is "A 1541". Units 8 to 11 are like an SD2IEC. Programs with their own fast loader, or protection that runs in the drive, need that. CP/M never has it.
+- **The 1541 is in C64 mode, and in C128 mode if asked for**, as unit 8, with a D64 or G64. Otherwise it isn't emulated at all. With it, drives 9 to 11 aren't there. D71s, D81s and directories work there too, but without a CPU, by the KERNAL.
 - **Turbo makes only the CPU faster.** A program that times itself by counting instructions goes wrong with it, as on any fast C64.
 - **50 frames a second on a 60Hz display** : on the board one frame in five is shown twice, so scrolling judders. "Display" in the menu makes it 50Hz, if the monitor can.
 - **One picture at a time**, 40 or 80 columns, where a real one has two monitors.
@@ -77,7 +77,7 @@ Measured by `control.py cores` on 24th December 2026, with every frame at the ri
 
 ## The drives
 
-- C128 mode catches the KERNAL's serial routines. A program with its own fast loader doesn't work there. In C64 mode there
+- C128 mode catches the KERNAL's serial routines, unless it is given a 1541. A program with its own fast loader needs that. In C64 mode there
   is a real 1541 for a D64 or G64 in drive 8, and they do.
 - When the KERNAL's routines are caught, its ROM reads differently in 8 places, so a program that adds it up says that it is bad. The
   C64 Diagnostic does, unless there is a D64 or G64 in drive 8.

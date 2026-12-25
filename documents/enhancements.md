@@ -29,7 +29,7 @@ Both CPUs start as a real C128's.
 - **Four drives**, units 8 to 11, are always there.
 - **A disk is a file on the SD card** : a D64, D71, D81 or G64. **A directory can be a disk too**, with its files as they are.
 - **In C128 mode and CP/M they are quicker than real drives**, as the KERNAL's own routines are answered at once.
-- **In C64 mode drive 8 can be a real 1541, or a fast one.** The real one is as slow as it was, and is what games' own loaders need.
+- **Drive 8 can be a real 1541, or a fast one**, chosen for C64 mode and C128 mode separately. C64 mode starts with the real one, and C128 mode with the fast one. The real one is as slow as it was, and is what games' own loaders need.
 
 ## Cartridges
 
@@ -59,4 +59,4 @@ Most of it can't be noticed unless it is used. These can :
 - **256K** : a program that counts on banks 2 and 3 being 0 and 1 again. Choose 128K in the menu, and restart.
 - **The 8568** : a program that looks at the chip's version, or counts on its RAM being 16K.
 - **Turbo** : a program that times itself by counting instructions. Turn it off.
-- **Quick drives in C128 mode** : a program with its own fast loader doesn't work, as there is no CPU in the drive.
+- **Quick drives in C128 mode** : a program with its own fast loader doesn't work, as there is no CPU in the drive. Choose "A 1541" for C128 mode's drive 8 in the menu.

@@ -23,7 +23,7 @@ An emulator of the Commodore 128 : an 8502, a Z80, 256K, the VIC-IIe, the 8568 V
 
 - **Keep going, and don't stop to ask** (the owner, 24th December 2026). Put issues in "Put off till later" in `plans.md`, with what was done meanwhile.
 - **The 8502 has core 0**, with only what must be there. Everything that can be is on core 1. The owner wants a fast turbo.
-- **The 1541 isn't emulated until C64 mode is started.** No CPU, memory or time is spent on it in C128 or Z80 mode.
+- **The 1541 isn't emulated until C64 mode is started**, or C128 mode is told to have one. Otherwise no CPU, memory or time is spent on it in C128 or Z80 mode.
 - **At least one more SID will be added later** (the owner). So nothing may assume there is one : the SIDs are an array, each with its address and its side.
 - Code is copied only from `/aux/claude`, and noted in `plans.md`, "What is reused". VICE and MAME are read for facts and run to compare with, never copied.
 - **The Win key switches the display between the VIC and the 8568** (the owner). CP/M starts with the 8568, C128 and C64 modes with the VIC.

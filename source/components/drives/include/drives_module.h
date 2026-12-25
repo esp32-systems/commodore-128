@@ -51,7 +51,7 @@ bool IMGDirectoryFree(IMAGE *img,IMGDIRPOS *pos);
 
 #define DRV_UNITS       (4)                                                         // 8 to 11
 
-void DRVPatch(bool c64);                                                            // Catch the KERNAL's, and the C64's if wanted
+void DRVPatch(bool on);                                                             // Catch the KERNALs' serial routines, or don't
 bool DRVTrap(void);                                                                 // The 8502 jammed : was it one of those ?
 void DRVReset(void);
 bool DRVInsert(int drive,const char *path);                                         // An image, or a directory (NULL : the top)

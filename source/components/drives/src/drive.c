@@ -1163,18 +1163,19 @@ static const uint16_t routines[2][8] = {
 };
 
 /**
- * @brief      Put the traps in the ROMs, or take the C64's out.
+ * @brief      Put the traps in the ROMs, or take them out.
  *
- * @param[in]  c64  C64 mode uses these drives. If not, what it has is its own.
+ * @param[in]  on   These drives are used. If not, the KERNALs use the serial bus, which has a 1541.
  */
-void DRVPatch(bool c64) {
-    static uint8_t was[8];
+void DRVPatch(bool on) {
+    static uint8_t was[2][8];
     static bool kept = false;
     for (int i = 0;i < 8;i++) {
-        uint8_t *p = c128Memory.kernal64 + routines[1][i] - 0xE000;
-        c128Memory.kernal[routines[0][i] - 0xC000] = JAM;
-        if (!kept) was[i] = *p;
-        *p = c64 ? JAM : was[i];
+        uint8_t *const at[2] = { c128Memory.kernal + routines[0][i] - 0xC000,c128Memory.kernal64 + routines[1][i] - 0xE000 };
+        for (int k = 0;k < 2;k++) {
+            if (!kept) was[k][i] = *at[k];
+            *at[k] = on ? JAM : was[k][i];
+        }
     }
     kept = true;
 }

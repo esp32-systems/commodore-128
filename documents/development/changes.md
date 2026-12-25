@@ -4,6 +4,11 @@ What has changed, newest first.
 
 ## 25th December 2026
 
+### C128 mode can have a real 1541
+
+- "C128 mode's drive 8" in the menu, or `-realdrive`. It is off unless chosen, as it is slow. **GEOS 128 works with it**, in 40 and 80 columns, on the PC. It hasn't been tried on the board.
+- The menu has a blank line fewer, to make room, and it won't build if it is too long.
+
 ### GitHub builds it
 
 - A Linux version, a Windows one, and a file for the board, on each push, and a release for each tag. `github.md`.

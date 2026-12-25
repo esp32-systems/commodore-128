@@ -12,7 +12,7 @@ An emulator of the Commodore 128. It is a twin design, built around the structur
 - **The 8502 is on core 0, and as much as possible of everything else on core 1**, so that the CPU has a fast turbo mode.
 - **The CPU is an 8502**, and the Z80 is there too.
 - **It can start straight in C128, C64 or Z80 mode**, from the command line or the menu.
-- **Only C64 mode has a real 1541, with its own CPU.** It isn't emulated at all until C64 mode is started. C128 mode has drives like `c65-emulator`'s : the KERNAL's serial routines are caught, and D64, D71, D81 and directories just work.
+- **Only C64 mode has a real 1541, with its own CPU**, unless C128 mode is told to have one (the owner, 25th December 2026, for GEOS 128). Otherwise it isn't emulated at all until C64 mode is started. C128 mode has drives like `c65-emulator`'s : the KERNAL's serial routines are caught, and D64, D71, D81 and directories just work.
 - The VIC-II starts from `c65-emulator`'s, with its compatibility fixes, **and is expanded to the C128's VIC-IIe**.
 - **The 80 column chip is the 8568**, not the 8563.
 - **The Win key switches the display between the VIC and the 8568.** CP/M starts with the 8568, C128 and C64 modes with the VIC.

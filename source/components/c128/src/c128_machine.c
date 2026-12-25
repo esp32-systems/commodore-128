@@ -224,14 +224,17 @@ static bool _Trapped(void) {
 // *******************************************************************************************
 
 static const uint8_t *rom1541;
-static bool real1541 = true;
+static bool real1541[2] = { false,true };                                           // In C128 mode, and in C64 mode
+static bool isCPM = false;                                                          // It started in CP/M, which wants the 1571's burst commands.
 
 /**
- * @brief      C64 mode has a 1541, if there is a disk image in drive 8. Otherwise it is as in C128 mode.
+ * @brief      A mode that is to have a 1541 does, if there is a disk image in drive 8. If not, the KERNAL's routines are
+ *             caught, and drives 8 to 11 are DRVTrap()'s. C128 mode only has one if it is asked for, as it is slow.
  */
 static void _Look1541(void) {
     const char *disk = DRVWhere(0);
-    const bool wanted = c128Memory.is64 && real1541 && disk[0] != '\0' && disk[strlen(disk) - 1] != '/' && DRVIs1541Disk(0);
+    const bool asked = c128Memory.is64 ? real1541[1] : real1541[0] && !isCPM;
+    const bool wanted = asked && disk[0] != '\0' && disk[strlen(disk) - 1] != '/' && DRVIs1541Disk(0);
     if (wanted && !D41Exists()) { if (D41Insert(disk) && !D41Create(rom1541,clock)) LOG("There is no memory for a 1541"); }
     if (!wanted) D41Destroy();
     DRVPatch(!D41Exists());
@@ -242,8 +245,8 @@ void C128DiskChanged(void) {
     _Look1541();
 }
 
-void C128SetReal1541(bool on) { real1541 = on;_Look1541(); }
-bool C128GetReal1541(void) { return real1541; }
+void C128SetReal1541(bool is64,bool on) { real1541[is64] = on;_Look1541(); }
+bool C128GetReal1541(bool is64) { return real1541[is64]; }
 
 // *******************************************************************************************
 //
@@ -555,6 +558,7 @@ void C128Reset(C128START start) {
     VICReset();VDCReset();
     CARReset();MEMReset();
     if (start == START_C64) MEMSet64();
+    isCPM = start == START_Z80;
     DRVReset();was64 = c128Memory.is64;accessTime = clock;_Look1541();
     Z80Reset();CPUReset8502();
     #ifdef CPU_DEBUGGER

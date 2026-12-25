@@ -8,7 +8,7 @@ Outstanding work only. **When something is done, take it out of here**, and tick
 
 - **Skate or Die, the "eoa-side1" copy**, stops in its loader. Its drive code sends track 3 sector 5 every time. It may be a bad copy, as another plays.
 - **Thai Boxing, `thaiboxing12.d64`**, stops : its loader waits for `$97` to be `$FF`. Another copy plays.
-- **Risen from Oblivion, side 1** (C128 demo) stays black, in the KERNAL's serial code. It probably needs a real drive, which C128 mode doesn't have.
+- **Risen from Oblivion, side 1** (C128 demo) stays black, in the KERNAL's serial code. It probably needs a real drive. C128 mode can have one now (`-realdrive`), but it hasn't been tried with it.
 
 ### Differences from VICE
 
@@ -55,7 +55,6 @@ Outstanding work only. **When something is done, take it out of here**, and tick
 
 ## Waiting for something
 
-- GEOS 128 : its disks aren't here.
 - The Dead Test (781220) and C128 Diagnostic (785260) cartridges, and Sam's Journey : not here.
 - A second SID : when the owner asks. The code is ready for it.
 

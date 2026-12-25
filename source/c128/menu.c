@@ -178,8 +178,10 @@ static void _ChangeSpeed(int direction) { C128SetSpeed(C128GetSpeed() == 1 ? 0 :
 static void _Volume(char *buffer,int size) { snprintf(buffer,size,"%d%%",SETGetVolume()); }
 static void _ChangeVolume(int direction) { SETSetVolume((SETGetVolume() / 10 * 10 + direction * 10 + 110) % 110); }
 
-static void _Real(char *buffer,int size) { snprintf(buffer,size,"%s",C128GetReal1541() ? "A 1541" : "Fast, not a 1541"); }
-static void _ChangeReal(int direction) { C128SetReal1541(!C128GetReal1541()); }
+static void _Real(char *buffer,int size) { snprintf(buffer,size,"%s",C128GetReal1541(true) ? "A 1541" : "Fast, not a 1541"); }
+static void _ChangeReal(int direction) { C128SetReal1541(true,!C128GetReal1541(true)); }
+static void _Real128(char *buffer,int size) { snprintf(buffer,size,"%s",C128GetReal1541(false) ? "A 1541" : "Fast, not a 1541"); }
+static void _ChangeReal128(int direction) { C128SetReal1541(false,!C128GetReal1541(false)); }
 
 static void _SID(char *buffer,int size) { snprintf(buffer,size,"%s",SETGet8580() ? "8580" : "6581"); }
 static void _ChangeSID(int direction) { SETSet8580(!SETGet8580()); }
@@ -212,6 +214,7 @@ static const ITEM items[] = {
     { "Drive 11",_Disk11,NULL,_Browse11 },
     { "Cartridge",_Cartridge,NULL,_BrowseCartridge },
     { "C64 mode's drive 8",_Real,_ChangeReal,NULL },
+    { "C128 mode's drive 8",_Real128,_ChangeReal128,NULL },
     { NULL,NULL,NULL,NULL },
     { "Picture (Win key)",_Picture,_ChangePicture,NULL },
     #ifndef RUNTIME
@@ -220,7 +223,6 @@ static const ITEM items[] = {
     { "8502",_Turbo,_ChangeTurbo,NULL },
     { "Z80",_Z80,_ChangeZ80,NULL },
     { "Speed",_Speed,_ChangeSpeed,NULL },
-    { NULL,NULL,NULL,NULL },
     { "First joystick",_Pads,_ChangePads,NULL },
     { "Mouse (1351)",_Mouse,_ChangeMouse,NULL },
     { "SID",_SID,_ChangeSID,NULL },
@@ -229,6 +231,7 @@ static const ITEM items[] = {
 };
 
 #define ITEMS           ((int)(sizeof(items) / sizeof(ITEM)))
+_Static_assert(FIRST_ROW + sizeof(items) / sizeof(ITEM) <= ROWS - 2,"The menu is too long"); // (The messages are under it.)
 
 // *******************************************************************************************
 //

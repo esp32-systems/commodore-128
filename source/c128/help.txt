@@ -7,6 +7,7 @@
   -turbo             the 8502 as fast as it will go
   -z80speed <n>      0 as a real C128's, 1 all of 4MHz, 2 turbo
   -fastdrive         C64 mode's drive 8 isn't a 1541, so is faster
+  -realdrive         C128 mode's drive 8 is a 1541, for programs with their own loader (GEOS)
   -8580              the newer SID
   -vic -vdc          which picture to show
   -8 -9 -10 -11 <what>   what is in that drive : a D64, D71 or D81, or a directory, on the storage
