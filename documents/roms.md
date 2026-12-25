@@ -38,6 +38,23 @@ To copy them from VICE's `data` directory to `build/roms/c128`, checking each on
 python3 source/scripts/getroms.py /path/to/vice/data
 ```
 
+## The CP/M disks
+
+**Only needed for CP/M.** They aren't in the repository. They are at https://www.zimmers.net/anonftp/pub/cbm/demodisks/c128/, a long established archive of Commodore's files. Nothing was found there saying that their owners allow it.
+
+| Download | What it is | SHA-256, once unpacked |
+| --- | --- | --- |
+| [`cpm.system.622-3282252.d64`](https://www.zimmers.net/anonftp/pub/cbm/demodisks/c128/cpm.system.622-3282252.d64.gz) | **The one to start with** : CP/M 3, of 28th May 1987, the newest | `89a12f44fe1dc899153f835aec6e5759601f8c9b90c0ba0dff286558b3f7fe45` |
+| [`cpm.system.6228151676.d64`](https://www.zimmers.net/anonftp/pub/cbm/demodisks/c128/cpm.system.6228151676.d64.gz) | CP/M 3, of 1st August 1985 | `69159226bf1996d8fc8c8921f094cd03955c7a8b9ecf800069d1c369dc6e5a1d` |
+| [`cpm.utilities.d64`](https://www.zimmers.net/anonftp/pub/cbm/demodisks/c128/cpm.utilities.d64.gz) | Utilities | `ef12514c1adaf882fc05234536ba09958355f575ad8c3abf63a5e75942f70792` |
+| [`cpm.utilities2.d64`](https://www.zimmers.net/anonftp/pub/cbm/demodisks/c128/cpm.utilities2.d64.gz) | Utilities | `645f21e35fd3cac8573f50ec7870c41550b2679352895e2e2118e9d1c11562ac` |
+| [`cpm.utilities3.d64`](https://www.zimmers.net/anonftp/pub/cbm/demodisks/c128/cpm.utilities3.d64.gz) | Utilities | `529299eb58ad89af749d347498fcb66c4239e5a88d9c2d8c614b27edd3266065` |
+| [`cpm.622-5002336.d81`](https://www.zimmers.net/anonftp/pub/cbm/demodisks/c128/cpm.622-5002336.d81.gz) | The 3.5" disk, of 28th May 1987 | `5d803c0222f15cac76a6cfd7a2f15c2db13a99a5489cf1a0ebfb26a024b58819` |
+
+They are compressed. Unpack each with `gzip -d <file>`, or 7-Zip on Windows, and put it in `/c128` on the SD card (on the PC, `c128` in the `-storage` directory). One called `cpm.d64` there, or either system disk with its own name, goes in drive 8 by itself.
+
+[`README.cpm.disks.txt`](https://www.zimmers.net/anonftp/pub/cbm/demodisks/c128/README.cpm.disks.txt) says how they differ.
+
 ## May they be published?
 
 No. They are Commodore's and Microsoft's.

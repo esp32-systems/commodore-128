@@ -27,7 +27,3 @@ What the ROMs are, and where they are from, is in `../roms.md`. They are not fre
 **GPL version 3** (`LICENSE`), with the parts by others in `NOTICE`. The owner would have liked MIT, but it can't be while there is code from xemu (25th December 2026). Version 3, as Apache 2.0 doesn't go with version 2.
 
 The code was compared with each file in `c65-emulator` that says it is from xemu, by its words, and by its shape with the names taken out. The CIA, SID, VIC-II, 8568 and Z80 have none that matters. The two parts in the table do : about a quarter of the keyboard's, and nearly half of the 6502's table of cycles.
-
-## Before it is made public
-
-- **The CP/M disks**, `disks/cpm*`, are in the repository because the owner asked. It hasn't been checked that they can be published.

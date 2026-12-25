@@ -125,7 +125,7 @@ The result is the same whichever core it is on, and the same on the PC. If waiti
 | Z80 | `-z80` | Start in : Z80 | CP/M, from the system disk in unit 8, 80 columns |
 | Z80 | `-z80 <file>` | | A program for the Z80, put at `$0100` and run, without CP/M or a disk |
 
-The menu's choice is kept in the settings, and "restart now" does it at once. `GO64` and starting a CP/M disk by hand work as on a real one. Z80 mode needs a CP/M system disk : they are in `disks/`. Without one in unit 8 it says so.
+The menu's choice is kept in the settings, and "restart now" does it at once. `GO64` and starting a CP/M disk by hand work as on a real one. Z80 mode needs a CP/M system disk : `../roms.md` has where to get them. Without one in unit 8 it says so.
 
 ## Phases
 
@@ -321,4 +321,4 @@ In the order they will be done.
 
 Things that would have been a question. Each says what was done meanwhile.
 
-- **The CP/M disks** are in `disks/`, from https://www.zimmers.net/anonftp/pub/cbm/demodisks/c128/ (the owner's link). `cpm.system.622-3282252.d64`, of 28th May 1987, is the newest. They are in the repository (the owner, 24th December 2026).
+- **The CP/M disks** are from https://www.zimmers.net/anonftp/pub/cbm/demodisks/c128/ (the owner's link), and `../roms.md` has the links. They were in the repository until 25th December 2026, when they were taken out of it and its history, before it was made public (the owner).

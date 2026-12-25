@@ -50,9 +50,7 @@ source/runtime/storage/
 #
 #       Disks : not free to publish.
 #
-disks/*
-!disks/cpm*
-!disks/README.cpm.disks.txt
+disks/
 /roms/
 source/tests/sanity/loops.c
 source/tests/sanity/dormann.c

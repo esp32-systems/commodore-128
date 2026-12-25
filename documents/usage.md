@@ -85,7 +85,7 @@ It changes the mode to start in, the 40/80 key, 50Hz or 60Hz, 128K or 256K, the 
 
 ## CP/M
 
-It needs a system disk in drive 8. The newest is `cpm.system.622-3282252.d64`. Drives 8 to 11 are A to D. `FORMAT`, `PIP` and `COPYSYS` work on D64s. A D71's drive is a 1571, so both its sides are used, by burst commands. Copying and starting from one work.
+It needs a system disk in drive 8. The newest is `cpm.system.622-3282252.d64` : `roms.md` has where to download it, and the others. Drives 8 to 11 are A to D. `FORMAT`, `PIP` and `COPYSYS` work on D64s. A D71's drive is a 1571, so both its sides are used, by burst commands. Copying and starting from one work.
 
 ## Controlling it from the PC
 
