@@ -29,7 +29,7 @@ An emulator of the Commodore 128 : an 8502, a Z80, 256K, the VIC-IIe, the 8568 V
 - **The Win key switches the display between the VIC and the 8568** (the owner). CP/M starts with the 8568, C128 and C64 modes with the VIC.
 - **The Z80 has a full 4MHz option as well as turbo** (the owner).
 - Don't change the other projects.
-- Never commit, or put anywhere else, the ROMs or the games. Nor the CP/M disks : `../roms.md` has links to them (the owner, 25th December 2026). **Commit at the end of each stage, and push it** : that is routine (the owner, 25th December 2026). It is https://github.com/esp32-systems/commodore-128, which is private. GitHub builds each push, and makes the releases : `github.md`, which says what to check first.
+- Never commit, or put anywhere else, the ROMs or the games. Nor the CP/M disks : `../roms.md` has links to them (the owner, 25th December 2026). **Commit at the end of each stage, and push it** : that is routine (the owner, 25th December 2026). It is https://github.com/esp32-systems/commodore-128, which is public. GitHub builds each push, and makes the releases : `github.md`, which says what to check first.
 - **Every document is a `.md` file** (the owner, 24th December 2026).
 - Documents are in short plain sentences. If something the user can see changes, change its document.
 - Test what a change affects, not everything every time.
