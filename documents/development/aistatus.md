@@ -6,7 +6,7 @@ Started 24th December 2026, so that another model (or person) can carry on. It s
 
 ## What it is
 
-An emulator of the Commodore 128 : an 8502, a Z80, 256K, the VIC-IIe, the 8568 VDC and a SID. It runs on the Olimex ESP32-P4-PC and, from the same code, on a PC with SDL3. That is what "twin" means here. It is C, with Python scripts. It is built around the structure of `/aux/claude/commander-x16`, by the same owner, Paul Robson.
+An emulator of the Commodore 128 : an 8502, a Z80, 256K, the VIC-IIe, the 8568 VDC and a SID. It runs on the Olimex ESP32-P4-PC and, from the same code, on a PC with SDL3. That is what "twin" means here. It is C, with Python scripts. It is built around the structure of `/aux/systems/commander-x16`, by the same owner, Paul Robson.
 
 ## Where it is now
 
@@ -29,7 +29,7 @@ An emulator of the Commodore 128 : an 8502, a Z80, 256K, the VIC-IIe, the 8568 V
 - **The Win key switches the display between the VIC and the 8568** (the owner). CP/M starts with the 8568, C128 and C64 modes with the VIC.
 - **The Z80 has a full 4MHz option as well as turbo** (the owner).
 - Don't change the other projects.
-- Never commit, or put anywhere else, the ROMs or the games. The CP/M disks are committed, as the owner asked. **Commit to the local repository at the end of each stage** (the owner, 24th December 2026). Never push unless asked.
+- Never commit, or put anywhere else, the ROMs or the games. The CP/M disks are committed, as the owner asked. **Commit at the end of each stage, and push it** : that is routine (the owner, 25th December 2026). There is no remote yet, so until there is, only commit.
 - **Every document is a `.md` file** (the owner, 24th December 2026).
 - Documents are in short plain sentences. If something the user can see changes, change its document.
 - Test what a change affects, not everything every time.
