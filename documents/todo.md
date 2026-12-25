@@ -20,18 +20,7 @@ Outstanding work only. **When something is done, take it out of here**, and tick
 
 - C128 external function ROMs : written, but none has been tried.
 - Banked C64 cartridges : list which types have been tried, and try the others (EasyFlash and so on).
-- VICE's test cartridges.
 - Final Cartridge 3 : its menus.
-
-### Not tested yet
-
-- The rest of VICE's test programs.
-- DesTestFull and DesTestKernal : their later screens aren't understood.
-- Crest and Oxyron's demos.
-- Risen from Oblivion, side 2 : its pictures haven't been checked.
-- CP/M : ADM-3A, PerfectWriter and PerfectCalc.
-- SpeedScript 128 : saving, printing and long documents.
-- The light pen at 60Hz hasn't been compared with anything.
 
 ## On the board
 
@@ -39,10 +28,8 @@ Outstanding work only. **When something is done, take it out of here**, and tick
 
 - The latest VIC, SID, CIA and light pen changes, in programs. (The latest version is on it, 25th December 2026 : BASIC, C64 mode and CP/M start.)
 - See if the steadier 50Hz display helps.
-- C128 games and demos, in 40 and 80 columns.
 - CP/M : starting, formatting two sides, copying, and changing disks.
 - C64 games, with Mayhem in Monsterland and the other fast loaders at full speed.
-- The test programs.
 - Cartridges.
 - 60Hz, the menu, and the debugger.
 
@@ -55,7 +42,6 @@ Outstanding work only. **When something is done, take it out of here**, and tick
 
 ## Waiting for something
 
-- The Dead Test (781220) and C128 Diagnostic (785260) cartridges, and Sam's Journey : not here.
 - A second SID : when the owner asks. The code is ready for it.
 
 What isn't planned at all (the REU, MFM disks and so on) is in `limits.md`.

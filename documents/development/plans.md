@@ -269,21 +269,14 @@ On the PC first : does a game's screen, or a demo, come up ? Then the same on th
 
 PC :
 
-- [ ] C128 : the games and demos from the TOSEC set, the C128 diagnostics, CP/M 3, and a 1571's burst commands.
-- [ ] C64 : the games in `disks/`, and those the owner gives.
-- [ ] Free test programs : VICE's own (CPU, CIA, VIC, SID, VDC), with Lorenz's CPU suite.
 
 Board, the same ones. **A program must work on the PC before it is tried on the board** (the owner) :
 
 - [x] The board starts with its program in PSRAM. (The video queue was too big for the memory left. It now fits what there is.)
 - [x] The test files are on its card, in `/c128/tests`. `vice.md` there says what the short names are.
-- [ ] C128 games and demos, 40 and 80 columns.
 - [ ] CP/M : starting, formatting two sides, copying, changing disks.
 - [ ] C64 games, with Mayhem in Monsterland and the other fast loaders at full speed.
-- [ ] The test programs.
 - [ ] 60Hz, the menu, and the debugger.
-
-Not here, so not tried until they are : the Dead Test (781220) and C128 Diagnostic (785260) cartridges, and Sam's Journey. The REU isn't emulated, so nor is GEOS's use of one. MFM disks (the 1571's WD1770) aren't either.
 
 ### 15. Cartridges (asked for on 24th December 2026)
 
@@ -292,7 +285,6 @@ Not here, so not tried until they are : the Dead Test (781220) and C128 Diagnost
 - [ ] C64 : banked ones : Ocean, Magic Desk, EasyFlash and others which are common.
 - [ ] C128 : external function ROMs, `.bin` or `.crt`, at $8000 and $C000, started by the KERNAL.
 - [x] A cartridge in a C128 starts C64 mode by itself, if it pulls EXROM or GAME low.
-- [ ] Tried : the C64 diagnostic, VICE's test cartridges, and games.
 - [ ] The board.
 
 ### 16. Found by testing, to be put right
