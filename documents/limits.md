@@ -25,7 +25,7 @@ What this can be expected to be like. **None of it is from this emulator.**
 | --- | --- |
 | `commander-x16`'s 65C02, flat out in its finished machine | 11.3 to 20.9MHz |
 | `c65-emulator`'s 4510, in turbo | 9.3MHz in a demo, 19.7MHz in BASIC |
-| `spec-next`'s Z80, flat out | 7 to 9 times 3.5MHz |
+| `spectrum-next`'s Z80, flat out | 7 to 9 times 3.5MHz |
 | Drawing a 640 x 480 picture of text, on core 1 | 13.0ms |
 
 ## Phase 1 : is it fast enough?
