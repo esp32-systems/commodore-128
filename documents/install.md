@@ -1,0 +1,103 @@
+# Installing the Commodore 128 emulator
+
+The emulator runs on the Olimex ESP32-P4-PC board, or on a Windows PC. Either way you need two things: the emulator itself, and the Commodore 128's ROMs. The ROMs are not included, because they are copyright. The file `roms.md` lists the seven you need and where to find them.
+
+## Installing it on the board
+
+The download for the board contains a file called `c128-board.bin`. You copy this to the board over USB with a program called esptool. There are two ways to get esptool. If you don't have Python, use the first.
+
+### Using the ready-made esptool
+
+1. Go to https://github.com/espressif/esptool/releases and download the file for your computer. Its name includes `windows`, `linux` or `macos`.
+2. Unpack it into a folder, and copy `c128-board.bin` into the folder that contains the esptool program.
+3. Plug a USB cable into your PC and the board's USB-C socket.
+4. Open a terminal in that folder. On Windows, open the folder in Explorer, type `cmd` in the address bar and press Enter.
+5. On Windows, type:
+
+   ```
+   esptool.exe write-flash 0 c128-board.bin
+   ```
+
+   On Linux or a Mac, type:
+
+   ```
+   ./esptool write-flash 0 c128-board.bin
+   ```
+
+It takes about ten seconds. When it has finished, the board restarts and runs the emulator.
+
+### Using Python
+
+1. Open a terminal and install esptool by typing:
+
+   ```
+   pip install esptool
+   ```
+
+   On recent versions of Ubuntu, pip will refuse to do this. Type `sudo apt install pipx`, and then `pipx install esptool`, instead.
+
+2. Plug a USB cable into your PC and the board's USB-C socket.
+3. Go to the folder that contains `c128-board.bin`, and type:
+
+   ```
+   esptool write-flash 0 c128-board.bin
+   ```
+
+### Adding the ROMs
+
+Put the board's SD card in your PC. Create a folder on it called `roms`, and inside that a folder called `c128`. Copy the seven ROM files into the `c128` folder, then put the card back in the board and restart it.
+
+If a ROM is missing, the screen tells you which one.
+
+### Updating
+
+To install a newer version, copy its `c128-board.bin` to the board in the same way. This doesn't change the SD card, so you keep your ROMs, disks and settings.
+
+### If it doesn't work
+
+**esptool can't find the board.** Check that the cable is in the USB-C socket, and that it isn't a cable that only charges. If it still fails, tell esptool which port to use. On Windows, Device Manager shows this under "Ports":
+
+```
+esptool.exe --port COM3 write-flash 0 c128-board.bin
+```
+
+**Linux says "Permission denied".** Type the command below, then log out and log in again:
+
+```
+sudo usermod -aG dialout $USER
+```
+
+**The port is busy.** Close any other program that is using the board, such as a serial terminal.
+
+## Installing it on Windows
+
+There is nothing to install: the emulator runs from its own folder.
+
+1. Unpack the Windows download into a folder, such as `C:\c128`. Keep `c128.exe` and `SDL3.dll` together, as the program needs both.
+2. In that folder, create a folder called `roms`, and inside that a folder called `c128`.
+3. Copy the seven ROM files into it. You should now have:
+
+   ```
+   C:\c128\c128.exe
+   C:\c128\SDL3.dll
+   C:\c128\roms\c128\basiclo-318018-04.bin
+   C:\c128\roms\c128\  ... and the other six
+   ```
+
+4. Double-click `c128.exe`. The Commodore 128 starts in BASIC.
+
+Windows may warn you that it doesn't recognise the program, because it isn't signed. Click "More info", then "Run anyway".
+
+If the window lists ROMs instead of starting BASIC, those files are missing or have the wrong names. Check them against `roms.md`. It starts by itself once they are all there.
+
+### Using disks
+
+Copy your disk images into the same folder as `c128.exe`. Press Print Screen to open the menu, and choose a disk for drive 8.
+
+You can also choose one when you start the emulator. Open a terminal in the folder and type:
+
+```
+c128.exe -8 game.d64
+```
+
+`usage.md` describes the menu, the keys and the other options.

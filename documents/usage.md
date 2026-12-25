@@ -12,7 +12,7 @@ In `source/c128` :
 | `make upload` | Build it for the board, and send it (about a minute) |
 | `make windows` | The Windows version, on Linux, `build/windows/c128.exe` |
 
-**Or without building it** : each release has all three, ready made. For the board, see "Putting it on the board".
+**Or without building it** : each release has all three, ready made. `install.md` explains how to install them.
 
 **It needs the C128's ROMs**, which aren't included : they go in `/roms/c128/` on the SD card, or `build/roms/c128/` for the PC. `roms.md` says what they are, and where to get them.
 
@@ -39,27 +39,6 @@ In `source/c128` :
 | `-speed <n>` | 1 to 16 times, or 0 for flat out |
 | `-frames <n>` `-screenshot <file>` `-dump <file>` | Run this many frames, then save the picture or the memory, and close |
 | `-debug` | Start stopped, in the debugger |
-
-## Putting it on the board
-
-`c128-board.bin` is everything the board needs, in one file. `esptool`, by the makers of its chip, sends it. No browser is used, and nothing has to be built.
-
-1. **Get esptool**, version 5 or later, from https://github.com/espressif/esptool/releases : the `windows-amd64`, `linux-amd64` or `macos` file. Unpack it, and put `c128-board.bin` in the same directory as the program. (If you have Python, `pip install esptool` or `pipx install esptool` does instead. Ubuntu's own package is too old.)
-2. **Connect the board's USB-C port** to the PC.
-3. **In a terminal, in that directory** :
-
-| | |
-| --- | --- |
-| Windows | `.\esptool.exe write-flash 0 c128-board.bin` |
-| Linux, macOS | `./esptool write-flash 0 c128-board.bin` |
-| Installed by pip | `esptool write-flash 0 c128-board.bin` |
-
-It finds the board by itself, takes about ten seconds, and the board then restarts. The SD card isn't touched, so a new version is put on in the same way, and keeps the ROMs, disks and settings.
-
-- **The first time**, the SD card needs the ROMs, in `/roms/c128/` : `roms.md`. The display says which are missing.
-- **If it can't find the board**, or finds something else, say which port it is : `--port COM3`, or `--port /dev/ttyACM0`, before `write-flash`.
-- **On Linux, "Permission denied"** : `sudo usermod -aG dialout $USER`, then log out and in.
-- Another program that is using the port, such as `control.py` or a serial terminal, has to be closed.
 
 ## The board
 

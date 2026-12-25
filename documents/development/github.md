@@ -8,7 +8,7 @@ The repository is https://github.com/esp32-systems/commodore-128. `.github/workf
 | `c128-windows` | The program, and SDL3. It is built on Linux, then started on Windows |
 | `c128-board` | One file for the board, `c128-board.bin` |
 
-They are at the bottom of the run's page, under "Actions", and are kept for 90 days. Each has the licence and the six documents, and none has the ROMs.
+They are at the bottom of the run's page, under "Actions", and are kept for 90 days. Each has the licence and the seven documents, and none has the ROMs.
 
 ## A release
 
@@ -40,7 +40,7 @@ That builds them again, and makes a release with all three, the documents and th
 | --- | --- |
 | `python3 source/scripts/flash.py` | Fetch GitHub's latest, and put it on the board. It needs `gh`, signed in |
 | `python3 source/scripts/flash.py c128-board.bin` | A file |
-| `esptool write-flash 0 c128-board.bin` | The same, with nothing from here : `../usage.md` has it for users |
+| `esptool write-flash 0 c128-board.bin` | The same, with nothing from here : `../install.md` has it for users |
 | `make upload`, in `source/c128` | Build it here, and send it. Quickest when changing the code |
 
 The SD card isn't touched. Anything in the flash's `nvs` part is cleared, but nothing is kept there.
