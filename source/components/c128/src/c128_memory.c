@@ -117,9 +117,9 @@ static void _ShowPort(void) {
         for (int i = 0;i < C128_BANKS;i++) { if (shown) memcpy(under[i],c128Memory.ram[i],2); else memcpy(c128Memory.ram[i],under[i],2); }
     }
     if (!shown) return;
-    const uint8_t in = c128Memory.caps ? 0x17 : 0x57;                              // Bit 6 is Caps Lock (C64 mode too), 4 no cassette
+    const uint8_t in = c128Memory.caps ? 0x17 : 0x57;                               // Bit 6 is Caps Lock (C64 mode too), 4 no cassette
     const uint8_t d = c128Memory.portDirection;
-    const uint8_t v = (c128Memory.portData & d) | ((in | (c128Memory.portOut & 0x88)) & ~d);   // (Bits 3 and 7 keep what was put out.)
+    const uint8_t v = (c128Memory.portData & d) | ((in | (c128Memory.portOut & 0x88)) & ~d); // (Bits 3 and 7 keep what was put out.)
     for (int i = 0;i < C128_BANKS;i++) { c128Memory.ram[i][0] = d;c128Memory.ram[i][1] = v; }
 }
 
@@ -168,7 +168,7 @@ static void _Make64(MAP *m) {
         uintptr_t code = read;
         if (c->slow && a >= 0x8000 && a < 0xA000 && c->exrom && (port & 3) == 3) { read = 0;code = CHIPCODE(a); }
         if (a >= 0xD000 && a < 0xE000 && ((port & 3) || ultimax)) {
-            if ((port & 4) || ultimax) { read = write = 0;code = CHIPCODE(a); }                      // The chips
+            if ((port & 4) || ultimax) { read = write = 0;code = CHIPCODE(a); }     // The chips
             else read = code = (uintptr_t)c128Memory.characters - 0xD000;
         }
         m->read[n] = read;m->write[n] = write;m->code[n] = code;
@@ -275,7 +275,7 @@ void KEEPINRAM(MEMWriteMMU)(int reg,uint8_t d) {
             MMU[5] = (d & 0x7F) | 0x30;
             if (d & 0x40) MEMSet64();
             else if (c128Memory.isZ80 == ((d & 1) != 0)) { c128Memory.isZ80 = !c128Memory.isZ80;MEMChanged(); }
-            if (notStarted && !c128Memory.isZ80) { notStarted = false;CPUReset8502(); }     // Its vector is read now, from this map :
+            if (notStarted && !c128Memory.isZ80) { notStarted = false;CPUReset8502(); } // Its vector is read now, from this map :
             break;                                                                  // a cartridge's, or the C64's KERNAL's.
         case 6:
             MMU[6] = d;MEMChanged();break;

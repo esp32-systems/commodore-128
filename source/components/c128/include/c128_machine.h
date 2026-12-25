@@ -33,14 +33,14 @@ typedef enum { ROM_BASICLOW,ROM_BASICHIGH,ROM_KERNAL,ROM_CHARACTERS,ROM_BASIC64,
 
 typedef enum { START_C128,START_C64,START_Z80 } C128START;
 
-typedef struct { uint64_t cycles,busy;uint32_t frames,drawn;     int outOfStep;                                                                  // With the display, microseconds. -1 : not kept
-} C128STATISTICS;      // CPU cycles, and microseconds
+typedef struct { uint64_t cycles,busy;uint32_t frames,drawn;     int outOfStep;     // With the display, microseconds. -1 : not kept
+} C128STATISTICS;                                                                   // CPU cycles, and microseconds
 
 //      c128_machine.c
 void C128SetReal1541(bool on);                                                      // Have one, in C64 mode, for a disk image
 bool C128GetReal1541(void);
 void C128DiskChanged(void);                                                         // What is in drive 8 is something else
-bool C128Initialise(const ROMFILE *roms);                                            // false if there isn't the memory
+bool C128Initialise(const ROMFILE *roms);                                           // false if there isn't the memory
 void C128Reset(C128START start);
 void C128SetHertz(int hertz);                                                       // 50 or 60, from the next reset
 int C128GetHertz(void);
@@ -89,7 +89,7 @@ void KEYType(const char *text);
 bool KEYIsTyping(void);
 void KEYSetJoystick(int port,uint8_t bits);                                         // 0 port 1, 1 port 2. Clear is pressed
 void KEYHoldJoystick(int port,uint8_t bits);                                        // As well as those. Set is pressed
-void KEYSetMouse(int port,int x,int y,bool left,bool right);                         // After those. -1 for none
+void KEYSetMouse(int port,int x,int y,bool left,bool right);                        // After those. -1 for none
 uint8_t KEYReadPaddle(int axis,int select);
 
 //      c128_video.c

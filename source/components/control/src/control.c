@@ -86,7 +86,7 @@
 
 static char *command = NULL;                                                        // The line coming in
 static int commandLength = 0;
-static char *reply;                                                                  // The line going out
+static char *reply;                                                                 // The line going out
 static uint8_t *data;                                                               // (These are malloced : in PSRAM on the board.)
 static bool connected = false;
 static uint32_t lastCommand;
@@ -443,7 +443,7 @@ static void _Run(void) {
     uint32_t frames;
     if (!_Number(1,&frames)) { _Error("arguments",0);return; }
     C128RunFrames(frames);
-    C128DrawNextFrame();                                                              // (So a picture is of now.)
+    C128DrawNextFrame();                                                            // (So a picture is of now.)
     _Reply("OK");
 }
 
@@ -554,7 +554,7 @@ static void _Execute(void) {
         snprintf(reply,LINE_SIZE,"OK C128CONTROL %d",VERSION);
     } else if (!connected) {                                                        // Anything else first : ignored.
         return;
-    } else if (waiting && strcmp(word,"STATUS") == 0) { _Reply("OK 1 0 0");                 // Paused
+    } else if (waiting && strcmp(word,"STATUS") == 0) { _Reply("OK 1 0 0");         // Paused
     } else if (waiting && !_IsForFiles(word)) { _Error("it is waiting for its ROMs",0);
     } else if (strcmp(word,"BYE") == 0) { _Reply("OK"); }
     else if (strcmp(word,"STATUS") == 0) { _Reply("OK");_AddText(" %d",C128IsPaused());_AddText(" %X",C128FramesLeft());_AddText(" %X",C128GetStatistics()->frames); }

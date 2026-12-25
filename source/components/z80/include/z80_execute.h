@@ -700,7 +700,7 @@ int Z80_NAME(int cyclesWanted) {
                         #include "../src/z80_index.h"
                         default:                                                    // Not indexed : the prefix is
                             cycles += TS(4,1);                                      // a NOP, the instruction runs
-                            JUMPBY(-1);s->r--;                                            // as it is next time round,
+                            JUMPBY(-1);s->r--;                                      // as it is next time round,
                             z80.eiDelay = true;s->limit = 0;                        // before any interrupt.
                             break;
                     }

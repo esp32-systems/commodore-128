@@ -323,7 +323,7 @@ void SIDAdvance(int64_t now) { SET(machineTime,(uint32_t)now); }
 static float _Sound(SID *s,uint32_t cycles,bool is8580) {
     const uint8_t *r = s->reg;
     for (int i = 0;i < 3;i++) _Advance(&s->voice[i],r + i * 7,cycles,is8580);
-    for (int i = 0;i < 3;i++) if ((r[i * 7 + 4] & 2) && s->voice[(i + 2) % 3].rose) s->voice[i].phase = 0;     // Sync
+    for (int i = 0;i < 3;i++) if ((r[i * 7 + 4] & 2) && s->voice[(i + 2) % 3].rose) s->voice[i].phase = 0; // Sync
     const uint8_t route = r[0x17],mode = r[0x18];
     float direct = 0.0f,filtered = 0.0f;
     for (int i = 0;i < 3;i++) {

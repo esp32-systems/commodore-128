@@ -33,7 +33,7 @@
 #define FETCHED_AT      (57)
 #define BAD_AT          (14)                                                        // A bad line stops the CPU
 #define SPRITE_FOR      (5)
-#define SPRITE_AT(s)    (57 + c128Timing.sprites + (s) * 2)                                              // Each sprite does, for 5 cycles
+#define SPRITE_AT(s)    (57 + c128Timing.sprites + (s) * 2)                         // Each sprite does, for 5 cycles
 #define LOOK_AT         (49)                                                        // More than an instruction before that
 #define INSTRUCTION     (8)                                                         // The most cycles in one
 #define SPRITES_AT      (58)
@@ -43,7 +43,7 @@
 
 static int64_t clock = 0,lineStart = 0;
 static int rate = 1,over = 0;                                                       // over : CPU cycles done past clock
-static int turboRate = TURBO_LEAST;                                                  // What there is time for
+static int turboRate = TURBO_LEAST;                                                 // What there is time for
 static bool turbo = false;
 static int z80Speed = Z80_REAL;
 static int budget = 0;                                                              // Of this run of the 8502
@@ -178,7 +178,7 @@ static uint8_t _KeysA(void) { return KEYReadA(CIAOutA(&cia1),CIAOutB(&cia1)); }
 static uint8_t _KeysB(void) { return KEYReadB(CIAOutA(&cia1),CIAOutB(&cia1),vic.reg[0x2F]); }
 
 static int64_t keysTime = 0;                                                        // When CIA 1 is being used
-static void _KeysChanged(void) { VICLightPen(!(_KeysB() & 0x10),(int)(keysTime - lineStart)); }    // (The two are joined.)
+static void _KeysChanged(void) { VICLightPen(!(_KeysB() & 0x10),(int)(keysTime - lineStart)); } // (The two are joined.)
 
 /**
  * @brief      The serial bus : bits 6 and 7 are the clock and data lines, which bits 4 and 5 pull low.
@@ -406,14 +406,14 @@ static void KEEPINRAM(_RunTo)(int64_t to) {
         const int used = c128Memory.isZ80 ? Z80Execute(budget) : CPUExecute8502(budget);
         #endif
         running = false;
-        if (__builtin_expect(cpu8502.jammed,0)) _Trapped();                           // (The KERNAL wants a drive.)
+        if (__builtin_expect(cpu8502.jammed,0)) _Trapped();                         // (The KERNAL wants a drive.)
         C128GetStatistics()->cycles += used;
         const int total = over + used;
         if (stepping) { stepping = false;if (used > 0) clock = cycleAt[(used - 1) & 15] + 1; }
         else if (rate == 1) { clock += total; } else { clock += total / rate;over = total % rate; }
         const int now = _Rate();
         if (now != rate) { rate = now;over = 0; }
-        static const uint8_t sooner[8] = { 0,1,VECTOR_SOONER,0,0 };                   // (By M65_LAST_xx)
+        static const uint8_t sooner[8] = { 0,1,VECTOR_SOONER,0,0 };                 // (By M65_LAST_xx)
         between = !c128Memory.isZ80 && used > 0;
         CIARunAfter(clock,between ? sooner[cpu8502.last & 7] : 0);
         between = false;

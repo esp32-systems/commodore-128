@@ -52,6 +52,7 @@ Outstanding work only. **When something is done, take it out of here**, and tick
 - Listen to a tune on both the PC and the board.
 - Does the monitor show 50Hz, and is Mayhem in Monsterland smooth then ?
 - "User tested" in `validation.md` : no row is ticked yet.
+- **Before the repository is made public** : a licence file, and whether the CP/M disks can be published. See `development/sources.md`.
 
 ## Waiting for something
 

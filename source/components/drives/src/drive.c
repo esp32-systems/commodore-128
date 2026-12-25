@@ -301,7 +301,7 @@ static void _ListEntry(OUTPUT *o,FILEINFO *f) {
     static const char *types[8] = { "DEL","SEQ","PRG","USR","REL","CBM","DIR","???" };
     int start = o->length;
     _LineStart(o,f->blocks);
-    for (int b = f->blocks;b < 1000;b *= 10) { _Put(o,' ');if (b == 0) b = 1; }      // Line the names up.
+    for (int b = f->blocks;b < 1000;b *= 10) { _Put(o,' ');if (b == 0) b = 1; }     // Line the names up.
     int n = f->nameLength > 16 ? 16 : f->nameLength;
     _Put(o,'"');
     for (int i = 0;i < n;i++) _Put(o,f->name[i]);
@@ -310,7 +310,7 @@ static void _ListEntry(OUTPUT *o,FILEINFO *f) {
     _Put(o,f->closed ? ' ' : '*');
     _PutText(o,types[f->type & 7]);
     _Put(o,f->locked ? '<' : ' ');
-    while (o->data != NULL && o->length - start < 31) _Put(o,' ');                 // A line is 32 bytes, as the DOS
+    while (o->data != NULL && o->length - start < 31) _Put(o,' ');                  // A line is 32 bytes, as the DOS
     _Put(o,0);                                                                      // sends them : BASIC 10's DIR
 }                                                                                   // relies on it.
 
@@ -347,7 +347,7 @@ static void _Listing(UNIT *u,const uint8_t *pattern,int pLength,OUTPUT *o) {
         free_ = IMGBlocksFree(&u->image);
     } else {
         const char *leaf = strrchr(u->dir,'/');
-        leaf = (leaf == NULL || leaf[1] == '\0') ? "sd card" : leaf + 1;               // (Lower case : unshifted.)
+        leaf = (leaf == NULL || leaf[1] == '\0') ? "sd card" : leaf + 1;            // (Lower case : unshifted.)
         memset(name,0xA0,16);_ToPetscii(leaf,name,16);
         memcpy(id,"SD 2A",5);
         free_ = 65535;
@@ -573,7 +573,7 @@ static void _OpenWrite(UNIT *u,CHANNEL *c,const uint8_t *name,int length,int typ
         _OK(u);
         return;
     }
-    if (append) { _Status(u,31," SYNTAX ERROR",0,0);return; }                     // (Not in images.)
+    if (append) { _Status(u,31," SYNTAX ERROR",0,0);return; }                       // (Not in images.)
     if (exists) {                                                                   // @ : the old one goes.
         IMGFreeChain(&u->image,f.entry[3],f.entry[4]);
         f.entry[2] = 0;
@@ -975,7 +975,7 @@ static void _BurstCommand(UNIT *u,const uint8_t *text,int length) {
             _BurstSend(BURST_SEND,BS_OK);
             break;
         case 3:                                                                     // Format : 0, the ID's two characters
-            if (length < 4 || (text[1] & 0x80)) { _Status(u,31," SYNTAX ERROR",0,0);return; }  // (MFM)
+            if (length < 4 || (text[1] & 0x80)) { _Status(u,31," SYNTAX ERROR",0,0);return; } // (MFM)
             _CloseAll(u);
             u->diskChanged = false;
             if (!IMGFormat(&u->image,NULL,0,text + 2)) _Status(u,26," WRITE PROTECT ON",0,0);
@@ -984,7 +984,7 @@ static void _BurstCommand(UNIT *u,const uint8_t *text,int length) {
             if (c & 0x80) _BurstSend(BURST_SEND,u->interleave); else if (length > 1) u->interleave = text[1];
             break;
         case 6:                                                                     // The status, read, or set : and with
-            if (c & 0x80) _BurstSend(BURST_SEND,u->diskChanged ? BS_CHANGED : BS_OK);   // that, the disk isn't a new one.
+            if (c & 0x80) _BurstSend(BURST_SEND,u->diskChanged ? BS_CHANGED : BS_OK); // that, the disk isn't a new one.
             else if (c & 0x40) u->diskChanged = false;
             break;
         default:
@@ -1057,7 +1057,7 @@ static void _Command(UNIT *u,uint8_t *text,int length) {
         } else {
             if (!there) { _Status(u,62," FILE NOT FOUND",0,0);return; }
             FSDeleteDirectory(path);
-            if (_IsDirectory(path)) { _Status(u,63," FILE EXISTS",0,0);return; }  // (Not empty.)
+            if (_IsDirectory(path)) { _Status(u,63," FILE EXISTS",0,0);return; }    // (Not empty.)
         }
         _OK(u);
     } else if (c0 == 'S' && colon >= 0) {                                           // S:name,name
@@ -1114,7 +1114,7 @@ static void _Command(UNIT *u,uint8_t *text,int length) {
             _OK(u);
         } else if (c2 == 'R' || c2 == 'W') _DirectSector(u,c2 == 'W',text + 3,length - 3);
         else _OK(u);
-    } else if (c0 == 'U' && (c1 == 'I' || c1 == 'J' || c1 == ':' || c1 == ';')) {     // UI, UJ : reset
+    } else if (c0 == 'U' && (c1 == 'I' || c1 == 'J' || c1 == ':' || c1 == ';')) {   // UI, UJ : reset
         _CloseAll(u);
         _Status(u,73,"CBM DOS V3.0 1571",0,0);
     } else if (c0 == 'I' || c0 == 'V') {                                            // Initialise, validate : nothing to do.
@@ -1192,7 +1192,7 @@ static void _Trap(int function,bool c64) {
             if (function == 0) talker = _Unit(a); else { listener = _Unit(a);listenChannel = -1; }
             const int n = (function == 0) ? talker : listener;
             if (n < 0) st |= ST_NODEVICE;
-            else if (!c64 && _IsFast(&units[n])) MEMPoke(FAST_FLAG,MEMPeek(FAST_FLAG) | 0x40);   // What the KERNAL sees of a fast one.
+            else if (!c64 && _IsFast(&units[n])) MEMPoke(FAST_FLAG,MEMPeek(FAST_FLAG) | 0x40); // What the KERNAL sees of a fast one.
             break;
         }
         case 2:                                                                     // TKSA
@@ -1219,7 +1219,7 @@ static void _Trap(int function,bool c64) {
             }
             if (talkChannel == 15) {
                 a = u->status[u->statusPos++];
-                if (u->status[u->statusPos] == '\0') { st |= ST_EOI;_OK(u); }      // Read : back to OK.
+                if (u->status[u->statusPos] == '\0') { st |= ST_EOI;_OK(u); }       // Read : back to OK.
                 break;
             }
             bool eoi;

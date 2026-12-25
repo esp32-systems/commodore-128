@@ -517,7 +517,7 @@ void KEEPINRAM(D41Advance)(int64_t time) {
     if (!exists) return;
     SET(hostTime,(uint32_t)_Time(time));
     _Go();
-    while (GET(toHost.in) != toHost.out && (int32_t)(toHost.event[toHost.out % EVENTS].time - hostTime) < 0) {      // (Not those in this cycle)
+    while (GET(toHost.in) != toHost.out && (int32_t)(toHost.event[toHost.out % EVENTS].time - hostTime) < 0) { // (Not those in this cycle)
         seenLines = toHost.event[toHost.out % EVENTS].lines;
         SET(toHost.out,toHost.out + 1);
     }

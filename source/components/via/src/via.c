@@ -1,7 +1,7 @@
 // *******************************************************************************************
 // *******************************************************************************************
 //
-//      Name :      v->c
+//      Name :      via.c
 //      Purpose :   An emulated 65C22 (R65C22) VIA, clocked by the CPU's cycles.
 //      Date :      10th December 2026
 //      Author :    Paul Robson (paul@robsons.org.uk)
@@ -38,9 +38,9 @@
 #include <string.h>
 #include "via_module.h"
 
-#define T1_FREE()       (v->acr & 0x40)                                            // Timer 1 free running
-#define T1_PB7()        (v->acr & 0x80)                                            // Timer 1 drives PB7
-#define T2_PULSES()     (v->acr & 0x20)                                            // Timer 2 counts PB6
+#define T1_FREE()       (v->acr & 0x40)                                             // Timer 1 free running
+#define T1_PB7()        (v->acr & 0x80)                                             // Timer 1 drives PB7
+#define T2_PULSES()     (v->acr & 0x20)                                             // Timer 2 counts PB6
 #define SR_MODE()       ((v->acr >> 2) & 7)
 #define T2_8BIT()       (!T2_PULSES() && (SR_MODE() == 1 || SR_MODE() == 4 || SR_MODE() == 5))
 #define CA2_MODE()      ((v->pcr >> 1) & 7)
@@ -49,7 +49,7 @@
 /**
  * @return     Cycles a bit takes to shift, in the shift register's timed modes.
  */
-static uint32_t SRPeriod(VIA *v) {
+static uint32_t _SRPeriod(VIA *v) {
     int mode = SR_MODE();
     return (mode == 2 || mode == 6) ? 2 : 2 * ((uint32_t)v->t2LatchLow + 2);
 }
@@ -58,7 +58,7 @@ static uint32_t SRPeriod(VIA *v) {
  * @return     Cycles until timer 2's flag would be set, counting time (it may already
  *             have been).
  */
-static uint64_t T2ToFlag(VIA *v) {
+static uint64_t _T2ToFlag(VIA *v) {
     if (!T2_8BIT()) return (uint64_t)v->t2Counter + 1;
     uint64_t period = (uint64_t)v->t2LatchLow + 2;
     uint64_t borrow = v->t2Reload ? period : (uint64_t)(v->t2Counter & 0xFF) + 1;   // To the next high byte borrow.
@@ -70,7 +70,7 @@ static uint64_t T2ToFlag(VIA *v) {
  *
  * @param[in]  d     The cycles.
  */
-static void T2Advance(VIA *v,uint64_t d) {
+static void _T2Advance(VIA *v,uint64_t d) {
     if (!T2_8BIT()) {
         v->t2Counter = (uint16_t)(v->t2Counter - d);
         return;
@@ -95,7 +95,7 @@ static void T2Advance(VIA *v,uint64_t d) {
  * @brief      Shift one bit, setting the flag when the eighth has gone (not in mode 4,
  *             which carries on rotating).
  */
-static void SRShift(VIA *v) {
+static void _SRShift(VIA *v) {
     int mode = SR_MODE();
     if (mode >= 4) {                                                                // Out : bit 7 to CB2, rotated round.
         v->cb2Shift = (v->sr & 0x80) != 0;
@@ -106,17 +106,17 @@ static void SRShift(VIA *v) {
     if (mode == 0 || mode == 4) return;                                             // No counting, no flag.
     if (--v->srBits == 0) {
         v->ifr |= VIA_INT_SR;
-        if (mode == 7) v->srBits = 8;                                              // Carries on.
+        if (mode == 7) v->srBits = 8;                                               // Carries on.
     }
 }
 
 /**
  * @brief      Start shifting, as reading or writing the shift register does.
  */
-static void SRStart(VIA *v) {
+static void _SRStart(VIA *v) {
     v->ifr &= ~VIA_INT_SR;
     v->srBits = (SR_MODE() != 0) ? 8 : 0;
-    v->srWait = SRPeriod(v);
+    v->srWait = _SRPeriod(v);
 }
 
 /**
@@ -124,7 +124,7 @@ static void SRStart(VIA *v) {
  *
  * @param[in]  now   The time, in cycles.
  */
-static void Sync(VIA *v,uint64_t now) {
+static void _Sync(VIA *v,uint64_t now) {
     if (now <= v->last) return;
     uint64_t d = now - v->last;
     v->last = now;
@@ -135,7 +135,7 @@ static void Sync(VIA *v,uint64_t now) {
         v->t1Until -= (uint32_t)d;
     } else {
         uint32_t period = (uint32_t)v->t1Latch + 2;
-        uint64_t past = d - v->t1Until;                                            // Cycles since the first time out.
+        uint64_t past = d - v->t1Until;                                             // Cycles since the first time out.
         uint64_t count = 1 + past / period;                                         // Time outs.
         v->t1Until = period - (uint32_t)(past % period);
         if (T1_FREE()) {
@@ -151,18 +151,18 @@ static void Sync(VIA *v,uint64_t now) {
     //      Timer 2, unless it counts pulses.
     //
     if (!T2_PULSES()) {
-        if (v->t2Armed && d >= T2ToFlag(v)) {
+        if (v->t2Armed && d >= _T2ToFlag(v)) {
             v->ifr |= VIA_INT_T2;
             v->t2Armed = false;
         }
-        T2Advance(v,d);
+        _T2Advance(v,d);
     }
     //
     //      The shift register, in its timed modes.
     //
     int mode = SR_MODE();
     if (mode != 0 && mode != 3 && mode != 7 && (v->srBits > 0 || mode == 4)) {
-        uint32_t period = SRPeriod(v);
+        uint32_t period = _SRPeriod(v);
         if (d < v->srWait) {
             v->srWait -= (uint32_t)d;
         } else {
@@ -170,7 +170,7 @@ static void Sync(VIA *v,uint64_t now) {
             uint64_t bits = 1 + past / period;
             v->srWait = period - (uint32_t)(past % period);
             if (mode == 4) bits = (bits - 1) % 8 + 1;                               // Rotating : 8 bits is where it started.
-            while (bits-- > 0 && (v->srBits > 0 || mode == 4)) SRShift(v);
+            while (bits-- > 0 && (v->srBits > 0 || mode == 4)) _SRShift(v);
         }
     }
 }
@@ -178,7 +178,7 @@ static void Sync(VIA *v,uint64_t now) {
 /**
  * @return     Timer 1's counter, as read : $FFFF the cycle after it times out.
  */
-static uint16_t T1Counter(VIA *v) {
+static uint16_t _T1Counter(VIA *v) {
     if (v->t1Until == (uint32_t)v->t1Latch + 2) return 0xFFFF;
     return (uint16_t)(v->t1Until - 1);
 }
@@ -187,11 +187,11 @@ static uint16_t T1Counter(VIA *v) {
  * @brief      Read or write port A (ORA, not ORA_NH) : clears CA1 and CA2 (unless CA2 is
  *             independent), and handshake / pulse output sets CA2 low.
  */
-static void PortAAccess(VIA *v) {
+static void _PortAAccess(VIA *v) {
     int mode = CA2_MODE();
     v->ifr &= ~VIA_INT_CA1;
     if (mode != 1 && mode != 3) v->ifr &= ~VIA_INT_CA2;
-    if (mode == 4) v->ca2Hs = false;                                               // Low until CA1's active edge.
+    if (mode == 4) v->ca2Hs = false;                                                // Low until CA1's active edge.
 }
 
 /**
@@ -199,24 +199,24 @@ static void PortAAccess(VIA *v) {
  *
  * @param[in]  write  true on a write, which is what CB2's handshake output follows.
  */
-static void PortBAccess(VIA *v,bool write) {
+static void _PortBAccess(VIA *v,bool write) {
     int mode = CB2_MODE();
     v->ifr &= ~VIA_INT_CB1;
     if (mode != 1 && mode != 3) v->ifr &= ~VIA_INT_CB2;
-    if (write && mode == 4) v->cb2Hs = false;                                      // Low until CB1's active edge.
+    if (write && mode == 4) v->cb2Hs = false;                                       // Low until CB1's active edge.
 }
 
 /**
  * @return     Port A's pins.
  */
-static uint8_t PinsA(VIA *v) {
+static uint8_t _PinsA(VIA *v) {
     return (v->orA & v->ddrA) | (v->inA & ~v->ddrA);
 }
 
 /**
  * @return     Port B's pins, PB7 from timer 1 when it drives it.
  */
-static uint8_t PinsB(VIA *v) {
+static uint8_t _PinsB(VIA *v) {
     uint8_t pins = (v->orB & v->ddrB) | (v->inB & ~v->ddrB);
     if (T1_PB7()) pins = (pins & 0x7F) | (v->pb7 ? 0x80 : 0);
     return pins;
@@ -248,26 +248,26 @@ void VIAReset(VIA *v,uint64_t now) {
  * @return     The byte read.
  */
 uint8_t VIARead(VIA *v,int reg,uint64_t now) {
-    Sync(v,now);
+    _Sync(v,now);
     switch (reg & 15) {
         case VIA_ORB: {
-            uint8_t inputs = (v->acr & 0x02) ? v->latchB : PinsB(v);
+            uint8_t inputs = (v->acr & 0x02) ? v->latchB : _PinsB(v);
             uint8_t value = (v->orB & v->ddrB) | (inputs & ~v->ddrB);
             if (T1_PB7()) value = (value & 0x7F) | (v->pb7 ? 0x80 : 0);
-            PortBAccess(v,false);
+            _PortBAccess(v,false);
             return value;
         }
         case VIA_ORA:
-            PortAAccess(v);
+            _PortAAccess(v);
             /* fall through */
         case VIA_ORA_NH:
-            return (v->acr & 0x01) ? v->latchA : PinsA(v);
+            return (v->acr & 0x01) ? v->latchA : _PinsA(v);
         case VIA_DDRB:  return v->ddrB;
         case VIA_DDRA:  return v->ddrA;
         case VIA_T1CL:
             v->ifr &= ~VIA_INT_T1;
-            return T1Counter(v) & 0xFF;
-        case VIA_T1CH:  return T1Counter(v) >> 8;
+            return _T1Counter(v) & 0xFF;
+        case VIA_T1CH:  return _T1Counter(v) >> 8;
         case VIA_T1LL:  return v->t1Latch & 0xFF;
         case VIA_T1LH:  return v->t1Latch >> 8;
         case VIA_T2CL:
@@ -276,7 +276,7 @@ uint8_t VIARead(VIA *v,int reg,uint64_t now) {
         case VIA_T2CH:  return v->t2Counter >> 8;
         case VIA_SR: {
             uint8_t value = v->sr;
-            SRStart(v);
+            _SRStart(v);
             return value;
         }
         case VIA_ACR:   return v->acr;
@@ -295,14 +295,14 @@ uint8_t VIARead(VIA *v,int reg,uint64_t now) {
  * @param[in]  now   The time, in cycles.
  */
 void VIAWrite(VIA *v,int reg,uint8_t data,uint64_t now) {
-    Sync(v,now);
+    _Sync(v,now);
     switch (reg & 15) {
         case VIA_ORB:
             v->orB = data;
-            PortBAccess(v,true);
+            _PortBAccess(v,true);
             break;
         case VIA_ORA:
-            PortAAccess(v);
+            _PortAAccess(v);
             /* fall through */
         case VIA_ORA_NH:
             v->orA = data;
@@ -335,10 +335,10 @@ void VIAWrite(VIA *v,int reg,uint8_t data,uint64_t now) {
             break;
         case VIA_SR:
             v->sr = data;
-            SRStart(v);
+            _SRStart(v);
             break;
         case VIA_ACR:
-            if ((data & 0x80) && !(v->acr & 0x80)) v->pb7 = !v->t1Armed;          // Low while a one shot is running.
+            if ((data & 0x80) && !(v->acr & 0x80)) v->pb7 = !v->t1Armed;            // Low while a one shot is running.
             v->acr = data;
             if (SR_MODE() == 0) v->srBits = 0;
             if (!T2_8BIT()) v->t2Reload = false;
@@ -362,7 +362,7 @@ void VIAWrite(VIA *v,int reg,uint8_t data,uint64_t now) {
  * @return     true if IRQ is asserted : a flag set whose interrupt is enabled.
  */
 bool VIAInterrupt(VIA *v,uint64_t now) {
-    Sync(v,now);
+    _Sync(v,now);
     return (v->ifr & v->ier & 0x7F) != 0;
 }
 
@@ -375,19 +375,19 @@ bool VIAInterrupt(VIA *v,uint64_t now) {
  * @return     Cycles, 0 if it is asserted now, 0xFFFFFFFF if nothing is due.
  */
 uint32_t VIACyclesToInterrupt(VIA *v,uint64_t now) {
-    Sync(v,now);
+    _Sync(v,now);
     if (v->ifr & v->ier & 0x7F) return 0;
     uint32_t next = 0xFFFFFFFF;
     if ((v->ier & VIA_INT_T1) && (T1_FREE() || v->t1Armed)) {
         if (v->t1Until < next) next = v->t1Until;
     }
     if ((v->ier & VIA_INT_T2) && v->t2Armed && !T2_PULSES()) {
-        uint64_t t2 = T2ToFlag(v);
+        uint64_t t2 = _T2ToFlag(v);
         if (t2 < next) next = (uint32_t)t2;
     }
     int mode = SR_MODE();
     if ((v->ier & VIA_INT_SR) && v->srBits > 0 && mode != 3 && mode != 7 && mode != 4) {
-        uint32_t sr = v->srWait + (uint32_t)(v->srBits - 1) * SRPeriod(v);
+        uint32_t sr = v->srWait + (uint32_t)(v->srBits - 1) * _SRPeriod(v);
         if (sr < next) next = sr;
     }
     return next;
@@ -402,7 +402,7 @@ uint32_t VIACyclesToInterrupt(VIA *v,uint64_t now) {
  * @param[in]  now   The time, in cycles.
  */
 void VIASetPortInputs(VIA *v,int port,uint8_t pins,uint64_t now) {
-    Sync(v,now);
+    _Sync(v,now);
     if (port == VIA_PORT_A) {
         v->inA = pins;
         return;
@@ -411,7 +411,7 @@ void VIASetPortInputs(VIA *v,int port,uint8_t pins,uint64_t now) {
     v->inB = pins;
     if (fall && T2_PULSES()) {
         v->t2Counter--;
-        if (v->t2Counter == 0xFFFF && v->t2Armed) {                                // Past 0.
+        if (v->t2Counter == 0xFFFF && v->t2Armed) {                                 // Past 0.
             v->ifr |= VIA_INT_T2;
             v->t2Armed = false;
         }
@@ -425,8 +425,8 @@ void VIASetPortInputs(VIA *v,int port,uint8_t pins,uint64_t now) {
  * @return     The port's pins : outputs as the VIA drives them, inputs as set.
  */
 uint8_t VIAGetPortOutputs(VIA *v,int port,uint64_t now) {
-    Sync(v,now);
-    return (port == VIA_PORT_A) ? PinsA(v) : PinsB(v);
+    _Sync(v,now);
+    return (port == VIA_PORT_A) ? _PinsA(v) : _PinsB(v);
 }
 
 /**
@@ -439,14 +439,14 @@ uint8_t VIAGetPortOutputs(VIA *v,int port,uint64_t now) {
  * @param[in]  now    The time, in cycles.
  */
 void VIASetControlLine(VIA *v,int line,bool level,uint64_t now) {
-    Sync(v,now);
+    _Sync(v,now);
     switch (line) {
         case VIA_CA1: {
             bool active = (v->pcr & 0x01) ? (!v->ca1 && level) : (v->ca1 && !level);
             v->ca1 = level;
             if (active) {
                 v->ifr |= VIA_INT_CA1;
-                v->latchA = PinsA(v);
+                v->latchA = _PinsA(v);
                 if (CA2_MODE() == 4) v->ca2Hs = true;
             }
             break;
@@ -464,11 +464,11 @@ void VIASetControlLine(VIA *v,int line,bool level,uint64_t now) {
             v->cb1 = level;
             if (active) {
                 v->ifr |= VIA_INT_CB1;
-                v->latchB = PinsB(v);
+                v->latchB = _PinsB(v);
                 if (CB2_MODE() == 4) v->cb2Hs = true;
             }
             int mode = SR_MODE();                                                   // External shift clock.
-            if ((mode == 0 && rise) || (v->srBits > 0 && ((mode == 3 && rise) || (mode == 7 && fall)))) SRShift(v);
+            if ((mode == 0 && rise) || (v->srBits > 0 && ((mode == 3 && rise) || (mode == 7 && fall)))) _SRShift(v);
             break;
         }
         case VIA_CB2: {
@@ -490,7 +490,7 @@ void VIASetControlLine(VIA *v,int line,bool level,uint64_t now) {
  *             shifting out. Otherwise as last set.
  */
 bool VIAGetControlLine(VIA *v,int line,uint64_t now) {
-    Sync(v,now);
+    _Sync(v,now);
     switch (line) {
         case VIA_CA1:   return v->ca1;
         case VIA_CB1:   return v->cb1;

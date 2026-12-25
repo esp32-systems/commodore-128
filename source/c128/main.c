@@ -9,7 +9,7 @@
 // *******************************************************************************************
 // *******************************************************************************************
 //
-//      In the runtime, these options can be given :
+//      In the runtime, these options can be given (help.txt has them too) :
 //
 //          -c128 -c64 -z80     Start in this mode (otherwise the menu's, or CP/M if its disk is in drive 8)
 //          -z80 <file>         Or a program for the Z80 (from the PC, not the storage), without CP/M
@@ -95,7 +95,7 @@ static void _Options(void) {
         if (strcmp(option,"-screenshot") == 0) pictureFile = value;
         if (strcmp(option,"-dump") == 0) dumpFile = value;
         if (strcmp(option,"-type") == 0) typeText = value;
-        if (strcmp(option,"-load") == 0) { loadFile = value;if (SETGetStart() == START_AUTO) SETSetStart(START_C128); }  // (It is for BASIC.)
+        if (strcmp(option,"-load") == 0) { loadFile = value;if (SETGetStart() == START_AUTO) SETSetStart(START_C128); } // (It is for BASIC.)
         if (strcmp(option,"-z80") == 0 && value[0] != '-') {                        // A program : it starts as a C128.
             loadFile = value;isZ80File = true;SETSetStart(START_C128);
         }

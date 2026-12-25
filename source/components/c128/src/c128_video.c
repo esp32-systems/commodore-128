@@ -247,7 +247,7 @@ void VIDStartFrame(bool draw) { drawing = draw; }
 
 void KEEPINRAM(VIDEndLine)(int line) {
     if (!drawing || showing != SHOW_VIC) return;
-    if (line + C128_LINES < VIC_TOP + VIC_HEIGHT) { line += C128_LINES;vic.now->line = line; }  // At 60Hz, the bottom's last lines
+    if (line + C128_LINES < VIC_TOP + VIC_HEIGHT) { line += C128_LINES;vic.now->line = line; } // At 60Hz, the bottom's last lines
     if (line >= VIC_TOP && line < VIC_TOP + VIC_HEIGHT) _Queue(vic.now);            // are numbered from 0.
 }
 

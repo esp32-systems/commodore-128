@@ -45,7 +45,7 @@ typedef struct {
 
 static CACHEENTRY cache[CACHE_SIZE];
 static uint32_t cacheClock;
-static int32_t handle = -1;                                                          // The image file open now,
+static int32_t handle = -1;                                                         // The image file open now,
 static char handlePath[IMG_PATH_SIZE];                                              // and its name.
 
 // *******************************************************************************************
@@ -123,7 +123,7 @@ bool IMGOpen(IMAGE *img,const char *path) {
     FSSeek(handle,0);
     uint8_t buffer[256];
     int32_t got;
-    while ((got = FSRead(handle,buffer,sizeof(buffer))) > 0) size += got;          // (No size call : read it.)
+    while ((got = FSRead(handle,buffer,sizeof(buffer))) > 0) size += got;           // (No size call : read it.)
     IMGRelease();
     switch (img->type) {
         case IMG_G64:

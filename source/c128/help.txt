@@ -1,0 +1,21 @@
+  -c128 -c64 -z80    start in this mode (otherwise the menu's, or CP/M if its disk is in drive 8)
+  -z80 <file>        or a program for the Z80 (from the PC, not the storage), without CP/M
+  -pal -ntsc         50Hz, or 60Hz
+  -128k -256k        how much RAM. 256K is usual
+  -cart <path>       a cartridge
+  -40 -80            the 40/80 key : which screen BASIC starts on
+  -turbo             the 8502 as fast as it will go
+  -z80speed <n>      0 as a real C128's, 1 all of 4MHz, 2 turbo
+  -fastdrive         C64 mode's drive 8 isn't a 1541, so is faster
+  -8580              the newer SID
+  -vic -vdc          which picture to show
+  -8 -9 -10 -11 <what>   what is in that drive : a D64, D71 or D81, or a directory, on the storage
+  -speed <n>         run at n times the speed, 1-16 ; 0 is flat out
+  -frames <n>        run for n frames, then close
+  -screenshot <file> save the display (a PPM file on the PC) when it closes
+  -dump <file>       save all the RAM, then the 8568's, when it closes
+  -debug             start stopped, in the debugger (Scroll Lock)
+  -load <file>       a program (from the PC, not the storage) : loaded and run
+  -type <text>       type this once BASIC is ready. \n is RETURN
+
+Example : c128 -storage mycard -8 game.d64

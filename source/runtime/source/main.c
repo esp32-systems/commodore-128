@@ -14,9 +14,9 @@
 #include "cpu_debugger.h"
 #endif
 #include <string.h>
-#include "apphelp.h"                                                         // APP_NAME and APP_HELP (CMake makes it)
+#include "apphelp.h"                                                                // APP_NAME and APP_HELP (CMake makes it)
 #include <SDL3/SDL.h>
-#include <SDL3/SDL_main.h>                                                         // Only in the file with main() : SDL3 needs it on some platforms.
+#include <SDL3/SDL_main.h>                                                          // Only in the file with main() : SDL3 needs it on some platforms.
 
 bool isAppRunning = true;
 
@@ -135,7 +135,7 @@ int main(int argc,char *argv[]) {
     #endif
     unattended = headless && !control;
     SYSOpen(false,headless);                                                        // Start SDL and Mouse/Controller/Sound that use it
-    const int result = MAINPROGRAM();                                                               // Run the program
+    const int result = MAINPROGRAM();                                               // Run the program
     SYSClose();                                                                     // Close down
     return (exitCode != 0) ? exitCode : result;
 }

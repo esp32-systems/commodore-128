@@ -30,7 +30,7 @@ void VDCReset(void);
 uint8_t VDCRead(int reg);                                                           // 0 status, 1 the register
 void VDCWrite(int reg,uint8_t d);
 
-#define VDC_MASK(r)     (((r)[28] & 0x10) ? 0xFFFF : 0x3FFF)                          // It can be told that it has 16K.
+#define VDC_MASK(r)     (((r)[28] & 0x10) ? 0xFFFF : 0x3FFF)                        // It can be told that it has 16K.
 
 typedef struct { uint8_t reg[38];uint32_t frames; } VDCVIEW;                        // What a picture is drawn from, and the RAM
 extern const uint32_t vdcColours[16];

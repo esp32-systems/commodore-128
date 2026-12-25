@@ -84,12 +84,12 @@ typedef struct {
 //      'now' is the time in cycles of the VIA's clock (phi2), counting up : the 65C02's
 //      clock. It must never go backwards.
 //
-APIX void VIAReset(VIA *v,uint64_t now);                                                   // Reset (RES low) : all registers 0, timers stopped.
-APIX uint8_t VIARead(VIA *v,int reg,uint64_t now);                                         // Read a register (0-15), as a CPU would.
-APIX void VIAWrite(VIA *v,int reg,uint8_t data,uint64_t now);                              // Write a register (0-15), as a CPU would.
-APIX bool VIAInterrupt(VIA *v,uint64_t now);                                               // true if IRQ is asserted (low).
-APIX uint32_t VIACyclesToInterrupt(VIA *v,uint64_t now);                                   // Cycles until IRQ may next be asserted, at most 0xFFFFFFFF.
-APIX void VIASetPortInputs(VIA *v,int port,uint8_t pins,uint64_t now);                     // What is driving a port's input pins (default $FF).
-APIX uint8_t VIAGetPortOutputs(VIA *v,int port,uint64_t now);                              // A port's pins : outputs as driven, inputs as given.
-APIX void VIASetControlLine(VIA *v,int line,bool level,uint64_t now);                      // Drive CA1,CB1, or CA2,CB2 when they are inputs.
-APIX bool VIAGetControlLine(VIA *v,int line,uint64_t now);                                 // CA2 and CB2 (as outputs, or as given) ; CA1, CB1 as given.
+APIX void VIAReset(VIA *v,uint64_t now);                                            // Reset (RES low) : all registers 0, timers stopped.
+APIX uint8_t VIARead(VIA *v,int reg,uint64_t now);                                  // Read a register (0-15), as a CPU would.
+APIX void VIAWrite(VIA *v,int reg,uint8_t data,uint64_t now);                       // Write a register (0-15), as a CPU would.
+APIX bool VIAInterrupt(VIA *v,uint64_t now);                                        // true if IRQ is asserted (low).
+APIX uint32_t VIACyclesToInterrupt(VIA *v,uint64_t now);                            // Cycles until IRQ may next be asserted, at most 0xFFFFFFFF.
+APIX void VIASetPortInputs(VIA *v,int port,uint8_t pins,uint64_t now);              // What is driving a port's input pins (default $FF).
+APIX uint8_t VIAGetPortOutputs(VIA *v,int port,uint64_t now);                       // A port's pins : outputs as driven, inputs as given.
+APIX void VIASetControlLine(VIA *v,int line,bool level,uint64_t now);               // Drive CA1,CB1, or CA2,CB2 when they are inputs.
+APIX bool VIAGetControlLine(VIA *v,int line,uint64_t now);                          // CA2 and CB2 (as outputs, or as given) ; CA1, CB1 as given.

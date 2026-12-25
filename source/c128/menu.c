@@ -283,7 +283,7 @@ static void _Browse(int what) {
     if (!STGIsAvailable()) { _Say("There is no storage");return; }
     if (entries == NULL) entries = malloc(sizeof(ENTRY) * MAX_ENTRIES);
     if (entries == NULL) { _Say("There is no memory for it");return; }
-    snprintf(directory,sizeof(directory),"%s",(what != CARTRIDGE) ? DRVWhere(what) : CARWhere()[0] ? CARWhere() : DRVWhere(0));                       // It starts where the drive is.
+    snprintf(directory,sizeof(directory),"%s",(what != CARTRIDGE) ? DRVWhere(what) : CARWhere()[0] ? CARWhere() : DRVWhere(0)); // It starts where the drive is.
     char *slash = strrchr(directory,'/');
     slash[(slash == directory) ? 1 : 0] = '\0';
     browsing = true;browsingFor = what;
@@ -419,7 +419,7 @@ static void _Close(void) {
         DSPFillRect(BOX_X,BOX_Y,BOX_WIDTH,BOX_HEIGHT,0);
         DSPFlush(BOX_Y,BOX_HEIGHT);
     }
-    C128DrawNextFrame();                                                             // (All of it)
+    C128DrawNextFrame();                                                            // (All of it)
 }
 
 /**

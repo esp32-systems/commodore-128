@@ -93,7 +93,7 @@ static const uint8_t typeSpecial[][2] = {                                       
 
 static char typing[512];
 #define TYPE_WAIT       (10)                                                        // Frames the cursor must have been there
-static int typeAt = -1,typeFrame = 0,typeWait = 0;                                               // -1 : not typing
+static int typeAt = -1,typeFrame = 0,typeWait = 0;                                  // -1 : not typing
 
 /**
  * @brief      Type some text : a key every 5 frames.
@@ -135,7 +135,7 @@ static void _PressTyped(void) {
 //
 // *******************************************************************************************
 
-static uint8_t held[2];                                                            // By the control link, set is pressed
+static uint8_t held[2];                                                             // By the control link, set is pressed
 void KEYSetJoystick(int port,uint8_t bits) { pads[port & 1] = bits & ~held[port & 1]; }
 void KEYHoldJoystick(int port,uint8_t bits) { held[port & 1] = bits; }
 

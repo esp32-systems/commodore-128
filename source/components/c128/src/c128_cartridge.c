@@ -138,7 +138,7 @@ static bool _ReadCRT(int size) {
  */
 static bool _ReadROM(int size) {
     static const uint8_t mark64[5] = { 0xC3,0xC2,0xCD,0x38,0x30 };                  // CBM80
-    if (size == 0x4000 + 2 || size == SIZE_8K + 2) { memmove(file,file + 2,size - 2);size -= 2; }   // (It says where it goes.)
+    if (size == 0x4000 + 2 || size == SIZE_8K + 2) { memmove(file,file + 2,size - 2);size -= 2; } // (It says where it goes.)
     if (size < 0x1000 || size > 0x8000 || (size & 0xFFF) != 0) return false;
     type = CRT_NORMAL;startExrom = startGame = false;
     if (size <= 0x4000 && memcmp(file + 4,mark64,5) == 0) {
@@ -147,7 +147,7 @@ static bool _ReadROM(int size) {
         if (size > SIZE_8K) highs[0] = _Get8K(file + SIZE_8K,size - SIZE_8K);
         return true;
     }
-    if (size <= 0x4000 && memcmp(file + 7,mark64,3) != 0 && file[size - 3] >= 0xE0) {   // It has the 6510's reset vector : an Ultimax's
+    if (size <= 0x4000 && memcmp(file + 7,mark64,3) != 0 && file[size - 3] >= 0xE0) { // It has the 6510's reset vector : an Ultimax's
         startGame = true;bankCount = 1;
         highs[0] = _Get8K(file + ((size > SIZE_8K) ? SIZE_8K : 0),(size > SIZE_8K) ? size - SIZE_8K : size);
         if (size > SIZE_8K) lows[0] = file;

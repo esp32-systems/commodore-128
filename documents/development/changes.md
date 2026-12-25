@@ -4,6 +4,11 @@ What has changed, newest first.
 
 ## 25th December 2026
 
+### The leftovers
+
+- `--help` lists the options (`help.txt`), and `sources.md` says where things came from.
+- Private functions have an underscore, comments are in column 85, and the Z80's own debugger, which was never built, is gone : `cpu6502/debugger` is for both CPUs.
+
 ### ROMs are files on the SD card
 
 - They aren't built in. Each is a file in `/roms/c128/`, read when it starts (`components/roms`). It lists any that are missing, and waits. `../roms.md`.

@@ -112,7 +112,7 @@ static void _KBDProcessReport(USBREPORT *r) {
     }
     if (!usbDown[repeatKey]) repeatKey = 0;                                         // Released, stop repeating.
     for (int pass = 0;pass < 2 && keyHandler != NULL;pass++) {                      // Modifiers first, so they are right for
-        for (int code = pass ? 0 : KEY_LEFTCTRL;code < (pass ? KEY_LEFTCTRL : 256);code++) {    // the others.
+        for (int code = pass ? 0 : KEY_LEFTCTRL;code < (pass ? KEY_LEFTCTRL : 256);code++) { // the others.
             if (usbDown[code] != wasDown[code]) keyHandler(code,modifiers,usbDown[code]);
         }
     }

@@ -80,16 +80,15 @@ New : the MMU, the VDC (8568), the 1541's disk mechanism, and the machine.
 Makefile                      top level : build, clean, emulators
 source/c128/                  the application : main.c, menu, settings, help.txt, Makefile
 source/components/
-    common display usb hid keyboard sound storage network control      from commander-x16
+    common display usb hid keyboard sound storage roms network control from commander-x16
     cpu6502/ z80/             the CPUs, and the debugger
-    vic2/ vdc/ sid/ cia/ via/ the chips
+    vic2e/ vdc/ sid/ cia/ via/ the chips
     drive1541/                the real 1541, for C64 mode
     c128/                     memory and MMU, I/O, frame loop, KERNAL drives, keys
 source/runtime/               the PC's hardware layer ; runtime/storage is its SD card
 source/environment/           the build system, board and PC
-source/scripts/               control.py, boardlog.py, makedisk.py, comparing with VICE
+source/scripts/               control.py, boardlog.py, bin2c.py, getroms.py
 source/tests/                 test applications ; tests/sanity is phase 1's
-run/                          scripts to run the PC version
 documents/                    these, and components/
 ```
 
