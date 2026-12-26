@@ -186,10 +186,10 @@ static void _ChangeReal128(int direction) { C128SetReal1541(false,!C128GetReal15
 static void _SID(char *buffer,int size) { snprintf(buffer,size,"%s",SETGet8580() ? "8580" : "6581"); }
 static void _ChangeSID(int direction) { SETSet8580(!SETGet8580()); }
 
-static void _Pads(char *buffer,int size) { snprintf(buffer,size,"Port %d",INPGetFirstPort() + 1); }
+static void _Pads(char *buffer,int size) { if (INPGetFirstPort() == 2) snprintf(buffer,size,"Both ports"); else snprintf(buffer,size,"Port %d",INPGetFirstPort() + 1); }
 static void _Mouse(char *buffer,int size) { if (INPGetMousePort()) snprintf(buffer,size,"Port %d",INPGetMousePort()); else snprintf(buffer,size,"Off"); }
 static void _ChangeMouse(int direction) { INPSetMousePort((INPGetMousePort() + direction + 3) % 3); }
-static void _ChangePads(int direction) { INPSetFirstPort(!INPGetFirstPort()); }
+static void _ChangePads(int direction) { INPSetFirstPort((INPGetFirstPort() + direction + 3) % 3); }
 
 #define CARTRIDGE       (-1)                                                        // Not a drive
 static void _Browse(int what);
@@ -436,6 +436,11 @@ static void _BrowseKey(uint8_t code) {
         case KEY_PAGEDOWN:  entry += LIST_ROWS;break;
         case KEY_ENTER: case KEY_KPENTER: _ChooseEntry();break;
         case KEY_ESC:       browsing = false;break;
+        default:
+            if (code >= KEY_A && code <= KEY_Z) for (int i = 1;i <= entryCount;i++) { // The first name with that letter, or the next
+                const int e = (entry + i) % entryCount;
+                if ((entries[e].name[0] | 0x20) == code - KEY_A + 'a') { entry = e;break; }
+            }
     }
     if (entry >= entryCount) entry = entryCount - 1;
     if (entry < 0) entry = 0;
