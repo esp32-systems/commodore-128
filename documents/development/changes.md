@@ -2,7 +2,7 @@
 
 What has changed, newest first.
 
-## 26th December 2026 : since version 1.0
+## 26th December 2026 : version 1.1
 
 - **Cartridges are as the real ones** in three things that a test of every type found : Ocean's 8K files are 16K, with the bank in both halves ; Super Games' register locks when it is on too ; Simons' BASIC starts with all 16K. A C128's function ROMs have been tried, and work.
 - **Relative files.** `OPEN2,8,2,"NAME,L,"+CHR$(50)` makes one with records of 50 bytes, and the drive's `P` command goes to a record. They work in `.d64`, `.d71` and `.d81` images, as the real drives have them, and in directories, as `.rel` files (a byte with the records' length, then the records).
