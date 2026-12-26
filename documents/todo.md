@@ -14,12 +14,11 @@ Outstanding work only. **When something is done, take it out of here**, and tick
 
 **Only when the owner says that it can be used.**
 
-- The latest VIC, SID, CIA and light pen changes, in programs. (The latest version is on it, 25th December 2026 : BASIC, C64 mode and CP/M start.)
+- The latest VIC, SID, CIA and light pen changes, in programs.
 - See if the steadier 50Hz display helps.
-- CP/M : starting, formatting two sides, copying, and changing disks.
+- CP/M : formatting two sides, copying, and changing disks.
 - C64 games, with Mayhem in Monsterland and the other fast loaders at full speed.
 - Cartridges.
-- 60Hz, the menu, and the debugger.
 
 ## Waiting for something
 
