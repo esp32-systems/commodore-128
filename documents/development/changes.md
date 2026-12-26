@@ -2,6 +2,13 @@
 
 What has changed, newest first.
 
+## 26th December 2026 : since version 1.0
+
+- **LOAD from the 1541 is quick** in C64 mode : the drive finds the file and opens it, and the rest is copied from the D64 in no time. "The 1541 loads" in the menu, and `-slowdrive`, make it a real one's speed.
+- **Everything can run flat out while the 1541 is used** ("Quick, flat out"), for games with their own loaders.
+- **The first joystick can have both ports** ("First joystick" in the menu). If there is a second gamepad, each has its own.
+- **In a list of files, a letter goes to the first name that starts with it**, and again to the next.
+
 ## 25th December 2026
 
 ### C128 mode can have a real 1541
