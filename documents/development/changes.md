@@ -4,6 +4,7 @@ What has changed, newest first.
 
 ## 26th December 2026 : since version 1.0
 
+- **The board's green LED flashes while something loads.**
 - **LOAD from the 1541 is quick** in C64 mode : the drive finds the file and opens it, and the rest is copied from the D64 in no time. "The 1541 loads" in the menu, and `-slowdrive`, make it a real one's speed.
 - **Everything can run flat out while the 1541 is used** ("Quick, flat out"), for games with their own loaders.
 - **The first joystick can have both ports** ("First joystick" in the menu). If there is a second gamepad, each has its own.

@@ -10,6 +10,7 @@
 // *******************************************************************************************
 
 #include <stdlib.h>
+#include "storage_module.h"
 #include "common_module.h"
 #include "drive1541_module.h"
 #include "sound_module.h"
@@ -102,6 +103,7 @@ bool C128Update(void) {
     #endif
     if (draw) { lastDrawn = now;statistics.drawn++; }
     C128RunFrame(draw);
+    if (D41IsBusy()) STGLoading();                                                  // Flash the LED
     framesSince++;statistics.frames++;
     const int taken = COMClockMicroseconds() - now;
     statistics.busy += taken;
