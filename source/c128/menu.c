@@ -221,7 +221,6 @@ static const ITEM items[] = {
     { "C64 mode's drive 8",_Real,_ChangeReal,NULL },
     { "C128 mode's drive 8",_Real128,_ChangeReal128,NULL },
     { "The 1541 loads",_Loading,_ChangeLoading,NULL },
-    { NULL,NULL,NULL,NULL },
     { "Picture (Win key)",_Picture,_ChangePicture,NULL },
     #ifndef RUNTIME
     { "Display",_Display,NULL,_SwitchDisplay },
