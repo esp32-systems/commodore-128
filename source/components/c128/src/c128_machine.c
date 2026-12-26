@@ -227,6 +227,69 @@ static const uint8_t *rom1541;
 static bool real1541[2] = { false,true };                                           // In C128 mode, and in C64 mode
 static bool isCPM = false;                                                          // It started in CP/M, which wants the 1571's burst commands.
 
+//
+//      LOAD from the 1541. The drive has found the file and opened it, and sent its address, all as a real one does.
+//      Then the rest is copied from the image, and the KERNAL closes the file. So the drive is left as it would be, for a
+//      loader that comes next. It isn't for a directory, VERIFY, or a G64.
+//
+#define MOST_SECTORS    (802)
+#define C128_K_LOAD_LOOP   (0xF4F3)                                                    // In the KERNAL : LOAD's, once it has the address,
+#define C128_K_LOAD_DONE   (C128_K_LOAD_LOOP + 0x35)                                      // and after it
+#define C128_K_JAM         (0x02)
+
+static int loading1541 = C128_LOAD_QUICK;
+void C128Set1541Loading(int how) { loading1541 = how; }
+int C128Get1541Loading(void) { return loading1541; }
+
+static bool _QuickLoad(void) {
+    uint8_t data[256];
+    int track,sector;
+    if (MEMPeek(0x93) != 0 || (MEMPeek(0xBA) & 0x1F) != 8 || MEMPeek(MEMPeek(0xBB) | (MEMPeek(0xBC) << 8)) == '$') return false;
+    if (!D41FileStart(&track,&sector) || !D41ReadSector(track,sector,data)) return false;
+    const bool own = MEMPeek(0xAE) == data[2] && MEMPeek(0xAF) == data[3];                // Its own address, or the one asked for
+    if (!own && (MEMPeek(0xAE) != MEMPeek(0xC3) || MEMPeek(0xAF) != MEMPeek(0xC4))) return false;
+    if (data[0] == 0 && data[1] < 4) return false;
+    uint8_t next[256];                                                              // Is all of it there ? Nothing is changed if not
+    int t = data[0],s = data[1],count = 1;
+    while (t != 0) {
+        if (++count > MOST_SECTORS || !D41ReadSector(t,s,next)) return false;
+        t = next[0];s = next[1];
+    }
+    for (int from = 4;;from = 2) {
+        const int last = (data[0] == 0) ? data[1] : 255;
+        for (int i = from;i <= last;i++) {
+            MEMStore(MEMPeek(0xAE) | (MEMPeek(0xAF) << 8),data[i]);                       // (As the KERNAL does : it can load over these)
+            const uint8_t low = MEMPeek(0xAE) + 1;
+            MEMPoke(0xAE,low);
+            if (low == 0) MEMPoke(0xAF,MEMPeek(0xAF) + 1);
+        }
+        if (data[0] == 0) break;
+        D41ReadSector(data[0],data[1],data);
+    }
+    MEMPoke(0x90,MEMPeek(0x90) | 0x40);                                                        // The end of the file
+    return true;
+}
+
+/**
+ * @brief      The CPU has jammed at LOAD's loop.
+ */
+static bool _LoadTrapped(void) {
+    if (cpu8502.pc != C128_K_LOAD_LOOP || MEMPeek(cpu8502.pc) != C128_K_JAM) return false;
+    cpu8502.jammed = false;
+    if (loading1541 != C128_LOAD_REAL && _QuickLoad()) { cpu8502.pc = C128_K_LOAD_DONE;return true; }
+    cpu8502.a = 0xFD;cpu8502.pc += 2;                                                   // LDA #$FD, which was there
+    cpu8502.p = (cpu8502.p & ~M65_P_Z) | M65_P_N;
+    return true;
+}
+
+/**
+ * @brief      Have it jam there, if there is a 1541, and it is the KERNAL that this knows.
+ */
+static void _CatchLoad(bool on) {
+    uint8_t *const p = &c128Memory.kernal64[C128_K_LOAD_LOOP - 0xE000];
+    if (p[1] == 0xFD && p[2] == 0x25 && p[3] == 0x90) p[0] = on ? C128_K_JAM : 0xA9;
+}
+
 /**
  * @brief      A mode that is to have a 1541 does, if there is a disk image in drive 8. If not, the KERNAL's routines are
  *             caught, and drives 8 to 11 are DRVTrap()'s. C128 mode only has one if it is asked for, as it is slow.
@@ -238,6 +301,7 @@ static void _Look1541(void) {
     if (wanted && !D41Exists()) { if (D41Insert(disk) && !D41Create(rom1541,clock)) LOG("There is no memory for a 1541"); }
     if (!wanted) D41Destroy();
     DRVPatch(!D41Exists());
+    _CatchLoad(D41Exists());
 }
 
 void C128DiskChanged(void) {
@@ -409,7 +473,7 @@ static void KEEPINRAM(_RunTo)(int64_t to) {
         const int used = c128Memory.isZ80 ? Z80Execute(budget) : CPUExecute8502(budget);
         #endif
         running = false;
-        if (__builtin_expect(cpu8502.jammed,0)) _Trapped();                         // (The KERNAL wants a drive.)
+        if (__builtin_expect(cpu8502.jammed,0) && !_LoadTrapped()) _Trapped();                         // (The KERNAL wants a drive.)
         C128GetStatistics()->cycles += used;
         const int total = over + used;
         if (stepping) { stepping = false;if (used > 0) clock = cycleAt[(used - 1) & 15] + 1; }

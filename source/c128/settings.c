@@ -86,6 +86,7 @@ static const struct {
     { "columns",40,80,_GetColumns,_SetColumns },                                    // The 40/80 key
     { "turbo",0,1,_GetTurbo,_SetTurbo },
     { "z80speed",0,2,C128GetZ80Speed,C128SetZ80Speed },
+    { "loading1541",0,2,C128Get1541Loading,C128Set1541Loading },                    // As a real one, quick LOAD, and flat out too
     { "real1541",0,1,_GetReal,_SetReal },                                           // In C64 mode
     { "real1541c128",0,1,_GetReal128,_SetReal128 },                                 // In C128 mode
     { "sid8580",0,1,SETGet8580,SETSet8580 },

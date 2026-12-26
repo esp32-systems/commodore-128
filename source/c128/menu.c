@@ -178,6 +178,11 @@ static void _ChangeSpeed(int direction) { C128SetSpeed(C128GetSpeed() == 1 ? 0 :
 static void _Volume(char *buffer,int size) { snprintf(buffer,size,"%d%%",SETGetVolume()); }
 static void _ChangeVolume(int direction) { SETSetVolume((SETGetVolume() / 10 * 10 + direction * 10 + 110) % 110); }
 
+static void _Loading(char *buffer,int size) {
+    static const char *names[] = { "As a real one","Quick LOAD","Quick, flat out" };
+    snprintf(buffer,size,"%s",names[C128Get1541Loading()]);
+}
+static void _ChangeLoading(int direction) { C128Set1541Loading((C128Get1541Loading() + direction + 3) % 3); }
 static void _Real(char *buffer,int size) { snprintf(buffer,size,"%s",C128GetReal1541(true) ? "A 1541" : "Fast, not a 1541"); }
 static void _ChangeReal(int direction) { C128SetReal1541(true,!C128GetReal1541(true)); }
 static void _Real128(char *buffer,int size) { snprintf(buffer,size,"%s",C128GetReal1541(false) ? "A 1541" : "Fast, not a 1541"); }
@@ -215,6 +220,7 @@ static const ITEM items[] = {
     { "Cartridge",_Cartridge,NULL,_BrowseCartridge },
     { "C64 mode's drive 8",_Real,_ChangeReal,NULL },
     { "C128 mode's drive 8",_Real128,_ChangeReal128,NULL },
+    { "The 1541 loads",_Loading,_ChangeLoading,NULL },
     { NULL,NULL,NULL,NULL },
     { "Picture (Win key)",_Picture,_ChangePicture,NULL },
     #ifndef RUNTIME

@@ -69,6 +69,7 @@ void MEMChanged(void);                                                          
 uint8_t MEMPort(void);                                                              // What $0001 puts out
 uint8_t MEMPeek(uint16_t a);                                                        // As the CPU that is running sees it, but not the chips
 void MEMPoke(uint16_t a,uint8_t d);
+void MEMStore(uint16_t a,uint8_t d);                                                // As an 8502 instruction does
 
 void CPUReset8502(void);
 int CPUExecute8502(int cycles);

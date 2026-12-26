@@ -80,6 +80,7 @@ static void _Options(void) {
         #ifdef CPU_DEBUGGER
         if (strcmp(option,"-debug") == 0) DBGStartStopped();
         #endif
+        if (strcmp(option,"-slowdrive") == 0) C128Set1541Loading(C128_LOAD_REAL);
         if (strcmp(option,"-fastdrive") == 0) C128SetReal1541(true,false);
         if (strcmp(option,"-realdrive") == 0) C128SetReal1541(false,true);
         if (strcmp(option,"-8580") == 0) SETSet8580(1);

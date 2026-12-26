@@ -387,6 +387,7 @@ static __attribute__((noinline)) void KEEPINRAM(_WriteTwice)(uint16_t a,uint8_t 
     if (a >= 0xD000 && a < 0xE000) _WriteSlow(a,old,left + 1);
     _WriteSlow(a,d,left);
 }
+void MEMStore(uint16_t a,uint8_t d) { _Write(a,d,0); }                              // As an instruction would
 ALWAYS void _WriteBoth(uint16_t a,uint8_t old,uint8_t d,int left) {
     const uintptr_t p = map->write[a >> 10];
     if (__builtin_expect(p != 0 && a >= 2,1)) *(uint8_t *)(p + a) = d; else _WriteTwice(a,old,d,left);

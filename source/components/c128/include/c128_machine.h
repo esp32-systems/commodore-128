@@ -42,6 +42,9 @@ typedef struct {
 //      c128_machine.c
 void C128SetReal1541(bool is64,bool on);                                            // Have one, in C64 mode or C128 mode, for a disk image
 bool C128GetReal1541(bool is64);
+enum { C128_LOAD_REAL,C128_LOAD_QUICK,C128_LOAD_FLAT_OUT };                            // Its speed : a real one's, or LOAD is quick, or
+void C128Set1541Loading(int how);                                                    // also everything is flat out while it is used
+int C128Get1541Loading(void);
 void C128DiskChanged(void);                                                         // What is in drive 8 is something else
 bool C128Initialise(void);                                                          // Early, for its memory. false if there isn't enough
 void C128SetROMs(const ROMFILE *roms);                                              // Then these, in C128ROM's order, before C128Reset()

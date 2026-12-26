@@ -30,6 +30,7 @@ In `source/c128` :
 | `-cart <file>` | A cartridge : a `.crt`, `.bin` or `.rom` |
 | `-turbo` | The 8502 as fast as it will go |
 | `-z80speed <n>` | 0 as a real C128's, 1 all of 4MHz, 2 turbo |
+| `-slowdrive` | The 1541 loads as slowly as a real one |
 | `-fastdrive` | C64 mode's drive 8 isn't a 1541, so is faster |
 | `-realdrive` | C128 mode's drive 8 is a 1541, for programs with their own loader, such as GEOS 128 |
 | `-8580` | The newer SID |
@@ -79,6 +80,7 @@ It changes the mode to start in, the 40/80 key, 50Hz or 60Hz, 128K or 256K, the 
 - **Drives** can hold an image or a directory.
 - **C64 mode's drive 8** is a real 1541, as slow as one, for a D64 or G64. "Fast, not a 1541" loads quicker, but games with their own loaders won't work.
 - **C128 mode's drive 8** is fast, and not a 1541. A program that puts its own code in the drive, such as GEOS 128, needs "A 1541", which is as slow as one. CP/M doesn't use it.
+- **The 1541 loads** : "Quick LOAD" is as it starts. The 1541 opens the file, and the rest comes straight from the D64. Games' own loaders are still as slow as they were : "Quick, flat out" makes everything as fast as it can be while the drive is in use, music too. "As a real one" changes nothing. Quick LOAD is only in C64 mode.
 - **The mouse** is a 1351, in port 1. Holding its button there upsets typing, as on a real one.
 
 ## Turbo, from a program
