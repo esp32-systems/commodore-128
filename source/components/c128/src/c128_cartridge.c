@@ -116,11 +116,13 @@ static bool _ReadCRT(int size) {
     }
     if (is128) { type = CRT_NORMAL;startExrom = startGame = false;return c128Cartridge.external[0] != NULL || c128Cartridge.external[1] != NULL; }
     switch (type) {
-        case CRT_NORMAL: case CRT_ZAXXON: case CRT_OCEAN: case CRT_DINAMIC: case CRT_SYSTEM_3: case CRT_MAGIC_DESK: case CRT_FUN_PLAY:
+        case CRT_NORMAL: case CRT_ZAXXON: case CRT_DINAMIC: case CRT_SYSTEM_3: case CRT_MAGIC_DESK: case CRT_FUN_PLAY:
             break;
-        case CRT_ACTION_REPLAY: case CRT_SIMONS: case CRT_REX:                      // How they start, whatever the file has
+        case CRT_OCEAN:                                                             // (Some files say they are 8K.)
+            startExrom = true;startGame = bankCount <= 32;break;
+        case CRT_ACTION_REPLAY: case CRT_REX:                                       // How they start, whatever the file has
             startExrom = true;startGame = false;break;
-        case CRT_FINAL_1: case CRT_FINAL_3: case CRT_WESTERMANN: case CRT_COMAL: case CRT_SUPER_GAMES:
+        case CRT_FINAL_1: case CRT_FINAL_3: case CRT_WESTERMANN: case CRT_COMAL: case CRT_SUPER_GAMES: case CRT_SIMONS:
             startExrom = startGame = true;break;
         case CRT_EASY_FLASH:
             startExrom = false;startGame = true;break;
@@ -292,7 +294,7 @@ bool KEEPINRAM(CARWrite)(uint16_t a,uint8_t d) {
         case CRT_SUPER_GAMES:
             if (!io2 || locked) return false;
             _Change(d & 3,!(d & 4),!(d & 4));
-            if (d & 8) locked = (d & 4) != 0;
+            if (d & 8) locked = true;                                               // Until a reset, on or off
             return true;
         case CRT_COMAL:
             if (!io2) _Change(d & 3,!(d & 0x40),!(d & 0x40));

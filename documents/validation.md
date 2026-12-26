@@ -97,6 +97,7 @@ Everything ticked was on the **PC**. Only Mayhem in Monsterland and Elite have b
 | Elite 128 v0.8, v0.9 | Game | ✓ |  |  | Both played from C64 mode : launched from Lave with F1, and flying. In German |
 | Elite 128 (en-de) | Game | ✓ |  |  | Played from C64 mode : docked at Lave, bought cargo, launched with F1 and flew |
 | Bubble Mania | Game | ✓ |  |  | Played with random joystick moves : the player, the water and the score |
+| Every type of banked cartridge that is here (14), and a function ROM | Cartridge | ✓ |  |  | Small ones made by `cartridges.py`, the same as in VICE for each bank and setting. A function ROM starts from BASIC, and is seen in the banks it should be |
 | Alf | Cartridge | ✓ |  |  | Played : through the tunnels of the colour cave, with the maze scrolling |
 | Alphabet Zoo | Cartridge | ✓ |  |  | Played with random joystick moves : the maze with its letters, and the time counting down |
 | Avenger | Cartridge | ✓ |  |  | Played with random joystick moves : the invaders come down, shots both ways, a base lost |

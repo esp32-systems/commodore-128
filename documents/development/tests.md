@@ -9,6 +9,7 @@ All need the PC version built first (`make emulator` in `source/c128`), and run 
 | `make -C source/components/cpu6502/test test` | Tests for each opcode | Seconds | The 6502 |
 | `source/tests/z80/zexdoc.py` | A real Z80's results | 6 minutes | ZEXDOC's 67 tests, eight at once. Needs `disks/z80/zexdoc.com` |
 | `source/tests/timing/timing.py` | VICE's `x64sc` | 5 seconds | Chips, read at every cycle after something starts |
+| `source/tests/cartridges/cartridges.py` | VICE's `x64sc` and `x128` | 15 seconds | Each type of banked cartridge, and a function ROM, made by it. Give it the ROMs' directory |
 | `source/tests/timing/pictures.py` | VICE's `x64sc` | 6 seconds | The VIC's picture, each pixel |
 | `source/tests/timing/pictures80.py` | VICE's `x128` | 10 seconds | The 8568's picture, each pixel |
 
