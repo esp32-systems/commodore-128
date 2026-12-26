@@ -125,3 +125,7 @@ Everything ticked was on the **PC**. Only Mayhem in Monsterland and Elite have b
 | Changing disks in CP/M | 1571 status | ✓ | n/a | The "disk changed" status | The change is noticed, and DIR shows the new disk |
 | MFM disks | 1571 WD1770 |  | n/a | WD1770 MFM sector read failures | Not emulated |
 | ZEXDOC | Z80 | ✓ | n/a | Every documented instruction and flag | 67 of 67 passed. Run again on 24th December |
+
+## Relative files
+
+`python3 source/tests/relative.py`, on the PC, 26th December 2026 : all right. BASIC makes files in a directory and in each kind of image, with records of 33 to 254 bytes and up to 3000 of them, writes in any order, changes part of a record, reads them back, and copies them. Then a checker that uses nothing of the emulator's reads the image as the disk's format says : the chain, the side sectors, the 1581's super side sector, the block map, and every record. It wasn't compared with a real drive, or VICE.

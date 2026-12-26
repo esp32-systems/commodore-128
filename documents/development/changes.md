@@ -4,6 +4,7 @@ What has changed, newest first.
 
 ## 26th December 2026 : since version 1.0
 
+- **Relative files.** `OPEN2,8,2,"NAME,L,"+CHR$(50)` makes one with records of 50 bytes, and the drive's `P` command goes to a record. They work in `.d64`, `.d71` and `.d81` images, as the real drives have them, and in directories, as `.rel` files (a byte with the records' length, then the records).
 - **The board's green LED flashes while something loads.**
 - **The VIA's timer 1 doesn't go off again after a one shot** if free running is turned on later, until the timer is written. The Oric's ROM showed it.
 - **LOAD from the 1541 is quick** in C64 mode : the drive finds the file and opens it, and the rest is copied from the D64 in no time. "The 1541 loads" in the menu, and `-slowdrive`, make it a real one's speed.

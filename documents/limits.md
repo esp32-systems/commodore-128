@@ -81,7 +81,7 @@ Measured by `control.py cores` on 24th December 2026, with every frame at the ri
   is a real 1541 for a D64 or G64 in drive 8, and they do.
 - When the KERNAL's routines are caught, its ROM reads differently in 8 places, so a program that adds it up says that it is bad. The
   C64 Diagnostic does, unless there is a D64 or G64 in drive 8.
-- C128 mode : no relative files. The 1571's burst commands work, but not for MFM disks. `M-R` only answers enough to look like a 1571. `B-A` and `B-F` do
+- C128 mode : the 1571's burst commands work, but not for MFM disks. `M-R` only answers enough to look like a 1571. `B-A` and `B-F` do
   nothing.
 - A real 1541 is as slow as it was : about 400 bytes a second. LOAD isn't, in C64 mode, from a D64 : Bubble Bobble takes 1.7 seconds on the board, where it took over 72. Games' own loaders are still slow. "Quick, flat out" is only 1.6 times as fast on the board while the 1541 works, as that is a whole computer too (4.6 times when it doesn't). The menu can turn the 1541 off.
 - The 1541 is only unit 8. Its disk is saved a second after it was last written to.
