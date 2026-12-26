@@ -33,13 +33,6 @@ Outstanding work only. **When something is done, take it out of here**, and tick
 - Cartridges.
 - 60Hz, the menu, and the debugger.
 
-## For the owner
-
-- Listen to a tune on both the PC and the board.
-- Does the monitor show 50Hz, and is Mayhem in Monsterland smooth then ?
-- "User tested" in `validation.md` : no row is ticked yet.
-- **Before the repository is made public** : whether the CP/M disks can be published. See `development/sources.md`.
-
 ## Waiting for something
 
 - A second SID : when the owner asks. The code is ready for it.
