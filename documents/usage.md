@@ -56,6 +56,21 @@ Put disks on the SD card, in `/c128`. For CP/M, one called `cpm.d64` there goes 
 | Ctrl-Escape | Restart, in the mode the menu says |
 | Scroll Lock | The debugger |
 
+## The debugger
+
+| | |
+| --- | --- |
+| Scroll Lock | Stop, and run again |
+| F5, Escape | Run |
+| F7, F8 | One instruction, or over a call |
+| F9 | A breakpoint at the top line, or none |
+| F2 | Back to where it is |
+| F1 | Restart |
+| F3, then F4 and F6 | The memory is a page of the RAM, and the one before or after |
+| 0-9, A-F | The code's address. With Shift, the memory's |
+| Up, Down | The memory, a screenful back or on |
+| Tab, held | The picture |
+
 ## The C128's keys
 
 | PC | C128 | PC | C128 |
@@ -93,4 +108,8 @@ It needs a system disk in drive 8. The newest is `cpm.system.622-3282252.d64` : 
 
 ## Controlling it from the PC
 
-`source/scripts/control.py -h` lists what it can do : copy files, change disks, press keys, take pictures, read memory and measure. `-r` is for the PC version, started with `-control`.
+`source/scripts/control.py` controls the emulator from a PC while it runs : the board, over its USB-C cable, or with `-r` the PC version, if that was started with `-control`. It copies files, starts programs, presses keys, takes pictures, reads and changes memory, and measures the speed. [control.md](control.md) has all its commands, as `-h` does.
+
+```
+control.py shot   save the display, as shot.png
+```

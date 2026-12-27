@@ -2,6 +2,12 @@
 
 What has changed, newest first.
 
+## Not released yet
+
+- The mouse's right button is the right one. It was the middle one.
+- **`control.py` is the same in every one of these emulators.** What is only for this one is in `machine.py`, beside it. All the commands are in `documents/control.md`. Some have changed : `run` takes its frames in decimal. It can `try` a file from the PC, and `shot` takes PNG or PPM.
+- **The debugger's keys are the same in every one of these emulators.** Up and Down move its memory, and Escape runs it. They are all in `documents/usage.md`.
+
 ## 26th December 2026 : version 1.1
 
 - **Cartridges are as the real ones** in three things that a test of every type found : Ocean's 8K files are 16K, with the bank in both halves ; Super Games' register locks when it is on too ; Simons' BASIC starts with all 16K. A C128's function ROMs have been tried, and work.
