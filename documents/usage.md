@@ -113,3 +113,7 @@ It needs a system disk in drive 8. The newest is `cpm.system.622-3282252.d64` : 
 ```
 control.py shot   save the display, as shot.png
 ```
+
+## The launcher
+
+On a board with the launcher, which keeps several systems in its flash, **Shift-Pause goes to the launcher's menu**. The machine is stopped at once, as when the board is reset. Without the launcher it does nothing.
