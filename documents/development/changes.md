@@ -2,7 +2,7 @@
 
 What has changed, newest first.
 
-## Not released yet
+## 28th December 2026 : version 1.3
 
 - **On the SD card, everything is in `/commodore-128`** : the ROMs in `/commodore-128/system`, which were in `/roms`. It was `/c128` for the rest. Move yours, or it won't find them.
 
