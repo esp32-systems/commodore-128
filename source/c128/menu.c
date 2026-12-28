@@ -88,6 +88,14 @@ static char shown[ROWS][COLUMNS];                                               
 static bool shownLit[ROWS];                                                         // and the row that is chosen
 static bool drawBox = true;                                                         // None of it is
 
+/**
+ * @brief      A list that would start at the top of the storage starts in the computer's own directory, if there is one.
+ */
+static void _StartAtHome(void) {
+    FSOBJECTINFO info;
+    if (strcmp(directory,"/") == 0 && FSStatus("/commodore-128",&info) >= 0 && info.isDirectory) strcpy(directory,"/commodore-128");
+}
+
 static void _Open(void);
 static void _Close(void);
 
@@ -294,6 +302,7 @@ static void _Browse(int what) {
     snprintf(directory,sizeof(directory),"%s",(what != CARTRIDGE) ? DRVWhere(what) : CARWhere()[0] ? CARWhere() : DRVWhere(0)); // It starts where the drive is.
     char *slash = strrchr(directory,'/');
     slash[(slash == directory) ? 1 : 0] = '\0';
+    _StartAtHome();
     browsing = true;browsingFor = what;
     _ReadDirectory();
 }
