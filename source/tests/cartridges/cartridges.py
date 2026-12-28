@@ -223,7 +223,7 @@ def Function():                                                                 
     return "function","look at them"
 
 if len(sys.argv) < 2: sys.exit("cartridges.py <roms> [name ...]")
-os.mkdir(os.path.join(work,"roms"));os.symlink(os.path.abspath(sys.argv[1]),os.path.join(work,"roms/commodore-128"))
+os.mkdir(os.path.join(work,"commodore-128"));os.symlink(os.path.abspath(sys.argv[1]),os.path.join(work,"commodore-128/system"))
 names = sys.argv[2:] or list(T)
 with concurrent.futures.ThreadPoolExecutor(4) as pool:
     results = list(pool.map(Try,names)) + ([] if sys.argv[2:] else [Function()])

@@ -14,7 +14,7 @@ In `source/c128` :
 
 **Or without building it** : each release has all three, ready made. `install.md` explains how to install them.
 
-**It needs the C128's ROMs**, which aren't included : they go in `/roms/commodore-128/` on the SD card, or `build/roms/commodore-128/` for the PC. `roms.md` says what they are, and where to get them.
+**It needs the C128's ROMs**, which aren't included : they go in `/commodore-128/system/` on the SD card, or `build/roms/commodore-128/` for the PC. `roms.md` says what they are, and where to get them.
 
 ## The PC version
 

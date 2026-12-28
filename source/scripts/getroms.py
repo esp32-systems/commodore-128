@@ -12,7 +12,7 @@
 #       python3 getroms.py <vice's data directory> [directory]
 #
 #       The second is build/roms/commodore-128 if not given, where the PC's emulator looks as well as in
-#       /roms/commodore-128 on its storage. "control.py roms" sends them from there to the SD card. Any that
+#       /commodore-128/system on its storage. "control.py roms" sends them from there to the SD card. Any that
 #       aren't there, or aren't right, are listed : the rest are still copied. See documents/roms.md.
 #
 import hashlib,os,sys
