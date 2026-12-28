@@ -1468,7 +1468,7 @@ void DRVReset(void) {
     for (int i = 0;i < DRV_UNITS;i++) {
         UNIT *u = &units[i];
         u->interleave = BURST_INTERLEAVE;u->diskChanged = false;
-        if (first) { strcpy(u->dir,_IsDirectory("/c128") ? "/c128" : "/");u->inImage = false; }
+        if (first) { strcpy(u->dir,_IsDirectory("/commodore-128") ? "/commodore-128" : "/");u->inImage = false; }
         _CloseAll(u);
         u->naming = -1;u->commandLength = u->answerLength = 0;
         _Status(u,73,"CBM DOS V3.0 1571",0,0);

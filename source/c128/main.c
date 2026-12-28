@@ -181,7 +181,7 @@ int MAINPROGRAM(void) {
     NETInitialise();
     if (!C128Initialise()) { LOG("Not enough memory");return 1; }
     CTLSetWaiting(true);
-    if (!ROMLoad("c128",roms,CTLUpdate)) return 1;
+    if (!ROMLoad("commodore-128",roms,CTLUpdate)) return 1;
     C128SetROMs(roms);
     for (int i = 0;i < C128_ROMS;i++) if (i != ROM_1541) ROMFree(&roms[i]);
     CTLSetWaiting(false);

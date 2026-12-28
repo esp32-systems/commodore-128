@@ -11,13 +11,13 @@
 #
 #       python3 getroms.py <vice's data directory> [directory]
 #
-#       The second is build/roms/c128 if not given, where the PC's emulator looks as well as in
-#       /roms/c128 on its storage. "control.py roms" sends them from there to the SD card. Any that
+#       The second is build/roms/commodore-128 if not given, where the PC's emulator looks as well as in
+#       /roms/commodore-128 on its storage. "control.py roms" sends them from there to the SD card. Any that
 #       aren't there, or aren't right, are listed : the rest are still copied. See documents/roms.md.
 #
 import hashlib,os,sys
 
-TARGET = os.path.join(os.path.dirname(os.path.abspath(__file__)),"../../build/roms/c128")
+TARGET = os.path.join(os.path.dirname(os.path.abspath(__file__)),"../../build/roms/commodore-128")
 ROMS = {                                                                        # SHA-256 of each
     "C128/basiclo-318018-04.bin":"ccb0d516219f12857fef3ae7409fff072e47b9480d7eafb5eea7e0b188c958f5",
     "C128/basichi-318019-04.bin":"121b7c7f15f9b72e83f293f8fb3c4686730ee02359cea71d18a72c6f489cd2d7",

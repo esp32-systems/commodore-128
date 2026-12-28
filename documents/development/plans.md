@@ -273,7 +273,7 @@ PC :
 Board, the same ones. **A program must work on the PC before it is tried on the board** (the owner) :
 
 - [x] The board starts with its program in PSRAM. (The video queue was too big for the memory left. It now fits what there is.)
-- [x] The test files are on its card, in `/c128/tests`. `vice.md` there says what the short names are.
+- [x] The test files are on its card, in `/commodore-128/tests`. `vice.md` there says what the short names are.
 - [ ] CP/M : starting, formatting two sides, copying, changing disks.
 - [ ] C64 games, with Mayhem in Monsterland and the other fast loaders at full speed.
 - [ ] 60Hz, the menu, and the debugger.

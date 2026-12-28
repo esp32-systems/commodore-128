@@ -14,7 +14,7 @@ In `source/c128` :
 
 **Or without building it** : each release has all three, ready made. `install.md` explains how to install them.
 
-**It needs the C128's ROMs**, which aren't included : they go in `/roms/c128/` on the SD card, or `build/roms/c128/` for the PC. `roms.md` says what they are, and where to get them.
+**It needs the C128's ROMs**, which aren't included : they go in `/roms/commodore-128/` on the SD card, or `build/roms/commodore-128/` for the PC. `roms.md` says what they are, and where to get them.
 
 ## The PC version
 
@@ -44,7 +44,7 @@ In `source/c128` :
 
 ## The board
 
-Put disks on the SD card, in `/c128`. For CP/M, one called `cpm.d64` there goes in drive 8 by itself, if nothing else is in it.
+Put disks on the SD card, in `/commodore-128`. For CP/M, one called `cpm.d64` there goes in drive 8 by itself, if nothing else is in it.
 
 ## Keys that aren't the C128's
 

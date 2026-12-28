@@ -4,11 +4,11 @@ The C128 needs seven. None is in the repository, or built in.
 
 ## Where they go
 
-**`/roms/c128/` on the SD card**, each as a file of its own, with the name it has below. Download them, make the two directories, and put them there. There is nothing to build or join.
+**`/roms/commodore-128/` on the SD card**, each as a file of its own, with the name it has below. Download them, make the two directories, and put them there. There is nothing to build or join.
 
 - If any is missing, or is the wrong size, the display lists it. It starts by itself when they are all there.
 - Or fetch them on the PC (below), and send them to a board that is running, even one that is waiting for them : `python3 source/scripts/control.py roms`.
-- **On the PC** the "SD card" is the `-storage` directory, so it is `roms/c128/` in that. If they aren't there, `build/roms/c128/`, beside the program, is looked in. That is where `getroms.py` puts them.
+- **On the PC** the "SD card" is the `-storage` directory, so it is `roms/commodore-128/` in that. If they aren't there, `build/roms/commodore-128/`, beside the program, is looked in. That is where `getroms.py` puts them.
 
 ## What is needed
 
@@ -32,7 +32,7 @@ Unlike the X16 and the Aquarius+, there is no project of the C128's own that giv
 - **C64 Forever**, sold by Cloanto, https://www.c64forever.com/. It says it emulates the C128, "with legal CBM system ROMs". It hasn't been tried here : its files may have other names or be other versions, so compare the sums. It wasn't checked that the 1541's is there.
 - **VICE**, https://vice-emu.sourceforge.io/, has them in its `data` directory (`C128` and `DRIVES`), which is where this project's came from. It is a well known emulator, not a pirate site, but nothing was found saying that Commodore's owners allow it.
 
-To copy them from VICE's `data` directory to `build/roms/c128`, checking each one's SHA-256 :
+To copy them from VICE's `data` directory to `build/roms/commodore-128`, checking each one's SHA-256 :
 
 ```
 python3 source/scripts/getroms.py /path/to/vice/data
@@ -51,7 +51,7 @@ python3 source/scripts/getroms.py /path/to/vice/data
 | [`cpm.utilities3.d64`](https://www.zimmers.net/anonftp/pub/cbm/demodisks/c128/cpm.utilities3.d64.gz) | Utilities | `529299eb58ad89af749d347498fcb66c4239e5a88d9c2d8c614b27edd3266065` |
 | [`cpm.622-5002336.d81`](https://www.zimmers.net/anonftp/pub/cbm/demodisks/c128/cpm.622-5002336.d81.gz) | The 3.5" disk, of 28th May 1987 | `5d803c0222f15cac76a6cfd7a2f15c2db13a99a5489cf1a0ebfb26a024b58819` |
 
-They are compressed. Unpack each with `gzip -d <file>`, or 7-Zip on Windows, and put it in `/c128` on the SD card (on the PC, `c128` in the `-storage` directory). One called `cpm.d64` there, or either system disk with its own name, goes in drive 8 by itself.
+They are compressed. Unpack each with `gzip -d <file>`, or 7-Zip on Windows, and put it in `/commodore-128` on the SD card (on the PC, `c128` in the `-storage` directory). One called `cpm.d64` there, or either system disk with its own name, goes in drive 8 by itself.
 
 [`README.cpm.disks.txt`](https://www.zimmers.net/anonftp/pub/cbm/demodisks/c128/README.cpm.disks.txt) says how they differ.
 

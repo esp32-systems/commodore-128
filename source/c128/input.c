@@ -60,7 +60,7 @@ void INPInitialise(void) { KBDSetKeyHandler(_KeyChanged); }
 void INPStart(int mode) {
     if (mode == START_AUTO) mode = (CARWhere()[0] == '\0' && DRVIsCPM(0)) ? START_Z80 : START_C128;
     if (mode == START_Z80 && DRVWhere(0)[strlen(DRVWhere(0)) - 1] == '/') {
-        static const char *names[] = { "/c128/cpm.d64","/c128/cpm.system.622-3282252.d64","/c128/cpm.system.6228151676.d64" };
+        static const char *names[] = { "/commodore-128/cpm.d64","/commodore-128/cpm.system.622-3282252.d64","/commodore-128/cpm.system.6228151676.d64" };
         for (unsigned i = 0;i < sizeof(names) / sizeof(names[0]) && !DRVInsert(0,names[i]);i++) { }
     }
     C128Reset((C128START)mode);

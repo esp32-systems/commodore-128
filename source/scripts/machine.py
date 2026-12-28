@@ -19,7 +19,7 @@ from control import *
 
 NAME = "the Commodore 128"
 GREETING = "C128CONTROL"
-ROMS = "c128"
+ROMS = "commodore-128"
 HAS = "sound network profile regs load type joy mouse nmi screen"
 FRAME_RATE = 985248 / (312 * 63)   # 50.12 frames a second
 REGISTERS = ["A","X","Y","S","P","PC","AF","BC","DE","HL","IX","IY","SP","PC","CPU","MMU","COMMON","PORT"]
