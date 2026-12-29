@@ -19,6 +19,7 @@ From the Commodore 64 emulator, which was compared with VICE more closely :
 - **An Action Replay stays as it was left** when a program turns its register off.
 - **`STA` with an index reads the address before it writes to it**, which clears a CIA's flags. Pool Billard needs it.
 - **An instruction can end in the VIC's registers**, as one at `$CFFF` does.
+- **A quick tap of Scroll Lock always stops it for the debugger**, and quick taps of the debugger's own keys work too. One that was let go before the debugger looked was missed.
 
 ## 28th December 2026 : version 1.3
 
