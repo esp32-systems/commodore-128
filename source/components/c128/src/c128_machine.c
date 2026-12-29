@@ -635,7 +635,23 @@ void KEEPINRAM(C128RunFrame)(bool draw) {
     VIDEndFrame();
 }
 
+/**
+ * @brief      What is in RAM when a C128 is turned on. The last game can't be left in it, as in C64 mode the KERNAL starts
+ *             what is at $8000 if it has CBM80 there.
+ */
+static void _FillRAM(void) {
+    for (int b = 0;b < C128_BANKS;b++) {
+        for (int a = 0;a < 0x10000;a++) c128Memory.ram[b][a] = (a & 64) ? 0xFF : 0;
+    }
+}
+
+/**
+ * @brief      Turn it off and on.
+ *
+ * @param[in]  start  The mode it starts in
+ */
 void C128Reset(C128START start) {
+    _FillRAM();
     if (start == START_Z80) c128Memory.key4080 = true;                              // CP/M is for 80 columns.
     irqs = 0;over = 0;
     D41Destroy();                                                                   // (Before the clock it follows changes)
@@ -665,9 +681,6 @@ bool C128Initialise(void) {
     cia1.inA = _KeysA;cia1.inB = _KeysB;cia1.changed = _KeysChanged;cia1.setInterrupt = _Interrupt1;cia1.sent = DRVBurstByte;
     cia2.inA = _SerialA;cia2.inB = _UserB;cia2.changed = _PortChanged;cia2.setInterrupt = _Interrupt2;
     if (!MEMInitialise(&chips) || !VDCInitialise() || !VIDInitialise()) return false;
-    for (int b = 0;b < C128_BANKS;b++) {                                            // As RAM is when it is turned on
-        for (int a = 0;a < 0x10000;a++) c128Memory.ram[b][a] = (a & 64) ? 0xFF : 0;
-    }
     return true;
 }
 
