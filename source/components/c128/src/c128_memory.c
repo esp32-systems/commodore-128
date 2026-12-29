@@ -394,6 +394,12 @@ ALWAYS void _WriteBoth(uint16_t a,uint8_t old,uint8_t d,int left) {
 }
 
 /**
+ * @brief      One of the VIC's first MEM_CHIP_CODE registers has been written. An instruction at $CFFE or $CFFF ends in
+ *             them, so they are kept where M65_FETCH looks : they read as they were written. (Lorenz's tests do this.)
+ */
+void KEEPINRAM(MEMSetChipCode)(int reg,uint8_t d) { chipCode[0x1000 + reg] = c128Cartridge.slow ? 0x02 : d; }
+
+/**
  * @brief      Read an instruction from the chips. The rest of it is put where M65_FETCH looks, until the next.
  *
  * @return     It, or $02 if this isn't the chips.
@@ -413,8 +419,8 @@ static __attribute__((noinline)) uint8_t _FetchChip(uint16_t a,int cycles) {
 #define M65_CPU                     cpu8502
 #define M65_NAME(n)                 CPU##n##8502
 #define M65_READ(a,left)            _Read(a,left)
-#define M65_WRITE(a,d,left)         _Write(a,d,left)
-#define M65_WRITE_RMW(a,o,d,left)   _WriteBoth(a,o,d,left)
+#define M65_WRITE(a,d,left)         { cpu8502.pc = pc;_Write(a,d,left); }          // (The VIC can fetch the next opcode)
+#define M65_WRITE_RMW(a,o,d,left)   { cpu8502.pc = pc;_WriteBoth(a,o,d,left); }
 #define M65_FETCH(a)                (*(uint8_t *)(map->code[(a) >> 10] + (a)))
 #include "m65_execute.h"
 

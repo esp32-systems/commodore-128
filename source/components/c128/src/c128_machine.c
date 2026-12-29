@@ -331,10 +331,10 @@ static uint8_t *_Colour(uint16_t a) {
  */
 static uint8_t KEEPINRAM(_ReadVIC)(uint16_t a,int left) {
     const int reg = a & 0x3F;
-    const int past = (reg == 0x11 || reg == 0x12) ? (int)(_Now(left) - lineStart) - C128_LINE - RASTER_AT : -1;
-    if (past < 0) return VICRead(a);
-    const int line = vic.raster;
-    vic.raster = (line + 1 < c128Timing.lines) ? line + 1 : 0;
+    if (reg != 0x11 && reg != 0x12) return VICRead(a);
+    const int at = (int)(_Now(left) - lineStart) - RASTER_AT,line = vic.raster,last = c128Timing.lines - 1;
+    if (at >= C128_LINE + (line == last)) vic.raster = (line == last) ? 0 : line + 1; // (Line 0's number is a cycle late.)
+    else if (at == 0 && line == 0) vic.raster = last;
     const uint8_t d = VICRead(a);
     vic.raster = line;
     return d;
@@ -365,7 +365,9 @@ static void _Scrolled(int64_t now);
 static void KEEPINRAM(_WriteChip)(uint16_t a,uint8_t d,int left) {
     switch ((a >> 8) & 15) {
         case 0: case 1: case 2: case 3:
+            if ((a & 0x3F) == 0x11) vic.bus = MEMPeek(cpu8502.pc);
             VICWrite(a,d,_Now(left) - lineStart);
+            if ((a & 0x3F) < MEM_CHIP_CODE) MEMSetChipCode(a & 0x3F,d);
             if ((a & 0x3F) == 0x30) _Stop();
             if ((a & 0x3F) == 0x11) _Scrolled(_Now(left));
             break;
@@ -621,6 +623,7 @@ void C128Reset(C128START start) {
     vic.cycles = C128_LINE;vic.lines = C128_LINES;vic.ends = SPRITES_AT + c128Timing.sprites;
     VICReset();VDCReset();
     CARReset();MEMReset();
+    for (int i = 0;i < MEM_CHIP_CODE;i++) MEMSetChipCode(i,0);
     if (start == START_C64) MEMSet64();
     isCPM = start == START_Z80;
     DRVReset();was64 = c128Memory.is64;accessTime = clock;_Look1541();

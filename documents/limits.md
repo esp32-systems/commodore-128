@@ -63,15 +63,13 @@ Measured by `control.py cores` on 24th December 2026, with every frame at the ri
 
 ## The VIC and CIAs, compared with VICE
 
-`source/tests/timing/timing.py` reads chips at every cycle after something starts, here and in VICE's `x64sc` with an 8565. 36 of its
-37 tests are exactly the same. In the other, `$D012` is 1 cycle out as the last line starts. `pictures.py` compares the picture : 22 of 26 are the same, pixel for pixel.
+`source/tests/timing/timing.py` reads chips at every cycle after something starts, here and in VICE's `x64sc` with an 8565, or
+an 8562 at 60Hz (`-ntsc`). All 50 tests are exactly the same, at 50Hz and at 60Hz. `pictures.py` compares the picture : all 26 are the same, pixel for pixel, at both.
 
 - The CIAs are the later ones (8521), as a C128D with an 8568 has. Tests written for the 6526 fail.
-- The light pen's X is the newer VIC's, 1 less than a 6569's. A test written for the 6569 fails. At 60Hz it hasn't been compared.
+- The light pen's X is the newer VIC's, 1 less than a 6569's. A test written for the 6569 fails.
 - Code can't run inside a CIA's registers, as two of Lorenz's tests do.
 - A timer stopped at the moment it goes past 0 can be 1 out.
-- The scroll register (`$D016`) changed in the middle of a character is wrong for that character.
-- A picture moved across by a late bad line (VSP) has the wrong first line, and up to 3 wrong characters in the first row.
 - At 2MHz, or with the Z80, the CPU is stopped at the end of an instruction, not in the middle.
 - At 2MHz the VIC's picture is drawn as usual. A real one shows rubbish.
 

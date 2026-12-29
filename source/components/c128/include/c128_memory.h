@@ -69,6 +69,8 @@ void MEMChanged(void);                                                          
 uint8_t MEMPort(void);                                                              // What $0001 puts out
 uint8_t MEMPeek(uint16_t a);                                                        // As the CPU that is running sees it, but not the chips
 void MEMPoke(uint16_t a,uint8_t d);
+#define MEM_CHIP_CODE   (0x11)                                                      // $D000 to $D010, where the sprites are
+void MEMSetChipCode(int reg,uint8_t d);                                             // One has been written
 void MEMStore(uint16_t a,uint8_t d);                                                // As an 8502 instruction does
 
 void CPUReset8502(void);

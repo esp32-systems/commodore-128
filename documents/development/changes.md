@@ -2,6 +2,17 @@
 
 What has changed, newest first.
 
+## Not released yet
+
+From the Commodore 64 emulator, which was compared with VICE more closely :
+
+- **The CIAs' serial register takes as long as it should to send**, by timer A, with its interrupt in the right cycle. It was sent at once. In C128 mode with a real 1541, the C128 tutorial stopped at its title because of that.
+- **The scroll register (`$D016`) can change in the middle of a line** without spoiling the character it is in. The side borders open where they should.
+- **A picture moved across by a late bad line (VSP, FLI)** has the right first line, and the right rubbish at its left.
+- **`$D012` is right in the cycle that line 0 starts.**
+- **The light pen is right at 60Hz.**
+- **An instruction can end in the VIC's registers**, as one at `$CFFF` does.
+
 ## 28th December 2026 : version 1.3
 
 - **On the SD card, everything is in `/commodore-128`** : the ROMs in `/commodore-128/system`, which were in `/roms`. It was `/c128` for the rest. Move yours, or it won't find them.

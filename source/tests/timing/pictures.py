@@ -20,6 +20,7 @@ import timing
 from timing import Set,Line,VICE
 
 TOP = 31                                                                    # The first line here
+VICETOP = 28 if timing.NTSC else 16                                         # and in VICE
 
 def Fill(address,pages,value = None):                                       # A page or more, with a pattern or a value
     v = "    txa\n    eor #{0}\n" if value is None else f"    lda #{value}\n"
@@ -58,13 +59,13 @@ PICTURES = [                                                                # Na
     ("Top and bottom borders open",TEXT + SpriteSet(Many(0xD001,[40]) + Set("$d003",245) + Set("$d005",255) + Set("$3fff","$a5")),
         Set("$d011","$1b") + Line(0x13 + 58) * 3 + "-   lda $d012\n    cmp #$f9\n    bne -\n" + Set("$d011","$13") + "-   lda $d012\n    cmp #$ff\n    bne -\n" + Set("$d011","$1b")),
     ("Side borders open",TEXT + Set("$d011","$0b") + SpriteSet(Many(0xD000,[88,60]) + Set("$d010",1) + Set("$d015",1)) + Set("$d011","$1b"),
-        Line(0x34) + Wait(20) + "    ldx #6\n-   dec $d016\n    inc $d016\n    #delay 46\n    dex\n    bne -\n"),
+        Line(0x34) + Wait(20) + "    ldx #6\n-   dec $d016\n    inc $d016\n    #delay 46+more\n    dex\n    bne -\n"),
     ("Scroll changed at a line",TEXT,Set("$d016",8) + Line(0x44) + Set("$d016",12) + Line(0x33) + Set("$d016",15)),
-    ("Bad lines put off (FLD)",TEXT,Set("$d011","$1b") + Line(0x13 + 29) + Wait(20) + "    ldx #20\n-   lda $d012\n    clc\n    adc #2\n    and #7\n    ora #$18\n    sta $d011\n    #delay 42\n    dex\n    bne -\n" + Set("$d011","$1f")),
-    ("Picture moved across (VSP)",TEXT,Set("$d011","$1c") + Line(0x13 + 31) + Wait(63 + 30) + Set("$d011","$1b")),
-    ("Picture moved across, further",TEXT,Set("$d011","$1c") + Line(0x13 + 31) + Wait(63 + 8) + Set("$d011","$1b")),
+    ("Bad lines put off (FLD)",TEXT,Set("$d011","$1b") + Line(0x13 + 29) + Wait(20) + "    ldx #20\n-   lda $d012\n    clc\n    adc #2\n    and #7\n    ora #$18\n    sta $d011\n    #delay 42+more\n    dex\n    bne -\n" + Set("$d011","$1f")),
+    ("Picture moved across (VSP)",TEXT,Set("$d011","$1c") + Line(0x13 + 31) + Wait(63 + timing.MORE + 30) + Set("$d011","$1b")),
+    ("Picture moved across, further",TEXT,Set("$d011","$1c") + Line(0x13 + 31) + Wait(63 + timing.MORE + 8) + Set("$d011","$1b")),
     ("Bad line every line (FLI)",BITMAP + Registers(d011 = "$3b",d018 = "$18"),
-        Line(0x13 + 30) + Wait(5) + "    ldx #0\n-   lda $d012\n    and #7\n    ora #$38\n    sta $d011\n    inx\n    cpx #80\n    nop\n    nop\n    bne -\n" + Set("$d011","$3b")),
+        Line(0x13 + 30) + Wait(5) + "    ldx #0\n-   lda $d012\n    and #7\n    ora #$38\n    sta $d011\n    inx\n    cpx #80\n    nop\n    nop\n" + "    nop\n" * (timing.MORE // 2) + "    bne -\n" + Set("$d011","$3b")),
 ]
 
 def Program(name,start,frame,folder):
@@ -100,18 +101,18 @@ def Compare(picture):
         program,stop = Program(name,start,frame,folder)
         ours,theirs,commands = [os.path.join(folder,n) for n in ("o.ppm","t.png","c")]
         os.makedirs(os.path.join(folder,"store"))
-        subprocess.run([timing.C128,"-headless","-storage",os.path.join(folder,"store"),"-c64","-speed","0","-load",program,"-frames","320","-screenshot",ours],
+        subprocess.run([timing.C128,*timing.HERE,"-headless","-storage",os.path.join(folder,"store"),"-speed","0","-load",program,"-frames","320","-screenshot",ours],
                        stdout = subprocess.DEVNULL,timeout = 50)
         open(commands,"w").write(f'break exec {stop:04x}\ncommand 1 "screenshot \\"{theirs}\\" 2"\n')
         vice = subprocess.Popen([VICE + "/src/x64sc","-config",os.path.join(folder,"rc"),"-directory",f"{VICE}/data/C64:{VICE}/data/DRIVES:{VICE}/data",
-                    "-console","-VICIImodel","6569","-sounddev","dummy","-warp","-limitcycles","60000000","-autostartprgmode","1","-moncommands",commands,"-autostart",program],
+                    "-console","-VICIImodel","6567" if timing.NTSC else "6569","-sounddev","dummy","-warp","-limitcycles","60000000","-autostartprgmode","1","-moncommands",commands,"-autostart",program],
                    env = dict(os.environ,SDL_VIDEODRIVER = "dummy"),stdout = subprocess.DEVNULL,stderr = subprocess.DEVNULL,stdin = subprocess.DEVNULL)
         end = time.time() + 30
         while time.time() < end and vice.poll() is None and not (os.path.exists(theirs) and os.path.getsize(theirs) > 0): time.sleep(0.1)
         time.sleep(0.2);vice.kill();vice.wait()
         if not os.path.exists(theirs): return name,None,None,None
         a = Image.open(ours).convert("RGB").resize((1280,240),Image.NEAREST).crop((64,0,1216,240)).resize((384,240),Image.NEAREST)
-        b = Image.open(theirs).convert("RGB").crop((0,TOP - 16,384,TOP - 16 + 240))
+        b = Image.open(theirs).convert("RGB").crop((0,TOP - VICETOP,384,TOP - VICETOP + 240))
         a.load();b.load()
     pa,pb = list(a.get_flattened_data()),list(b.get_flattened_data())                           # The palettes differ : pair the colours, by the commonest.
     pairs,match = {},{}

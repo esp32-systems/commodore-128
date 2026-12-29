@@ -6,8 +6,6 @@ Outstanding work only. **When something is done, take it out of here**, and tick
 
 ### Differences from VICE
 
-- `timing.py`, 1 of 37 : `$D012` is a cycle out as the last line starts.
-- `pictures.py`, 4 of 26. Two of them are VSP.
 - `pictures80.py`, 1 of 30 : 4 pixels at the right edge of a scrolled bitmap.
 
 ## On the board

@@ -13,12 +13,20 @@
 #       Each test starts something at exactly the same place in a frame, waits a number of cycles, and reads
 #       something : for each number of cycles. The same program is run in C64 mode here, and by x64sc.
 #
+#       -ntsc is at 60Hz. EMULATOR can be another program with a C64 mode : commodore-65's build/c65.
+#
 
 import concurrent.futures,os,subprocess,sys,tempfile,time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-C128 = os.path.join(HERE,"../../../build/c128")
+C128 = os.environ.get("EMULATOR",os.path.join(HERE,"../../../build/c128"))
 VICE = "/aux/builds/svn-mirror/vice"
+NTSC = "-ntsc" in sys.argv                                                  # An 8562 (as an 8564), not an 8565 (as an 8566)
+if NTSC: sys.argv.remove("-ntsc")
+MODEL = "8562" if NTSC else "8565"
+CIA = "1"                                                                   # The newer CIAs
+MORE = 2 if NTSC else 0                                                     # Cycles in a line, more than 63
+HERE = ["-c64","-ntsc"] if NTSC else ["-c64"]
 RESULTS = 0x6000
 
 def Timer(base,latch): return f"""
@@ -39,7 +47,7 @@ def Get(*addresses):                                                        # On
     return s
 def StartA(latch,control): return Timer("$dc00",latch) + Set("$dc0e",control)
 FREE = Timer("$dd00",0xFFFF) + Set("$dd0e","$11")
-def Line(n): return f"    ldx #{n - 0x13}\n-   #delay 58\n    dex\n    bne -\n"  # On to a line, from $13, and a few cycles
+def Line(n): return f"    ldx #{n - 0x13}\n-   #delay 58+more\n    dex\n    bne -\n"  # On to a line, from $13, and a few cycles
 def Sprites(which,line):
     return Set("$d015",which) + f"    lda #{line}\n" + "".join(f"    sta $d0{i * 2 + 1:02x}\n" for i in range(8))
 def Irq(source): return source + "    cli\n"
@@ -66,6 +74,44 @@ def Pen(low):                                                               # Po
     return Set("$dc03","$ff") + Set("$dc01","$ff") + Set("$d019","$ff") + Line(0x40) + low
 PENOFF = Set("$dc01","$ff") + Set("$dc03",0)
 SCREEN,BLANK = "$1b","$0b"
+#
+#       Timer A of CIA 2 makes an NMI, around an instruction. The handler keeps where it came from, and what its flags read.
+#
+NMI = """    jmp +
+nmi pha
+    txa
+    pha
+    tsx
+    lda $0103,x
+    sta $0402
+    lda $0104,x
+    sta $0401
+    lda $dd0d
+    sta $0403
+    pla
+    tax
+    pla
+    rti
++   lda #<nmi
+    sta $fffa
+    lda #>nmi
+    sta $fffb
+    lda #0
+    sta $0401
+    sta $0402
+    sta $0403
+    lda $dd0d
+""" + Set("$dd0d","$81") + Timer("$dd00",22) + "    ldx #1\n    lda #0\n    cli\n" + Set("$dd0e","$19")
+NMIGET = """    .fill 30,$ea
+    lda $0401
+    jsr put
+    lda $0402
+    jsr put
+    lda $0403
+    jsr put
+    ldy #$7f
+    sty $dd0d
+"""
 
 TESTS = [                                                                   # Name, cycles, $D011, started, read
     ("Timer A, 9, going round : count",40,BLANK,StartA(9,"$11"),Get("$dc04")),
@@ -80,10 +126,20 @@ TESTS = [                                                                   # Na
     ("Timer A loaded while it runs",30,BLANK,StartA(20,"$11"),Set("$dc0e","$11") + Get("$dc04","$dc04")),
     ("Timer A's latch changed",40,BLANK,StartA(9,"$11") + Set("$dc04",15),Get("$dc04")),
     ("Timer A's interrupt : when",50,BLANK,FREE + Timer("$dc00",25) + Set("$dc0d","$81") + Set("$dc0e","$19") + "    cli\n",IRQGET),
+    ("Timer's NMI and BRK",50,BLANK,NMI,"    brk\n    nop\n" + NMIGET),
+    ("Timer's NMI and a branch",50,BLANK,NMI,"    bne +\n+   nop\n" + NMIGET),
+    ("Timer's NMI and reading its flags",50,BLANK,NMI,"    lda $dd0d\n    sta $0400\n" + NMIGET),
+    ("Timer's NMI, by its latch, and BRK",40,BLANK,NMI + Set("$dd0e",0) + "    lda $dd0d\n","    lda count\n    sta $dd04\n    lda #0\n    sta $dd05\n    jsr +\n    brk\n    nop\n    jmp ++\n+   lda #$19\n    sta $dd0e\n    rts\n+\n" + NMIGET),
     ("Interrupt waiting, then masked",50,BLANK,FREE + Timer("$dc00",25) + Set("$dc0d","$81") + Set("$dc0e","$19") + "    #delay 60\n" + Set("$dc0d","$7f") + "    cli\n",IRQGET),
+    ("Timer B's interrupt : when",50,BLANK,FREE + Set("$dc06",25) + Set("$dc07",0) + "    lda $dc0d\n" + Set("$dc0d","$82") + Set("$dc0f","$19") + "    cli\n",IRQGET),
+    ("Timer B : flags, read twice",40,BLANK,Set("$dc06",20) + Set("$dc07",0) + "    lda $dc0d\n" + Set("$dc0f","$11"),Get("$dc0d","$dc0d")),
+    ("Timer B : flags, masked, read twice",40,BLANK,Set("$dc06",20) + Set("$dc07",0) + "    lda $dc0d\n" + Set("$dc0d","$82") + Set("$dc0f","$11"),Get("$dc0d","$dc0d")),
+    ("Timer A : flags, masked, read twice",40,BLANK,StartA(20,"$11") + Set("$dc0d","$81"),Get("$dc0d","$dc0d")),
+    ("Flag waiting, then allowed",40,BLANK,FREE + Timer("$dc00",9) + Set("$dc0e","$19") + "    #delay 40\n    cli\n" + Set("$dc0d","$81"),IRQGET),
+    ("Flags read as an interrupt comes",40,BLANK,FREE + Timer("$dc00",25) + Set("$dc0d","$81") + Set("$dc0e","$19") + "    cli\n","    lda $dc0d\n" + IRQGET),
     ("The raster, $D012",70,BLANK,Line(0x20),Get("$d012")),
     ("The raster's bit 8",70,BLANK,Line(0xFF),Get("$d011")),
-    ("The last line : $D012",70,BLANK,Line(0xF0) + "    ldx #71\n-   #delay 58\n    dex\n    bne -\n",Get("$d012")),
+    ("The last line : $D012",70,BLANK,Line(0xF0) + "    ldx #71\n-   #delay 58+more\n    dex\n    bne -\n",Get("$d012")),
     ("Raster interrupt's flag",70,BLANK,Set("$d012","$22") + Set("$d019","$ff") + Line(0x21),Get("$d019")),
     ("Raster interrupt : when",70,BLANK,FREE + Set("$d012","$22") + Set("$d019","$ff") + Set("$d01a",1) + Line(0x21) + "    cli\n",IRQGET),
     ("Bad line : the cycles taken",70,SCREEN,FREE + Line(0x32),Get("$dd04","$dd04","$dd04")),
@@ -105,9 +161,12 @@ TESTS = [                                                                   # Na
     ("Light pen : only once a frame",20,BLANK,Pen("    ldx #$ef\n    stx $dc01\n    ldy #$ff\n    sty $dc01\n    #delay 100\n    stx $dc01\n"),Get("$d013","$d014") + PENOFF),
     ("Light pen : low as a frame starts",3,BLANK,Pen("    ldx #$ef\n    stx $dc01\n-   bit $d011\n    bpl -\n-   bit $d011\n    bmi -\n"),Get("$d013","$d014") + PENOFF),
     ("Sprites hit each other : when",70,SCREEN,Sprites(3,0x40) + "    lda $d01e\n" + Line(0x40),Get("$d01e")),
+    ("Serial register's flag, sending",50,BLANK,StartA(9,"$51") + Set("$dc0c",0x55) + "    #delay 130\n",Get("$dc0d")),
+    ("Serial register's flag, two sent",50,BLANK,StartA(9,"$51") + Set("$dc0c",0x55) + Set("$dc0c",0xAA) + "    #delay 170\n    lda $dc0d\n    #delay 120\n",Get("$dc0d")),
+    ("Serial register's interrupt : when",50,BLANK,FREE + StartA(3,"$51") + Set("$dc0d","$88") + "    cli\n" + Set("$dc0c",0x55) + "    #delay 25\n",IRQGET),
 ]
 
-START = """
+START = f"more = {MORE}\n" + """
     * = $0801
     .word next,10
     .byte $9e
@@ -210,18 +269,18 @@ sync bit $d011                              ; (Not line $10e)
 -   cpx $d012
     bne -
     inx
-    #delay 52
+    #delay 52+more
     cpx $d012
     beq +
     nop
     bit $ea
 +   inx
-    #delay 52
+    #delay 52+more
     cpx $d012
     beq +
     bit $ea
 +   inx
-    #delay 53
+    #delay 53+more
     cpx $d012
     beq +
     nop
@@ -265,11 +324,12 @@ end
     .bend
 """
 
-def Build(tests,folder):
+def Build(tests,folder,pad = 0):                                            # pad moves them all on, if a delay crosses a page
     source,program = os.path.join(folder,"t.asm"),os.path.join(folder,"t.prg")
     with open(source,"w") as f:
-        f.write(START + "".join(Test(n,t) for n,t in enumerate(tests)) + "done lda #$37\n    sta $01\n    lda #$1b\n    sta $d011\nstop jmp stop\n")
+        f.write(START + f"    .fill {pad},$ea\n" + "".join(Test(n,t) for n,t in enumerate(tests)) + "done lda #$37\n    sta $01\n    lda #$1b\n    sta $d011\nstop jmp stop\n")
     r = subprocess.run(["64tass","-a","--quiet","--labels=" + os.path.join(folder,"t.lbl"),"-o",program,source],capture_output = True,text = True)
+    if "a page is crossed" in r.stderr and pad < 60: return Build(tests,folder,pad + 4)
     if r.returncode != 0: sys.exit(r.stderr[:2000])
     for l in open(os.path.join(folder,"t.lbl")):
         if l.split()[0] == "stop": return program,int(l.split("=")[1].strip().replace("$","0x"),0)
@@ -277,7 +337,7 @@ def Build(tests,folder):
 def Here(program,folder,frames):
     dump = os.path.join(folder,"here.bin")
     os.makedirs(os.path.join(folder,"store"),exist_ok = True)
-    subprocess.run([C128,"-headless","-storage",os.path.join(folder,"store"),"-c64","-speed","0","-load",program,"-frames",str(frames),"-dump",dump],
+    subprocess.run([C128,*HERE,"-headless","-storage",os.path.join(folder,"store"),"-speed","0","-load",program,"-frames",str(frames),"-dump",dump],
                    stdout = subprocess.DEVNULL,timeout = 60)
     return open(dump,"rb").read()[RESULTS:]
 
@@ -285,7 +345,7 @@ def Vice(program,stop,folder):
     dump,commands = os.path.join(folder,"vice.bin"),os.path.join(folder,"commands")
     open(commands,"w").write(f'break exec {stop:04x}\ncommand 1 "bsave \\"{dump}\\" 0 {RESULTS:04x} dfff"\n')
     vice = subprocess.Popen([VICE + "/src/x64sc","-config",os.path.join(folder,"rc"),"-directory",f"{VICE}/data/C64:{VICE}/data/DRIVES:{VICE}/data",
-                    "-console","-VICIImodel","8565","-sounddev","dummy","-warp","-limitcycles","200000000","-autostartprgmode","1","-moncommands",commands,"-autostart",program],
+                    "-console","-VICIImodel",MODEL,"-cia1model",CIA,"-cia2model",CIA,"-sounddev","dummy","-warp","-limitcycles","200000000","-autostartprgmode","1","-moncommands",commands,"-autostart",program],
                    env = dict(os.environ,SDL_VIDEODRIVER = "dummy"),stdout = subprocess.DEVNULL,stderr = subprocess.DEVNULL,stdin = subprocess.DEVNULL)
     end = time.time() + 40
     while time.time() < end and vice.poll() is None and not (os.path.exists(dump) and os.path.getsize(dump) == 0xE000 - RESULTS): time.sleep(0.1)
