@@ -2,7 +2,7 @@
 
 What has changed, newest first.
 
-## Since version 1.3
+## 29th December 2026 : version 1.4
 
 - **Reset is turning it off and on**, so nothing of the last game is left in RAM. In C64 mode, one that had put its own start at `$8000` was started again. The test is `source/tests/restart.py`.
 
