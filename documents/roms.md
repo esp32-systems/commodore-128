@@ -4,11 +4,11 @@ The C128 needs seven. None is in the repository, or built in.
 
 ## Where they go
 
-**`/commodore-128/system/` on the SD card**, each as a file of its own, with the name it has below. Download them, make the two directories, and put them there. There is nothing to build or join.
+**`/systems/roms/commodore-128/` on the SD card**, each as a file of its own, with the name it has below. Download them, make the two directories, and put them there. There is nothing to build or join.
 
 - If any is missing, or is the wrong size, the display lists it. It starts by itself when they are all there.
 - Or fetch them on the PC (below), and send them to a board that is running, even one that is waiting for them : `python3 source/scripts/control.py roms`.
-- **On the PC** the "SD card" is the `-storage` directory, so it is `commodore-128/system/` in that. If they aren't there, `build/roms/commodore-128/`, beside the program, is looked in. That is where `getroms.py` puts them.
+- **On the PC** the "SD card" is the `-storage` directory, so it is `systems/roms/commodore-128/` in that. If they aren't there, `build/roms/commodore-128/`, beside the program, is looked in. That is where `getroms.py` puts them.
 
 ## What is needed
 

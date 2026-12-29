@@ -2,7 +2,12 @@
 
 What has changed, newest first.
 
-## Not released yet
+## 29th December 2026 : version 1.3
+
+- **On the SD card, the ROMs go in `/systems/roms/commodore-128`**, which were in `/roms`. **Everything else is in `/commodore-128`**, which was `/c128`. Move yours, or it won't find them.
+- **A quick tap of Scroll Lock always stops it for the debugger**, and quick taps of the debugger's own keys work too. One that was let go before the debugger looked was missed.
+- **The menu's lists start in `/commodore-128`**, if it is there and nothing has been chosen yet, and not at the top of the card.
+- **The lists of files show everything.** What can't be used here is grey, after the rest.
 
 From the Commodore 64 emulator, which was compared with VICE more closely :
 
@@ -19,12 +24,6 @@ From the Commodore 64 emulator, which was compared with VICE more closely :
 - **An Action Replay stays as it was left** when a program turns its register off.
 - **`STA` with an index reads the address before it writes to it**, which clears a CIA's flags. Pool Billard needs it.
 - **An instruction can end in the VIC's registers**, as one at `$CFFF` does.
-- **A quick tap of Scroll Lock always stops it for the debugger**, and quick taps of the debugger's own keys work too. One that was let go before the debugger looked was missed.
-
-## 28th December 2026 : version 1.3
-
-- **On the SD card, everything is in `/commodore-128`** : the ROMs in `/commodore-128/system`, which were in `/roms`. It was `/c128` for the rest. Move yours, or it won't find them.
-- **The menu's lists start in `/commodore-128`**, if it is there and nothing has been chosen yet, and not at the top of the card.
 
 ## 28th December 2026 : version 1.2
 

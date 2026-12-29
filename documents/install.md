@@ -56,7 +56,7 @@ Espressif, who make the board's processor, have a web page called esptool-js tha
 
 ### Adding the ROMs
 
-Put the board's SD card in your PC. Create a folder on it called `commodore-128`, and inside that a folder called `system`. Copy the seven ROM files into the `system` folder, then put the card back in the board and restart it.
+Put the board's SD card in your PC. Create a folder on it called `systems`, inside that one called `roms`, and inside that one called `commodore-128`. Copy the seven ROM files into the `commodore-128` folder, then put the card back in the board and restart it.
 
 If a ROM is missing, the screen tells you which one.
 
