@@ -314,9 +314,9 @@ bool KEEPINRAM(CARWrite)(uint16_t a,uint8_t d) {
         case CRT_ACTION_REPLAY:
             if (io2) { if (c->ram != NULL) c->ram[a & 0x1FFF] = d;return true; }
             if (locked) return true;
-            if (d & 4) locked = true;
             _Change((d >> 3) & 3,!(d & 2),(d & 1) != 0);
-            if ((d & 0x20) && !locked) { c->ram = ram;c->low = ram;MEMChanged(); }
+            if (d & 0x20) { c->ram = ram;c->low = ram;MEMChanged(); }
+            if (d & 4) locked = true;                                               // It stays as this left it.
             return true;
         case CRT_EASY_FLASH:
             if (io2) { ram[a & 0xFF] = d;return true; }

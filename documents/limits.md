@@ -64,7 +64,7 @@ Measured by `control.py cores` on 24th December 2026, with every frame at the ri
 ## The VIC and CIAs, compared with VICE
 
 `source/tests/timing/timing.py` reads chips at every cycle after something starts, here and in VICE's `x64sc` with an 8565, or
-an 8562 at 60Hz (`-ntsc`). All 55 tests are exactly the same, at 50Hz and at 60Hz. `pictures.py` compares the picture : all 26 are the same, pixel for pixel, at both.
+an 8562 at 60Hz (`-ntsc`). All 61 tests are exactly the same, at 50Hz and at 60Hz. `pictures.py` compares the picture : all 26 are the same, pixel for pixel, at both.
 
 - The CIAs are the later ones (8521), as a C128D with an 8568 has. Tests written for the 6526 fail.
 - The light pen's X is the newer VIC's, 1 less than a 6569's. A test written for the 6569 fails.

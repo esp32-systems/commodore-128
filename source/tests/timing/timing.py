@@ -113,6 +113,24 @@ NMIGET = """    .fill 30,$ea
     sty $dd0d
 """
 
+#
+#       What is read where there is nothing is what the VIC has just fetched. So what it fetches is made to be all different.
+#
+BUS = """    ldx #0
+-   txa
+    sta $3f00,x
+    sta $0400,x
+    inx
+    bne -
+    ldx #7
+-   txa
+    and #3
+    ora #$fc
+    sta $07f8,x
+    dex
+    bpl -
+"""
+
 TESTS = [                                                                   # Name, cycles, $D011, started, read
     ("Timer A, 9, going round : count",40,BLANK,StartA(9,"$11"),Get("$dc04")),
     ("Timer A, 9, going round : flags",40,BLANK,StartA(9,"$11"),Get("$dc0d")),
@@ -168,6 +186,12 @@ TESTS = [                                                                   # Na
     ("Sprites hit each other : when",70,SCREEN,Sprites(3,0x40) + "    lda $d01e\n" + Line(0x40),Get("$d01e")),
     ("Serial register's flag, sending",50,BLANK,StartA(9,"$51") + Set("$dc0c",0x55) + "    #delay 130\n",Get("$dc0d")),
     ("Serial register's flag, two sent",50,BLANK,StartA(9,"$51") + Set("$dc0c",0x55) + Set("$dc0c",0xAA) + "    #delay 170\n    lda $dc0d\n    #delay 120\n",Get("$dc0d")),
+    ("Nothing there : a blank line",70,BLANK,BUS + Line(0x20),Get("$de00")),
+    ("Nothing there : sprites",70,BLANK,BUS + Sprites(255,0x18) + Line(0x1A),Get("$de00")),
+    ("Nothing there : some sprites",70,BLANK,BUS + Sprites(0x52,0x18) + Line(0x1A),Get("$de00")),
+    ("Nothing there : characters",70,SCREEN,BUS + Line(0x35),Get("$de00")),
+    ("Nothing there : above the picture",70,SCREEN,BUS + Line(0x20),Get("$df00")),
+    ("Colour RAM's top half",70,SCREEN,BUS + Line(0x35),Get("$d800")),
     ("Serial register's interrupt : when",50,BLANK,FREE + StartA(3,"$51") + Set("$dc0d","$88") + "    cli\n" + Set("$dc0c",0x55) + "    #delay 25\n",IRQGET),
 ]
 

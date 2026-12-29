@@ -241,6 +241,26 @@ static int loading1541 = C128_LOAD_QUICK;
 void C128Set1541Loading(int how) { loading1541 = how; }
 int C128Get1541Loading(void) { return loading1541; }
 
+//
+//      The KERNAL calls STOP for each byte. A program that starts itself by being loaded over its vector is given the rest of
+//      the file that way, and can send it somewhere else : F-14 Tomcat does. That has to be the KERNAL's own loading.
+//      If the vector still leads into the KERNAL, only the key has been turned off, as many do (Turrican), and it needn't be.
+//
+#define STOP_VECTOR     (0x328)
+#define KERNAL_ROM      (0xE000)
+
+static bool _ChangesStop(const uint8_t *data,int start) {
+    uint8_t sector[256],vector[2] = { MEMPeek(STOP_VECTOR),MEMPeek(STOP_VECTOR + 1) };
+    memcpy(sector,data,sizeof(sector));
+    for (int from = 4;start <= STOP_VECTOR + 1;from = 2) {
+        const int last = (sector[0] == 0) ? sector[1] : 255;
+        for (int i = from;i <= last;i++,start++) if (start == STOP_VECTOR || start == STOP_VECTOR + 1) vector[start - STOP_VECTOR] = sector[i];
+        if (sector[0] == 0) break;
+        D41ReadSector(sector[0],sector[1],sector);
+    }
+    return (vector[0] | (vector[1] << 8)) < KERNAL_ROM;
+}
+
 static bool _QuickLoad(void) {
     uint8_t data[256];
     int track,sector;
@@ -255,6 +275,7 @@ static bool _QuickLoad(void) {
         if (++count > MOST_SECTORS || !D41ReadSector(t,s,next)) return false;
         t = next[0];s = next[1];
     }
+    if (_ChangesStop(data,MEMPeek(0xAE) | (MEMPeek(0xAF) << 8))) return false;
     for (int from = 4;;from = 2) {
         const int last = (data[0] == 0) ? data[1] : 255;
         for (int i = from;i <= last;i++) {
@@ -340,6 +361,8 @@ static uint8_t KEEPINRAM(_ReadVIC)(uint16_t a,int left) {
     return d;
 }
 
+static uint8_t KEEPINRAM(_Bus)(int left) { return VICBus((int)(_Now(left) - lineStart)); }
+
 static uint8_t KEEPINRAM(_ReadChip)(uint16_t a,int left) {
     switch ((a >> 8) & 15) {
         case 0: case 1: case 2: case 3:
@@ -350,14 +373,14 @@ static uint8_t KEEPINRAM(_ReadChip)(uint16_t a,int left) {
         case 5:     return c128Memory.is64 ? SIDReadAt(a,_Now(left)) : MEMReadMMU(a & 0xFF);
         case 6:     return VDCRead(a);
         case 8: case 9: case 10: case 11:
-            return *_Colour(a) | 0xF0;
+            return *_Colour(a) | (_Bus(left) & 0xF0);
         case 12:    return CIARead(&cia1,a,_Now(left));
         case 13:    accessTime = _Now(left);return CIARead(&cia2,a,accessTime);
     }
     if (a >= TURBO_REGISTER && a < TURBO_REGISTER + 3) return (a == TURBO_REGISTER + 2) ? turbo : "TU"[a - TURBO_REGISTER];
     if (a >= 0xDE00 && c128Cartridge.present) { const int d = CARRead(a);if (d >= 0) return d; }
     const int other = SIDReadAt(a,_Now(left));                                      // ($D700, $DE00 and $DF00)
-    return (other < 0) ? 0xFF : other;
+    return (other < 0) ? _Bus(left) : other;
 }
 
 static void _Scrolled(int64_t now);
