@@ -11,6 +11,7 @@ From the Commodore 64 emulator, which was compared with VICE more closely :
 - **A picture moved across by a late bad line (VSP, FLI)** has the right first line, and the right rubbish at its left.
 - **`$D012` is right in the cycle that line 0 starts.**
 - **The light pen is right at 60Hz.**
+- **Sprites that end just before a bad line no longer hold the CPU up on the next line as well.** Creatures noticed, and stopped at a blue screen after its title.
 - **An instruction can end in the VIC's registers**, as one at `$CFFF` does.
 
 ## 28th December 2026 : version 1.3
