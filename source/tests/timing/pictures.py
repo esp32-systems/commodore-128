@@ -66,6 +66,9 @@ PICTURES = [                                                                # Na
     ("Picture moved across, further",TEXT,Set("$d011","$1c") + Line(0x13 + 31) + Wait(63 + timing.MORE + 8) + Set("$d011","$1b")),
     ("Bad line every line (FLI)",BITMAP + Registers(d011 = "$3b",d018 = "$18"),
         Line(0x13 + 30) + Wait(5) + "    ldx #0\n-   lda $d012\n    and #7\n    ora #$38\n    sta $d011\n    inx\n    cpx #80\n    nop\n    nop\n" + "    nop\n" * (timing.MORE // 2) + "    bne -\n" + Set("$d011","$3b")),
+] + [                                                                       # The write is just after a bad line lets the CPU go (Turrican 2)
+    (f"Text moved as a bad line ends, {n}",TEXT + Fill(0x3C00,4),Set("$d018","$14") + Line(0x13 + 31) + Wait(n) + Set("$d018","$f4") + Wait(200) + Set("$d018","$14"))
+    for n in range(52,58)
 ]
 
 def Program(name,start,frame,folder):
