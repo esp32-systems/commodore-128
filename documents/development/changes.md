@@ -2,6 +2,10 @@
 
 What has changed, newest first.
 
+## 31st December 2026 : not released
+
+- **Loud sounds no longer distort.** Three loud voices on a SID were more than 16 bits, so their tops were cut off. Everything is half as loud, so turn the volume up. Found in the Commodore 65 emulator, by comparing with MAME's SID and VICE's reSID.
+
 ## 29th December 2026 : version 1.4
 
 - **Reset is turning it off and on**, so nothing of the last game is left in RAM. In C64 mode, one that had put its own start at `$8000` was started again. The test is `source/tests/restart.py`.
