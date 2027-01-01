@@ -51,7 +51,7 @@ python3 source/scripts/getroms.py /path/to/vice/data
 | [`cpm.utilities3.d64`](https://www.zimmers.net/anonftp/pub/cbm/demodisks/c128/cpm.utilities3.d64.gz) | Utilities | `529299eb58ad89af749d347498fcb66c4239e5a88d9c2d8c614b27edd3266065` |
 | [`cpm.622-5002336.d81`](https://www.zimmers.net/anonftp/pub/cbm/demodisks/c128/cpm.622-5002336.d81.gz) | The 3.5" disk, of 28th May 1987 | `5d803c0222f15cac76a6cfd7a2f15c2db13a99a5489cf1a0ebfb26a024b58819` |
 
-They are compressed. Unpack each with `gzip -d <file>`, or 7-Zip on Windows, and put it in `/commodore-128` on the SD card (on the PC, `c128` in the `-storage` directory). One called `cpm.d64` there, or either system disk with its own name, goes in drive 8 by itself.
+They are compressed. Unpack each with `gzip -d <file>`, or 7-Zip on Windows, and put it in `/software/commodore-128` on the SD card (on the PC, `c128` in the `-storage` directory). One called `cpm.d64` there, or either system disk with its own name, goes in drive 8 by itself.
 
 [`README.cpm.disks.txt`](https://www.zimmers.net/anonftp/pub/cbm/demodisks/c128/README.cpm.disks.txt) says how they differ.
 

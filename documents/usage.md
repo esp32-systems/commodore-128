@@ -44,7 +44,7 @@ In `source/c128` :
 
 ## The board
 
-Put disks on the SD card, in `/commodore-128`. For CP/M, one called `cpm.d64` there goes in drive 8 by itself, if nothing else is in it.
+Put disks on the SD card, in `/software/commodore-128`. For CP/M, one called `cpm.d64` there goes in drive 8 by itself, if nothing else is in it.
 
 ## Keys that aren't the C128's
 
