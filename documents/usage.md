@@ -22,6 +22,8 @@ In `source/c128` :
 
 | Option | |
 | --- | --- |
+| `<file>` | Start this file, from anywhere on the PC. It can be before or after the options |
+| `-start <file>` | Start one that is on the storage |
 | `-c128` `-c64` `-z80` | Start in this mode |
 | `-z80 <file>` | Run a Z80 program, put at `$0100`, without CP/M. It has CP/M's calls 0, 2 and 9 only |
 | `-40` `-80` | The 40/80 key : which screen BASIC starts on |
