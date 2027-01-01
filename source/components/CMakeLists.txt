@@ -29,7 +29,7 @@ if (NOT EXISTS ${SHARED_DIR}/common)
     endif()
 endif()
 
-set(LIBRARY_PARTS common display usb keyboard hid sound storage roms network via cpu6502 z80 cia vic2e vdc c128 drives drive1541 sid control)
+set(LIBRARY_PARTS common display usb keyboard hid sound storage roms network 6522 cpu6502 z80 cia vic2e vdc c128 drives drive1541 sid control)
 
 set(LIBRARY_SOURCES "")
 set(LIBRARY_INCLUDES include)
