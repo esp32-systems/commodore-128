@@ -17,9 +17,9 @@ What the ROMs are, and where they are from, is in `../roms.md`. They are not fre
 | --- | --- |
 | `components/c128/src/c128_keyboard.c`, `components/cpu6502` (`m65_execute.h`, `m65_state.c`) | Partly from xemu, by LGB, by way of `c65-emulator`. **GPL v2 or later**, so the whole program is GPL |
 | `components/vic2e` | What it does started from xemu's, the same way, but almost none of the code is left |
-| `components/display/src/lt8912b.c`, `esp_lcd_lt8912b.h` | Espressif's HDMI bridge driver, Apache 2.0 |
-| `components/common/src/font.c` | The debugger's and menu's font, from the Neo6502 firmware, MIT |
-| `components/storage/src/usbkey.c` | By Veselin Sladkov and the owner. It has no licence notice |
+| `source/shared/systems/display/src/lt8912b.c`, `esp_lcd_lt8912b.h` | Espressif's HDMI bridge driver, Apache 2.0 |
+| `source/shared/systems/common/src/font.c` | The debugger's and menu's font, from the Neo6502 firmware, MIT |
+| `source/shared/systems/storage/src/usbkey.c` | By Veselin Sladkov and the owner. It has no licence notice |
 | TinyUSB, ESP-IDF, esp_codec_dev | Downloaded when building |
 
 ## The licence
