@@ -1,4 +1,4 @@
-# components/vic2e : the VIC-IIe
+# shared/parts/vic-iie : the VIC-IIe
 
 - `vic.c` has the registers, and works on core 0. At cycle 17 it gets what a line shows, and at the end its sprites. That goes in a `VICLINE`, with registers changed in the line, each with where.
 - `vic_draw.c` turns a `VICLINE` into 384 pixels, on core 1. A line the same as last frame's isn't drawn again.

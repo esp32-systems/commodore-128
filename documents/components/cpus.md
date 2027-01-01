@@ -1,4 +1,4 @@
-# components/cpu6502 and z80 : the CPUs
+# shared/parts/6502 and z80 : the CPUs
 
 Both cores are included by whoever wants a CPU, after macros that say how to read, write and get code. So `c128_memory.c` makes the 8502 and the Z80, and `drive1541.c` makes the 1541's 6502, each with its own memory built in.
 

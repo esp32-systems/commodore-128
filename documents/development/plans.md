@@ -219,7 +219,7 @@ The first real milestone.
 - [x] The SID on core 1, from writes with their times.
 - [x] Written for any number of SIDs, each with its address and its place in the stereo. One is turned on, for now.
 - [x] Volume digis, reading voice 3, the ADSR bug, combined waveforms, and 6581 or 8580.
-- [x] Frequencies are right to 0.1% (`components/sid/test`), and are played on the board.
+- [x] Frequencies are right to 0.1% (`shared/parts/sid/test`), and are played on the board.
 - [ ] **Done when** the owner has listened to a tune on both.
 
 ### 9. The Z80, and CP/M

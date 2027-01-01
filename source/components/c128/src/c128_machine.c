@@ -658,7 +658,7 @@ void C128Reset(C128START start) {
     if (C128_LINES != timings[hertz == 60].lines) { c128Timing = timings[hertz == 60];VIDRedraw(); }
     D41SetClock(C128_CLOCK);SIDSetClock(C128_CLOCK);
     SIDReset(clock);
-    CIAReset(&cia1);CIAReset(&cia2);
+    CIASet8521(true);CIAReset(&cia1);CIAReset(&cia2);
     vic.cycles = C128_LINE;vic.lines = C128_LINES;vic.ends = SPRITES_AT + c128Timing.sprites;
     VICReset();VDCReset();
     CARReset();MEMReset();
