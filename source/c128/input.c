@@ -10,7 +10,7 @@
 // *******************************************************************************************
 //
 //      Win             The VIC's picture, or the 8568's
-//      Print Screen    The menu (Ctrl-Alt-Print Screen is the C128's Alt with it, so isn't used)
+//      Ctrl-F11        The menu (Ctrl-Alt-Ctrl-F11 is the C128's Alt with it, so isn't used)
 //      Ctrl-Escape     Restart
 //      Ctrl-F12        Turbo, on or off
 //
